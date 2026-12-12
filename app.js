@@ -28,7 +28,7 @@ const LAYERS=[
  {id:'dig',name:'Пищеварительная',sys:['digestive'],color:'#c0966c',on:true,z:0.42,d:'Пищеварительный тракт и железы: расщепление пищи, всасывание питательных веществ и воды.'},
  {id:'uro',name:'Мочеполовая',sys:['urinary','reproductive'],color:'#b57a60',on:true,z:0.42,d:'Почки фильтруют кровь; моча по мочеточникам попадает в мочевой пузырь. Модель – мужская.'},
  {id:'endo',name:'Железы',sys:['endocrine'],color:'#b79a5e',on:true,z:0.42,d:'Эндокринные железы выделяют гормоны прямо в кровь и управляют обменом веществ, ростом, реакцией на стресс.'},
- {id:'lymph',name:'Лимфатическая',sys:['lymphatic','lymphnodes'],color:'#7fd08a',on:true,z:0.3,d:'Лимфатические узлы фильтруют лимфу и участвуют в иммунной защите; селезёнка и тимус – органы иммунной системы. Узлы показаны группами, схематично.'},
+ {id:'lymph',name:'Лимфатическая',sys:['lymphatic','lymphnodes'],color:'#7fd08a',on:true,z:0.3,d:'Лимфатические узлы фильтруют лимфу и участвуют в иммунной защите; селезёнка и тимус – органы иммунной системы. Сосуды и протоки показаны схематично; в области «Лимфа» видно направление тока.'},
  {id:'art',name:'Артерии',sys:['arterial'],color:'#c8463c',on:true,z:-0.3,d:'Артерия несёт кровь от сердца к тканям, в малом круге – к лёгким.'},
  {id:'ven',name:'Вены',sys:['venous'],color:'#4f7fb0',on:true,z:-0.44,d:'Вена возвращает кровь к сердцу.'},
  {id:'nerv',name:'Мозг и нервы',sys:['nervous'],color:'#dcb85f',on:true,z:-0.58,d:'Головной мозг, его отделы и извилины, желудочки, нервы глазницы.'},
@@ -43,12 +43,12 @@ const offData=new Float32Array(NT),cenData=new Float32Array(NT),axData=new Float
 const fTex=d=>new THREE.DataTexture(d,TW,TW,THREE.RGBAFormat,THREE.FloatType);
 const tOff=fTex(offData),tCen=fTex(cenData),tAx=fTex(axData),tFlat=fTex(flatData),tCol=new THREE.DataTexture(colData,TW,TW,THREE.RGBAFormat,THREE.UnsignedByteType);
 const U={uMin:{value:new THREE.Vector3()},uExt:{value:new THREE.Vector3(1,1,1)},uS1:{value:0},uS2:{value:0},tFlat:{value:tFlat},tOff:{value:tOff},tCol:{value:tCol},tCen:{value:tCen},tAx:{value:tAx},
- uInfl:{value:.0008},uDim:{value:0},uLive:{value:0},uBeat:{value:0},uBeatA:{value:0},uBreath:{value:0},uHeart:{value:new THREE.Vector3()},uBz:{value:0},uReal:{value:1},uClip:{value:new THREE.Vector4(0,1,0,0)},uClipOn:{value:0}};
+ uInfl:{value:.0008},uDim:{value:0},uTime:{value:0},uFlow:{value:0},uLive:{value:0},uBeat:{value:0},uBeatA:{value:0},uBreath:{value:0},uHeart:{value:new THREE.Vector3()},uBz:{value:0},uReal:{value:1},uClip:{value:new THREE.Vector4(0,1,0,0)},uClipOn:{value:0}};
 const VS=`attribute float pid;uniform vec3 uMin,uExt,uHeart;uniform float uS1,uS2,uLive,uBeat,uBeatA,uBreath,uBz,uInfl;uniform sampler2D tOff,tCol,tCen,tAx,tFlat;
-varying vec3 vN,vV,vW,vO,vA;varying vec4 vC;varying float vP,vT,vK;
+varying vec3 vN,vV,vW,vO,vA;varying vec4 vC;varying float vP,vT,vK,vF;
 void main(){vec2 uv=vec2((mod(pid,64.)+.5)/64.,(floor(pid/64.)+.5)/64.);
 vec4 o=texture2D(tOff,uv);vC=texture2D(tCol,uv);vec4 cn=texture2D(tCen,uv);vA=texture2D(tAx,uv).xyz;vK=o.w;vP=pid;
-vec3 p=position/65535.*uExt+uMin;vO=p;if(abs(o.w-13.)<.5)p+=normalize(normal)*uInfl;vT=dot(p-cn.xyz,vA)/max(cn.w,.001);
+vec3 p=position/65535.*uExt+uMin;vO=p;vF=dot(p-cn.xyz,vA)/.045;if(abs(o.w-13.)<.5||abs(o.w-16.)<.5)p+=normalize(normal)*uInfl;vT=dot(p-cn.xyz,vA)/max(cn.w,.001);
 if(uLive>.5){if(abs(o.w-5.)<.5)p=uHeart+(p-uHeart)*(1.+.05*uBeat);if(abs(o.w-6.)<.5)p=uHeart+(p-uHeart)*(1.+.05*uBeatA);
 if(o.w>10.5)p+=vec3(0.,.0035,.009)*uBreath*clamp((p.z-uBz)/.16,0.,1.);}
 vec3 n0=normal;if(uS2>0.){vec4 fl=texture2D(tFlat,uv);float a=fl.w*uS2,cs=cos(a),sn=sin(a);vec2 d=p.xy-cn.xy;p.xy=cn.xy+vec2(d.x*cs-d.y*sn,d.x*sn+d.y*cs);
@@ -56,7 +56,7 @@ n0.xy=vec2(n0.x*cs-n0.y*sn,n0.x*sn+n0.y*cs);p+=mix(o.xyz*uS1,fl.xyz,uS2);}else p
 vW=p;vec4 mv=modelViewMatrix*vec4(p,1.);
 gl_Position=vC.a<.25?vec4(2.,2.,2.,1.):projectionMatrix*mv;vN=normalMatrix*n0;vV=-mv.xyz;}`;
 const CLIP=`uniform vec4 uClip;uniform float uClipOn;`;
-const FS=`precision highp float;uniform float uOpacity,uReal,uDim;${CLIP}varying vec3 vN,vV,vW,vO,vA;varying vec4 vC;varying float vT,vK;
+const FS=`precision highp float;uniform float uOpacity,uReal,uDim,uTime,uFlow;varying float vF;${CLIP}varying vec3 vN,vV,vW,vO,vA;varying vec4 vC;varying float vT,vK;
 float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
@@ -78,7 +78,7 @@ vec3 L=normalize(vec3(.35,.55,.75));float wrap=max((dot(n,L)+.35)/1.35,0.);
 float fill=max(dot(n,normalize(vec3(-.6,.1,.5))),0.);float nv=max(dot(n,v),0.);float fr=pow(1.-nv,3.);
 vec3 c=base*(.22+.68*wrap+.16*fill);c*=1.-.38*fr*uReal;
 c+=vec3(pow(max(dot(n,normalize(L+v)),0.),mix(16.,64.,gl))*spec)+vec3(.2,.26,.36)*fr*.07;
-if(abs(ty-13.)<.5)c+=base*.3;if(uDim>.5&&abs(ty-2.)<.5)c*=.38;if(abs(ty-14.)<.5)c=mix(c,base,.45);
+if(abs(ty-13.)<.5)c+=base*.3;if(abs(ty-16.)<.5){float fd=fract(vF-uTime*1.1),dash=smoothstep(0.,.12,fd)*(1.-smoothstep(.42,.6,fd));c=base*(.3+.25*wrap)+base*mix(.45,dash*1.15,uFlow);}if(uDim>.5&&abs(ty-2.)<.5)c*=.38;if(abs(ty-14.)<.5)c=mix(c,base,.45);
 if(back)c*=.45;
 if(vC.a>.93)c=mix(c,vec3(.31,.82,.77),.45)+vec3(.05,.16,.15);
 else if(vC.a>.78)c=mix(c,vec3(.89,.41,.37),.6);
@@ -199,13 +199,13 @@ function computeFlat(){flatDirty=false;const pad=.004,items=[];let area=0;
 const DEPTH=['','1-й слой, поверхностный','2-й слой','3-й слой','4-й слой','5-й слой','6-й слой','7-й слой, самый глубокий'];
 function showCard(){const card=$('card');if(primary<0||quiz){card.hidden=true;hint.hidden=hintDone||!!quiz;return}
   const p=parts[primary],multi=sel.size>1;
-  $('cSys').textContent=p.layer.name+(p.depth&&!multi?' · '+DEPTH[p.depth]:'')+(p.kind&&!multi?(p.kind===1?' · начало':' · прикрепление'):'')+(multi?' · выбрано структур: '+sel.size:'');$('cName').textContent=multi&&p.gname?p.gname:title(p);
+  $('cSys').textContent=p.layer.name+(p.depth&&!multi?' · '+DEPTH[p.depth]:'')+(p.host>=0&&!multi?(p.kind===1?' · начало':' · прикрепление'):'')+(multi?' · выбрано структур: '+sel.size:'');$('cName').textContent=multi&&p.gname?p.gname:title(p);
   $('cLat').textContent=multi?'':[p.la,p.ru?p.en:''].filter(Boolean).join(' · ');
-  $('cFact').textContent=p.kind&&!multi?(p.kind===1?'Здесь мышца начинается. ':'Здесь мышца прикрепляется. ')+'Кость: '+title(parts[p.host])+'.':p.fact?M.facts[p.fact-1]:p.layer.d;
+  $('cFact').textContent=p.host>=0&&!multi?(p.kind===1?'Здесь мышца начинается. ':'Здесь мышца прикрепляется. ')+'Кость: '+title(parts[p.host])+'.':p.fact?M.facts[p.fact-1]:p.layer.d;
   const g=$('cGrp');g.textContent='';if(p.groups.length){g.append('Входит в:');p.groups.forEach(gi=>{const G=groups[gi],b=document.createElement('button');b.type='button';
     b.textContent=gTitle(G)+' · '+G[3].length;b.addEventListener('click',()=>selectGroup(gi,primary));g.appendChild(b)})}
   if(p.links.length&&!multi){const chip=(t,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('click',fn);g.appendChild(b)};
-    if(p.kind){const seen=new Set();p.links.forEach(mi=>{const t=title(parts[mi]);if(seen.has(t))return;seen.add(t);chip('Мышца: '+t,()=>select(mi,true))})}
+    if(p.host>=0){const seen=new Set();p.links.forEach(mi=>{const t=title(parts[mi]);if(seen.has(t))return;seen.add(t);chip('Мышца: '+t,()=>select(mi,true))})}
     else[1,2].forEach(k=>{const ids=p.links.filter(i=>parts[i].kind===k&&parts[i].loaded);if(!ids.length)return;const bones=[...new Set(ids.map(i=>parts[parts[i].host].ru||parts[parts[i].host].en))];
       chip((k===1?'Начало: ':'Прикрепление: ')+bones.slice(0,3).join(', ')+(bones.length>3?' и ещё '+(bones.length-3):''),()=>selectSet(ids,ids[0],(k===1?'Начало: ':'Прикрепление: ')+title(p)))})}
   $('bIso').setAttribute('aria-pressed',isolated);$('bIso').textContent=isolated?'Показать все':'Изолировать';card.hidden=false;hint.hidden=true}
@@ -432,7 +432,7 @@ async function load(){
     if(sysId==='joints')rgb=[214,222,206];let type=a[12],kv=1;
     if(sysId==='attach'){rgb=a[20]===1?[218,70,62]:[66,118,224];kv=0}
     if(sysId==='cardiac'){if(/atrium/i.test(a[0]))type=6;if(/^Cavity of right/i.test(a[0]))rgb=[78,98,160];else if(/^Cavity of left/i.test(a[0]))rgb=[158,44,48];else if(/leaflet|cusp/i.test(a[0]))rgb=[228,216,198];else if(/papillary/i.test(a[0]))rgb=[176,84,72]}
-    if(sysId==='lymphnodes'){type=13;if(a[2]&&/trunk|duct|cisterna/i.test(a[0]))rgb=[150,240,160]}
+    if(sysId==='lymphnodes'){type=a[20]===3?16:13;if(a[20]===3||/cisterna/i.test(a[0])){rgb=[150,240,160];kv=0}}
     if(/^Hepatovenous segment|^Caudate lobe of liver/i.test(a[0]))rgb=[142,76,60];if(sysId==='skeletal'&&/cartilage/i.test(a[0]))rgb=[190,212,220];const k=kv?.9+((i*2654435761>>>0)%1000)/1000*.2:1;
     colData[i*4]=Math.min(255,rgb[0]*k);colData[i*4+1]=Math.min(255,rgb[1]*k);colData[i*4+2]=Math.min(255,rgb[2]*k);colData[i*4+3]=128;
     return{en:a[0],sysId,layer,v:a[2],n:a[3],c:[a[4],a[5],a[6]],r:a[7],ru:a[8]||'',side:a[9],la:a[10]||'',ax:a[11],type,fact:a[13],groups:a[14],rot:a[15],fh:a[16],fe:a[17],depth:a[18]||0,host:a[19],kind:a[20],links:a[21],loaded:false,gname:''}});
@@ -459,11 +459,12 @@ function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;
   if(spread>.6&&flatDirty&&M)computeFlat();
   if(shown!==spread){shown+=(spread-shown)*Math.min(1,dt*12);if(Math.abs(spread-shown)<.0005)shown=spread;dirty=true}
   U.uS1.value=S1(shown);U.uS2.value=S2(shown);ground.visible=shown<.02;
+  const flowOn=layerById.lymph.on&&(U.uDim.value>.5||live)&&!reel;U.uFlow.value=flowOn?1:0;if(flowOn){U.uTime.value=(U.uTime.value+dt)%1000;dirty=true}
   if(live){clock+=dt;const hb=(clock*1.15)%1;U.uBeat.value=Math.exp(-hb*9)*Math.sin(hb*18)*-1+Math.exp(-Math.pow((hb-.32)*9,2))*.35;const ha=(clock*1.15+.2)%1;U.uBeatA.value=-Math.exp(-ha*9)*Math.sin(ha*18)+Math.exp(-Math.pow((ha-.32)*9,2))*.35;U.uBreath.value=.5-.5*Math.cos(clock*1.5);dirty=true}
   stepAnim(dt);if(controls.update())dirty=true;
-  if(dirty){dirty=false;lastMove=now;if(labelsOn&&labelsBox.childElementCount&&!live){labelsBox.style.opacity=0;labelsStale=true}renderer.render(scene,camera)}
-  if(labelsOn&&labelsStale&&!reel&&now-lastMove>260&&!live){labelsStale=false;drawLabels();dirty=false;renderer.render(scene,camera)}
-  if(labelsOn&&live&&labelsStale&&!reel&&!anim&&!down){labelsStale=false;drawLabels()}
+  if(dirty){dirty=false;lastMove=now;if(labelsOn&&labelsBox.childElementCount&&!live&&!flowOn){labelsBox.style.opacity=0;labelsStale=true}renderer.render(scene,camera)}
+  if(labelsOn&&labelsStale&&!reel&&now-lastMove>260&&!live&&!flowOn){labelsStale=false;drawLabels();dirty=false;renderer.render(scene,camera)}
+  if(labelsOn&&(live||flowOn)&&labelsStale&&!reel&&!anim&&!down){labelsStale=false;drawLabels()}
   requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 window.__atlas={THREE,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
