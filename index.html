@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Атлас тела 3D</title>
-<meta name="description" content="Интерактивный 3D-атлас тела человека: около 2900 структур, послойный просмотр, раскладка на плоскости.">
+<meta name="description" content="Интерактивный 3D-атлас тела человека: около 3500 структур, мышцы в семи слоях с местами креплений, раскладка на плоскости.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -153,6 +153,9 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
       <button type="button" data-k="1" aria-pressed="false">1 слой</button>
       <button type="button" data-k="2" aria-pressed="false">2 слоя</button>
       <button type="button" data-k="3" aria-pressed="false">3 слоя</button>
+      <button type="button" data-k="4" aria-pressed="false">4</button>
+      <button type="button" data-k="5" aria-pressed="false">5</button>
+      <button type="button" data-k="6" aria-pressed="false">6 слоёв</button>
     </div>
     <div class="chips one" id="toggles">
       <button type="button" id="tLabels" aria-pressed="false"><i></i>Подписи</button>
@@ -181,6 +184,7 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
       <p class="cap" style="margin:10px 0 8px">Формат – 10 вопросов</p>
       <div class="scroll"><button class="btn pri" type="button" id="qFind">Найди на модели</button><button class="btn pri" type="button" id="qName">Что это за структура?</button></div>
       <p class="cap" id="qBest" style="margin-top:10px"></p>
+      <div class="scroll" style="margin-top:8px"><button class="btn" type="button" id="qTour">Тур: путь крови через сердце</button></div>
     </div>
     <div id="qRun" hidden>
       <p class="qz" id="qText"></p>
