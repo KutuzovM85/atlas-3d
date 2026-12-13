@@ -895,7 +895,7 @@ function mvCaption(){const sc=SCN[mv.sc],C=$('legcap');C.textContent='';const st
 function mvLegend(){const L=$('legend');L.textContent='';L.dataset.k='move';const chip=(n,c,fn)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<i></i>';b.append(n);b.style.setProperty('--c','rgb('+c.join(',')+')');b.addEventListener('click',fn);L.appendChild(b)};
   if(mv.mode==='mus'){chip('Отмечено',[90,200,140],()=>mvSheet('find'));return}
   if(mv.cmp){const D=SCN[mv.sc].vars[mv.v].diff||{},used=new Set(Object.values(D).map(d=>d[0]));for(const k in DIFF)if(used.has(k))chip(DIFF[k].n,DIFF[k].c,()=>mvSheet('roles'))}else for(const k in ROLE)chip(ROLE[k].n,ROLE[k].c,()=>mvSheet('roles'))}
-function mvUI(){const sc=SCN[mv.sc],box=$('mvScenes');box.textContent='';const sl=$('mvScn');if(!sl.options.length)SCN.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s.n+' – '+s.t.toLowerCase();sl.appendChild(o)});sl.value=mv.sc;
+function mvUI(){const sc=SCN[mv.sc],box=$('mvScenes');box.textContent='';$('mvScn').value=mv.sc;
   const add=(t,on,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(cls||'');b.textContent=t;b.setAttribute('aria-pressed',on);b.addEventListener('click',fn);box.appendChild(b)};
   sc.vars.forEach((v,i)=>add(v.n,i===mv.v,()=>{const c=mv.cmp,k=sc.vars[mv.v].cam;mv.v=i;if(mv.cmp&&i===0)mv.cmp=false;mvRefresh();if(c!==mv.cmp||k!==v.cam)mvCam()}));
   add('Сравнить с первым',mv.cmp,()=>{mv.cmp=!mv.cmp;if(mv.cmp&&mv.v===0)mv.v=1;mvRefresh();mvCam()});
@@ -911,7 +911,7 @@ function mvRefresh(){if(!mv.on)return;U.uMove.value=mv.mode==='act'?1:0;mv.phase
   marks.clear();if(mv.mode==='mus')mv.marks.forEach(k=>mkParts(k,mv.side).forEach(i=>marks.set(i,179)));
   tourHide.clear();if(mv.mode==='act'){const sc=SCN[mv.sc],V=sc.vars[mv.v],ot=3-mv.side,rs=[[sc.hide,0],[sc.hideO,ot],[V.hide,0],[V.hideO,ot]];parts.forEach((p,i)=>{if(p.layer.id!=='muscle')return;for(const r of rs)if(r[0]&&r[0].test(p.en)&&(!r[1]||sideOf(p)===r[1])){tourHide.add(i);break}})}
   mvUI();mvLegend();legendKind='move';$('legend').hidden=false;$('legcap').hidden=false;hint.hidden=true;hintDone=true;mvCaption();recolor();paint()}
-function mvScene(i){mv.sc=i;mv.v=0;mv.cmp=false;mv.u=0;mv.play=true;mvRefresh();mvCam()}
+function mvScene(i){if(!mv.on)return;mv.sc=i;mv.v=0;mv.cmp=false;mv.u=0;mv.play=true;mvRefresh();mvCam()}
 function mvCam(){const R=M.rig[mv.side],sx=mv.side===1?1:-1,act=mv.mode==='act',c=act?(SCN[mv.sc].vars[mv.v].cam||SCN[mv.sc].cam):{y:-.08,z:.05,r:.46,rh:.36,az:.45},k=mv.cmp&&act?(c.cmp||1.9):1;
   flyTo(new THREE.Vector3(R.gh[0]*.85,R.gh[1]+c.y,c.z),fitDist(c.r,c.rh*k),sx*c.az,1.45)}
 function mvQuiet(){if(!mv.on)return;mv.on=false;mv.cmp=false;mv.play=false;mv.seat=false;U.uMove.value=0;mvRest();
@@ -965,7 +965,8 @@ function mvAnswer(B,id,label,after){const d=document.createElement('div');d.clas
   [['y','Да'],['n','Нет'],['','Не знаю']].forEach(o=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=o[1];b.setAttribute('aria-pressed',(mv.ans[id]||'')===o[0]);
     b.addEventListener('click',()=>{mv.ans[id]=o[0];if(after)after();else d.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});d.appendChild(b)});B.appendChild(d)}
 $('mvOn').addEventListener('click',()=>moveSet(!mv.on));
-$('mvScn').addEventListener('change',e=>{if(!mv.on)moveSet(true);mvScene(+e.target.value)});
+SCN.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s.n+' – '+s.t.toLowerCase();$('mvScn').appendChild(o)});
+$('mvScn').addEventListener('change',e=>{const i=+e.target.value;if(!loaded){mv.sc=i;mv.want=true;return}if(!mv.on){mv.sc=i;moveSet(true)}else mvScene(i)});
 $('mvTop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='mvOn')return;if(!mv.on)moveSet(true);if(b.dataset.m){mv.mode=b.dataset.m;mv.cmp=false;mv.play=mv.mode==='act';if(sel.size)select(-1);mvRefresh();mvCam()}else if(b.dataset.s){mv.side=+b.dataset.s;mvRefresh();mvCam()}});
 $('mvPlay').addEventListener('click',()=>{if(!mv.on)moveSet(true);else{mv.play=!mv.play;mvUI()}});
 $('mvT').addEventListener('input',()=>{if(!mv.on)return;mv.play=false;mv.u=Math.min(.999,$('mvT').value/1000);mvTick(0);mvUI();dirty=true});
