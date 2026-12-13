@@ -140,7 +140,8 @@ function fitDist(r,rh){const t=Math.tan(camera.fov*Math.PI/360);return Math.max(
 function bodyDist(){const e=S1(spread),dE=fitDist(M.ext[1]*.5*(1+e*.85),M.ext[0]*.52*(1+e*1.7));if(spread<=.6)return dE;
   if(flatDirty)computeFlat();return dE+(fitDist(flat.h*.55,flat.w*.52)-dE)*S2(spread)}
 function refit(){if(!M||anim)return;const R=REGIONS[region],dir=camera.position.clone().sub(controls.target);
-  if(region===0||(R&&R.body)||(R&&R.eye&&spread>.6)){if(R&&R.eye)controls.target.copy(HOME);camera.position.copy(controls.target).add(dir.setLength(bodyDist()));dirty=true}
+  if(region===0||(R&&R.body)||(R&&(R.eye||R.brain)&&spread>.6)){if(R&&(R.eye||R.brain)){controls.target.copy(HOME);dir.set(0,0,1)}camera.position.copy(controls.target).add(dir.setLength(bodyDist()));dirty=true}
+  else if(R&&R.brain){const t=brainTarget();controls.target.copy(t);camera.position.copy(t).add(dir.setLength(fitDist(.12*(1+1.05*S1(spread)))));dirty=true}
   else if(R&&R.eye){const t=eyeTarget();controls.target.copy(t);camera.position.copy(t).add(dir.setLength(fitDist(.034+.055*S1(spread))));dirty=true}}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;labelsStale=true;flatDirty=true;refit()}
 function flyTo(target,dist,az,pol){const dir=camera.position.clone().sub(controls.target),h=dir.length(),curAz=Math.atan2(dir.x,dir.z);
@@ -160,7 +161,7 @@ function buildRegions(){const H=M.ext[1];
   REGIONS=[
    {name:'Всё тело',t:()=>HOME.clone()},
    {name:'Голова',t:()=>avg(/sphenoid bone/i)||new THREE.Vector3(0,H*.93,0),r:.17},
-   {name:'Мозг',t:()=>avg(/gyrus|cerebell|thalamus|midbrain/i)||new THREE.Vector3(0,H*.95,0),r:.12,only:['brain']},
+   {name:'Мозг',brain:true,az:1.25,t:()=>brainTarget(),r:.12,only:['brain']},
    {name:'Глаз',eye:true,t:()=>eyeTarget(),r:.034,az:.75,only:['sens','muscle','conn','nerves','art','ven','brain'],focus:p=>p.eo>0&&(p.side===1||(p.side===0&&p.c[0]>-.004))},
    {name:'Сердце',t:()=>U.uHeart.value.clone(),r:.105,only:['heart','art','ven'],focus:p=>!(p.layer.id==='art'||p.layer.id==='ven')||HEARTV.test(p.en)},
    {name:'Лимфа',t:()=>HOME.clone(),body:true,only:['lymph','bone'],dim:true,lymph:true},
@@ -175,20 +176,23 @@ function buildRegions(){const H=M.ext[1];
   const box=$('views');REGIONS.forEach((R,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=R.name;b.setAttribute('aria-pressed',i===0);
     b.addEventListener('click',()=>goRegion(i));R.btn=b;box.appendChild(b)})}
 function markRegion(i){region=i;REGIONS.forEach((x,k)=>x.btn.setAttribute('aria-pressed',k===i))}
-function goRegion(i){const R=REGIONS[i];markRegion(i);if(i>0&&!R.body&&spread>.6)setSpread(.6);focus=R.focus||null;U.uDim.value=R.dim?1:0;lymphFocus=!!R.lymph;U.uInfl.value=R.lymph?.0022:.0008;U.uInflN.value=R.nerve?.0013:.0003;
+function goRegion(i){const R=REGIONS[i];markRegion(i);legendShow(!!R.brain);if(i>0&&!R.body&&spread>.6)setSpread(.6);focus=R.focus||null;U.uDim.value=R.dim?1:0;lymphFocus=!!R.lymph;U.uInfl.value=R.lymph?.0022:.0008;U.uInflN.value=R.nerve?.0013:.0003;
   if(R.only){LAYERS.forEach(l=>setLayer(l,R.only.includes(l.id)));if(spread>0)setSpread(0)}
   const t=R.t();if(R.zero)t[R.zero]=0;flyTo(t,i===0||R.body?bodyDist():fitDist(R.r),R.az);paint()}
 
 /* ---------- раздвижение ---------- */
+const BC=new THREE.Vector3();function brainTarget(){const e=S1(Math.min(spread,.6));return new THREE.Vector3(BC.x,BC.y+(BC.y-C0.y)*.8*e,BC.z+((BC.z-C0.z)*1.5+layerById.brain.z)*e)}
 const EOZ=[0,-.040,-.020,0,.026,.044,.056,.068,.078,.090,.102];   // глаз: слои расходятся вдоль зрительной оси
 function eyeTarget(){const E=M.eye&&M.eye[1];if(!E)return new THREE.Vector3(.03,M.ext[1]*.94,.05);const e=S1(Math.min(spread,.6));
   return new THREE.Vector3(E.c[0]+((E.c[0]-C0.x)*1.5+E.a[0]*.031)*e,E.c[1]+((E.c[1]-C0.y)*.8+E.a[1]*.031)*e,E.c[2]+((E.c[2]-C0.z)*1.5+layerById.sens.z+E.a[2]*.031)*e)}
 function computeOffsets(){let cz=0;parts.forEach(p=>cz+=p.c[2]);cz/=parts.length;C0.set(0,M.ext[1]*.52,cz);U.uBz.value=cz-.06;
+  {let n=0;BC.set(0,0,0);parts.forEach(p=>{if(p.lobe>0&&p.lobe<13){BC.x+=p.c[0];BC.y+=p.c[1];BC.z+=p.c[2];n++}});if(n)BC.multiplyScalar(1/n);BC.x=0}
   const hc=new THREE.Vector3();let hn=0;
   parts.forEach((p,i)=>{const dx=p.c[0]-C0.x,dy=p.c[1]-C0.y,dz=p.c[2]-C0.z,L=p.layer;let x=dx*1.5,y=dy*.8,z=dz*1.5;
     if(L.rad){const h=Math.hypot(dx,dz)||1;x+=dx/h*L.rad;z+=dz/h*L.rad*1.5}
     if(L.z)z+=L.z;if(L.id==='skin'){x=0;y=0;z=L.z}
     if(p.eo>0&&p.eo<=10&&M.eye&&M.eye[p.side]){const E=M.eye[p.side],k=EOZ[p.eo];x=(E.c[0]-C0.x)*1.5+E.a[0]*k;y=(E.c[1]-C0.y)*.8+E.a[1]*k;z=(E.c[2]-C0.z)*1.5+layerById.sens.z+E.a[2]*k}
+    else if(p.lobe){const d=[p.c[0]-BC.x,p.c[1]-BC.y,p.c[2]-BC.z],dl=Math.hypot(d[0],d[1],d[2])||1,f=Math.min(1.15,.13/dl);x=(BC.x-C0.x)*1.5+d[0]*f;y=(BC.y-C0.y)*.8+d[1]*f;z=(BC.z-C0.z)*1.5+L.z+d[2]*f}
     else if(p.eo>10&&M.eye){const E=M.eye[p.side||(p.c[0]>=0?1:2)],a=E.a,d=[p.c[0]-E.c[0],p.c[1]-E.c[1],p.c[2]-E.c[2]],t=d[0]*a[0]+d[1]*a[1]+d[2]*a[2],q=[d[0]-a[0]*t,d[1]-a[1]*t,d[2]-a[2]*t],ql=Math.hypot(q[0],q[1],q[2])||1,f=Math.min(1.2,.03/ql),k=EOZ[1];
       x=(E.c[0]-C0.x)*1.5+a[0]*k+q[0]*f;y=(E.c[1]-C0.y)*.8+a[1]*k+q[1]*f;z=(E.c[2]-C0.z)*1.5+layerById.sens.z+a[2]*k+q[2]*f}
     offData[i*4]=x;offData[i*4+1]=y;offData[i*4+2]=z;offData[i*4+3]=p.type;
@@ -197,7 +201,7 @@ function computeOffsets(){let cz=0;parts.forEach(p=>cz+=p.c[2]);cz/=parts.length
     if(p.type===5||p.type===6){hc.x+=p.c[0];hc.y+=p.c[1];hc.z+=p.c[2];hn++}});
   parts.forEach((p,i)=>{if(p.host<0)return;const h=p.host*4,o=i*4,H=parts[p.host];for(let k=0;k<3;k++){offData[o+k]=offData[h+k];cenData[o+k]=H.c[k]}cenData[o+3]=H.r;flatData[o+3]=H.rot});
   if(hn)U.uHeart.value.copy(hc.multiplyScalar(1/hn));tOff.needsUpdate=tCen.needsUpdate=tAx.needsUpdate=tFlat.needsUpdate=true}
-function setSpread(v){spread=v;$('spread').value=Math.round(v*100);$('spreadOut').textContent=Math.round(v*100)+'%';
+function setSpread(v){spread=v;legendShow(legendOn);$('spread').value=Math.round(v*100);$('spreadOut').textContent=Math.round(v*100)+'%';
   refit();dirty=true}
 /* ---------- раскладка на плоскости: все видимые структуры без наложений, под формат экрана ---------- */
 function packBand(items,H,pad){const cols=[];let cur=[],used=0,cw=0,width=0;
@@ -225,14 +229,22 @@ function computeFlat(){flatDirty=false;const pad=.004,items=[];let area=0;
   tFlat.needsUpdate=true;flat={w:W,h:H};dirty=true}
 
 /* ---------- выбор и карточка ---------- */
+/* отделы мозга: у каждой доли свой оттенок, извилины внутри доли чуть различаются по яркости */
+const BRAIN=[null,{n:'Лобная доля',c:[118,162,216],d:'Отвечает за произвольные движения (предцентральная извилина), речь, планирование, внимание и самоконтроль.'},{n:'Теменная доля',c:[226,190,96],d:'Принимает осязание, боль и температуру (постцентральная извилина), собирает образ тела и пространства.'},{n:'Височная доля',c:[124,190,130],d:'Слух и понимание речи, распознавание лиц и предметов; в глубине – структуры памяти.'},{n:'Затылочная доля',c:[222,124,146],d:'Зрительная кора: сюда приходит сигнал от сетчатки, и здесь складывается изображение.'},{n:'Островок',c:[170,132,206],d:'Скрыт в глубине боковой борозды. Вкус, ощущения от внутренних органов, участие в эмоциях.'},{n:'Лимбическая система',c:[234,150,96],d:'Память и эмоции: гиппокамп запоминает новое, миндалевидное тело запускает страх и тревогу, поясная извилина связывает эмоции и внимание.'},
+ {n:'Мозжечок',c:[96,190,186],d:'Координация и точность движений, равновесие, мышечный тонус; участвует в двигательном обучении.'},{n:'Ствол мозга',c:[192,170,144],d:'Средний мозг, мост и продолговатый мозг: центры дыхания и сердцебиения, ядра черепных нервов, все пути между мозгом и телом.'},{n:'Промежуточный мозг',c:[206,132,186],d:'Таламус – «коммутатор» почти всех ощущений по пути к коре; гипоталамус управляет гормонами, температурой, голодом и сном.'},{n:'Базальные ядра',c:[168,190,102],d:'Запуск и плавность движений, привычки. При их поражении возникают болезнь Паркинсона и гиперкинезы.'},{n:'Белое вещество',c:[236,228,208],d:'Пучки нервных волокон в миелине: связывают отделы коры между собой, полушария друг с другом и кору со спинным мозгом.'},{n:'Желудочки',c:[176,220,240],d:'Полости с ликвором. Сосудистые сплетения вырабатывают около 500 мл ликвора в сутки; он омывает и защищает мозг.'},{n:'Спинной мозг',c:[216,206,182],d:'Проводит сигналы между головным мозгом и телом и замыкает рефлексы. Серое вещество – в центре, в форме бабочки.'}];
+let lobesOn=true;
+let legendOn=false;
+function legendShow(on){legendOn=on;const L=$('legend');L.hidden=!(on&&lobesOn&&loaded&&spread<=.6);if(L.hidden||L.childElementCount)return;
+  BRAIN.forEach((B,k)=>{if(!B)return;const ids=[];parts.forEach((p,i)=>{if(p.lobe===k&&p.loaded)ids.push(i)});if(!ids.length)return;const b=document.createElement('button');b.type='button';b.innerHTML='<i></i>';b.append(B.n);b.style.setProperty('--c','rgb('+B.c.join(',')+')');
+    b.addEventListener('click',()=>{isolated=false;selectSet(ids,ids[0],B.n);$('cFact').textContent=B.d});L.appendChild(b)})}
 const IRIS=[['серо-голубой',[.36,.52,.68]],['карий',[.42,.25,.12]],['зелёный',[.36,.5,.3]],['серый',[.5,.55,.58]]];let irisK=+store('atlas.iris.v1')||0,pupilT=.002;if(!IRIS[irisK])irisK=0;U.uIris.value.fromArray(IRIS[irisK][1]);
 const GLANDS=['','эндокринная железа','экзокринная железа','железа смешанной секреции'];
 const DEPTH=['','1-й слой, поверхностный','2-й слой','3-й слой','4-й слой','5-й слой','6-й слой','7-й слой, самый глубокий'];
 function showCard(){const card=$('card');if(primary<0||quiz){card.hidden=true;hint.hidden=hintDone||!!quiz;return}
   const p=parts[primary],multi=sel.size>1;
-  $('cSys').textContent=p.layer.name+(p.depth&&!multi?' · '+DEPTH[p.depth]:'')+(p.host>=0&&!multi?(p.kind===1?' · начало':' · прикрепление'):'')+(p.gland&&!multi?' · '+GLANDS[p.gland]:'')+(multi?' · выбрано структур: '+sel.size:'');$('cName').textContent=multi&&p.gname?p.gname:title(p);
+  $('cSys').textContent=p.layer.name+(p.depth&&!multi?' · '+DEPTH[p.depth]:'')+(p.host>=0&&!multi?(p.kind===1?' · начало':' · прикрепление'):'')+(p.gland&&!multi?' · '+GLANDS[p.gland]:'')+(p.lobe&&!multi?' · '+BRAIN[p.lobe].n.toLowerCase():'')+(multi?' · выбрано структур: '+sel.size:'');$('cName').textContent=multi&&p.gname?p.gname:title(p);
   $('cLat').textContent=multi?'':[p.la,p.ru?p.en:''].filter(Boolean).join(' · ');
-  $('cFact').textContent=p.host>=0&&!multi?(p.kind===1?'Здесь мышца начинается. ':'Здесь мышца прикрепляется. ')+'Кость: '+title(parts[p.host])+'.':p.fact?M.facts[p.fact-1]:p.layer.d;
+  $('cFact').textContent=p.host>=0&&!multi?(p.kind===1?'Здесь мышца начинается. ':'Здесь мышца прикрепляется. ')+'Кость: '+title(parts[p.host])+'.':p.fact?M.facts[p.fact-1]:p.lobe?BRAIN[p.lobe].n+'. '+BRAIN[p.lobe].d:p.layer.d;
   const g=$('cGrp');g.textContent='';if(p.groups.length){g.append('Входит в:');p.groups.filter(gi=>groups[gi][1]).forEach(gi=>{const G=groups[gi],b=document.createElement('button');b.type='button';
     b.textContent=gTitle(G)+' · '+G[3].length;b.addEventListener('click',()=>selectGroup(gi,primary));g.appendChild(b)})}
   if(!multi&&(p.sup.length||p.drn.length)){const mk=(t,k)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('click',()=>bloodView(primary,k));g.appendChild(b)};
@@ -312,13 +324,14 @@ function toggle(id,get,set){const b=$(id);b.addEventListener('click',()=>{set(!g
 toggle('tLabels',()=>labelsOn,v=>{labelsOn=v;labelsStale=true;if(!v)labelsBox.textContent='';dirty=true});
 toggle('tReal',()=>U.uReal.value>.5,v=>{U.uReal.value=v?1:0;ground.material.visible=v;dirty=true});
 toggle('tBlood',()=>bloodT,v=>{bloodT=v;dirty=true});
+toggle('tLobes',()=>lobesOn,v=>{lobesOn=v;recolor();legendShow(!!(REGIONS[region]&&REGIONS[region].brain))});
 toggle('tLive',()=>live,v=>{live=v;U.uLive.value=v?1:0;dirty=true});
 $('spread').addEventListener('input',e=>setSpread(e.target.value/100));
 $('spread').addEventListener('change',()=>{if(spread>.6&&(region===0||(REGIONS[region]&&REGIONS[region].body))){setView(0);flyTo(HOME,bodyDist(),0)}});
 function setView(k){$('views').querySelectorAll('button[data-a]').forEach((x,i)=>x.setAttribute('aria-pressed',i===k))}
 $('views').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
   $('views').querySelectorAll('button[data-a]').forEach(x=>x.setAttribute('aria-pressed',x===b));flyTo(null,null,parseFloat(b.dataset.a))});
-function resetAll(){hidden.clear();marks.clear();tourHide.clear();focus=null;lymphFocus=false;bloodV=false;U.uDim.value=0;U.uInfl.value=.0008;U.uInflN.value=.0003;isolated=false;LAYERS.forEach(l=>setLayer(l,l.id!=='skin'));peel=0;setPeel(0);setSpread(0);setClip(-1);select(-1);
+function resetAll(){legendShow(false);hidden.clear();marks.clear();tourHide.clear();focus=null;lymphFocus=false;bloodV=false;U.uDim.value=0;U.uInfl.value=.0008;U.uInflN.value=.0003;isolated=false;LAYERS.forEach(l=>setLayer(l,l.id!=='skin'));peel=0;setPeel(0);setSpread(0);setClip(-1);select(-1);
   setView(0);if(REGIONS.length){markRegion(0);flyTo(HOME,bodyDist(),0)}}
 $('bReset').addEventListener('click',resetAll);
 
@@ -483,6 +496,7 @@ async function loadBin(url,bytes){const res=await fetch(url);if(!res.ok)throw ne
   const bmp=await createImageBitmap(new Blob([ab],{type:'image/png'}),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.drawImage(bmp,0,0);
   const d=cx.getImageData(0,0,w,h).data,out=new Uint8Array(w*h);for(let i=0;i<out.length;i++)out[i]=d[i*4];return out.buffer.slice(0,bytes)}
+function recolor(){parts.forEach((p,i)=>{const L=lobesOn&&p.lobe,c=L?BRAIN[p.lobe].c:p.rgb,k=L?p.kb:p.k;for(let j=0;j<3;j++)colData[i*4+j]=Math.min(255,c[j]*k)});tCol.needsUpdate=true;dirty=true}
 function hex(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
 async function load(){
   const r=await fetch('data/manifest.json');if(!r.ok)throw new Error('manifest');M=await r.json();groups=M.groups;
@@ -494,9 +508,9 @@ async function load(){
     if(sysId==='cardiac'){if(/atrium/i.test(a[0]))type=6;if(/^Cavity of right/i.test(a[0]))rgb=[78,98,160];else if(/^Cavity of left/i.test(a[0]))rgb=[158,44,48];else if(/leaflet|cusp/i.test(a[0]))rgb=[228,216,198];else if(/papillary/i.test(a[0]))rgb=[176,84,72]}
     if(a[20]===4)type=17;if(a[20]===5)type=18;if(sysId==='nerves')kv=0;if(/lobe of (right|left) lung/i.test(a[0]))rgb=[212,150,160];
     if(sysId==='lymphnodes'){type=a[20]===3?16:13;if(a[20]===3||/cisterna/i.test(a[0])){rgb=[150,240,160];kv=0}}
-    if(/^Hepatovenous segment|^Caudate lobe of liver/i.test(a[0]))rgb=[142,76,60];if(a[27]){rgb=a[27];kv=0}if(sysId==='skeletal'&&/cartilage/i.test(a[0]))rgb=[190,212,220];const k=kv?.9+((i*2654435761>>>0)%1000)/1000*.2:1;
-    colData[i*4]=Math.min(255,rgb[0]*k);colData[i*4+1]=Math.min(255,rgb[1]*k);colData[i*4+2]=Math.min(255,rgb[2]*k);colData[i*4+3]=128;
-    return{en:a[0],sysId,layer,v:a[2],n:a[3],c:[a[4],a[5],a[6]],r:a[7],ru:a[8]||'',side:a[9],la:a[10]||'',ax:a[11],type,fact:a[13],groups:a[14],rot:a[15],fh:a[16],fe:a[17],depth:a[18]||0,host:a[19],kind:a[20],links:a[21],up:a[22],sup:a[23]||[],drn:a[24]||[],gland:a[25]||0,eo:a[26]||0,loaded:false,gname:''}});
+    if(/^Hepatovenous segment|^Caudate lobe of liver/i.test(a[0]))rgb=[142,76,60];if(a[27]){rgb=a[27];kv=0}if(sysId==='skeletal'&&/cartilage/i.test(a[0]))rgb=[190,212,220];const lobe=a[28]||0;if(lobe)rgb=hex(layer.color);const k=kv?.9+((i*2654435761>>>0)%1000)/1000*.2:1,kb=.93+((i*2654435761>>>0)%1000)/1000*.14;colData[i*4+3]=128;
+    return{en:a[0],sysId,layer,v:a[2],n:a[3],c:[a[4],a[5],a[6]],r:a[7],ru:a[8]||'',side:a[9],la:a[10]||'',ax:a[11],type,fact:a[13],groups:a[14],rot:a[15],fh:a[16],fe:a[17],depth:a[18]||0,host:a[19],kind:a[20],links:a[21],up:a[22],sup:a[23]||[],drn:a[24]||[],gland:a[25]||0,eo:a[26]||0,lobe,rgb,k,kb,loaded:false,gname:''}});
+  recolor();
   computeOffsets();buildRegions();flyTo(HOME,bodyDist(),0);paint();
   const total=M.systems.reduce((s,x)=>s+x[3],0);let done=0,first=0;
   for(let k=0;k<M.systems.length;k++){const [id,V,I,bytes]=M.systems[k];
@@ -511,7 +525,7 @@ async function load(){
     const skin=id==='integumentary',m=new THREE.Mesh(g,mat(skin?.32:1,id==='attach'));m.frustumCulled=false;m.renderOrder=skin?3:1;scene.add(m);meshes[id]=m;
     if(id==='sensory'){glassMesh=new THREE.Mesh(g,mat(1,false,1));glassMesh.frustumCulled=false;glassMesh.renderOrder=2;scene.add(glassMesh)}
     done+=bytes;bar.style.width=Math.round(done/total*100)+'%';paint()}
-  loaded=true;bar.style.opacity=0;hint.textContent='Вращайте пальцем · нажмите на структуру';paint()}
+  loaded=true;bar.style.opacity=0;hint.textContent='Вращайте пальцем · нажмите на структуру';legendShow(!!(REGIONS[region]&&REGIONS[region].brain));paint()}
 load().catch(e=>{console.error(e);fail('Не удалось загрузить модель. Обновите страницу или проверьте соединение.')});
 
 /* ---------- цикл: рисуем только когда что-то изменилось ---------- */

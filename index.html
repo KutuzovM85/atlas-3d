@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Атлас тела 3D</title>
-<meta name="description" content="Интерактивный 3D-атлас тела человека: около 3900 структур, мышцы в семи слоях, кровоснабжение органов, нервы, железы, глаз в цвете с сосудами сетчатки, раскладка на плоскости.">
+<meta name="description" content="Интерактивный 3D-атлас тела человека: около 3900 структур, мышцы в семи слоях, кровоснабжение органов, нервы, железы, глаз в цвете с сосудами сетчатки, мозг с цветными долями, раскладка на плоскости.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -39,6 +39,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .head .acts{display:flex;gap:6px;pointer-events:auto}
 .head .acts button{border:1px solid var(--line);background:rgba(20,27,37,.85);border-radius:999px;padding:5px 12px;font-size:13px;white-space:nowrap}
 .hint{position:absolute;left:16px;right:16px;bottom:6px;text-align:center;color:var(--muted);font-size:12px;pointer-events:none}
+#legend{position:absolute;left:10px;right:10px;top:44px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}
+#legend button{pointer-events:auto;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:rgba(11,16,23,.72);border-radius:999px;padding:2px 8px 2px 6px;font-size:11.5px;line-height:1.35;white-space:nowrap}
+#legend i{width:9px;height:9px;border-radius:50%;background:var(--c)}
 #labels{position:absolute;inset:0;pointer-events:none;transition:opacity .2s}
 #labels button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;border:1px solid rgba(255,255,255,.18);background:rgba(11,16,23,.78);border-radius:7px;padding:2px 7px;font-size:11.5px;line-height:1.3;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #labels i{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--accent);transform:translate(-50%,-50%)}
@@ -67,7 +70,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #bMic.on{background:var(--bad);border-color:var(--bad)}
 #reelExit{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(11,16,23,.4);color:var(--muted);font-size:16px;line-height:1;padding:0}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
-body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labels{display:none}
+body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labels,body.reel #legend{display:none}
 </style>
 <main id="stage">
   <div id="bar"></div>
@@ -76,6 +79,7 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
     <div class="acts"><button type="button" id="bAsk" hidden aria-label="Спросить ИИ-помощника">ИИ</button><button type="button" id="bFind">Поиск</button></div>
   </div>
   <div id="labels"></div>
+  <div id="legend" hidden aria-label="Отделы мозга"></div>
   <div class="hint" id="hint">Загрузка модели…</div>
   <section id="card" hidden aria-live="polite">
     <div class="sys" id="cSys"></div>
@@ -161,6 +165,7 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
       <button type="button" id="tLabels" aria-pressed="false"><i></i>Подписи</button>
       <button type="button" id="tReal" aria-pressed="true"><i></i>Текстуры тканей</button>
       <button type="button" id="tBlood" aria-pressed="false"><i></i>Ток крови</button>
+      <button type="button" id="tLobes" aria-pressed="true"><i></i>Цвета отделов мозга</button>
       <button type="button" id="tLive" aria-pressed="false"><i></i>Пульс и дыхание</button>
     </div>
   </div>
