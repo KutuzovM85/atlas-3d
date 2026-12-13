@@ -76,6 +76,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #mvBody a{color:var(--accent)}
 #mvBody .mvans{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;font-size:13px;color:var(--muted)}
 #mvBody .mvin{display:block;width:100%;margin:0 0 7px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:15px}
+#mvScn{flex:none;max-width:min(62vw,300px);border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;padding:6px 8px;font:inherit;font-size:13.5px}
 #cmpLab{position:absolute;left:0;right:0;bottom:24px;display:flex;pointer-events:none}
 #cmpLab span{flex:1;text-align:center;font-size:12px;color:var(--text)}
 #cmpLab span::before{content:"";display:inline-block;width:0}
@@ -218,7 +219,7 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
       <button class="btn" type="button" data-s="1" aria-pressed="false">Левая рука</button>
     </div>
     <div id="mvAct">
-      <div class="scroll" id="mvScenes"></div>
+      <div class="scroll" id="mvRow"><select id="mvScn" aria-label="Сцена"></select><span class="sep"></span><span id="mvScenes" style="display:contents"></span></div>
       <div class="sld" style="margin:6px 0"><button class="btn" type="button" id="mvPlay">Пуск</button><input id="mvT" type="range" min="0" max="1000" value="0" step="1" aria-label="Положение в движении"><button class="btn" type="button" id="mvSpeed" aria-label="Скорость">1×</button></div>
       <div class="scroll" id="mvPh" aria-label="Фаза движения" style="margin-bottom:6px"></div>
       <div class="scroll" id="mvInfo">
