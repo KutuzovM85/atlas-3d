@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Атлас тела 3D</title>
-<meta name="description" content="Интерактивный 3D-атлас тела человека: около 3900 структур, мышцы в семи слоях, кровоснабжение органов, нервы, железы, лимфатическая система, раскладка на плоскости.">
+<meta name="description" content="Интерактивный 3D-атлас тела человека: около 3900 структур, мышцы в семи слоях, кровоснабжение органов, нервы, железы, глаз в цвете с сосудами сетчатки, раскладка на плоскости.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -170,7 +170,7 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
       <button class="btn" type="button" data-ax="1" aria-pressed="false">Поперечный</button>
       <button class="btn" type="button" data-ax="2" aria-pressed="false">Фронтальный</button>
       <button class="btn" type="button" data-ax="0" aria-pressed="false">Сагиттальный</button>
-      <button class="btn" type="button" id="clipFlip">Перевернуть</button>
+      <button class="btn" type="button" id="clipFlip">Перевернуть</button><button class="btn" type="button" id="clipEye">Разрез глаза</button>
     </div>
     <div class="sld">
       <label for="clipPos">Плоскость</label>
@@ -185,7 +185,7 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
       <p class="cap" style="margin:10px 0 8px">Формат – 10 вопросов</p>
       <div class="scroll"><button class="btn pri" type="button" id="qFind">Найди на модели</button><button class="btn pri" type="button" id="qName">Что это за структура?</button></div>
       <p class="cap" id="qBest" style="margin-top:10px"></p>
-      <div class="scroll" style="margin-top:8px"><button class="btn" type="button" id="qTour">Тур: путь крови через сердце</button></div>
+      <div class="scroll" style="margin-top:8px"><button class="btn" type="button" id="qTour">Тур: путь крови через сердце</button><button class="btn" type="button" id="qTourEye">Тур: путь света в глазу</button></div>
     </div>
     <div id="qRun" hidden>
       <p class="qz" id="qText"></p>
@@ -198,7 +198,7 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
     <div class="scroll"><button class="btn pri" type="button" id="bReel">Режим съёмки</button><button class="btn" type="button" id="bSave">Сохранить вид</button><button class="btn" type="button" id="bReset">Сбросить всё</button></div>
     <ul class="vlist" id="vlist"></ul>
     <p class="cap">Режим съёмки убирает панели, вращает модель, раздвигает структуры и раскладывает их на плоскости. Выход – крестик в углу. Повторное нажатие на вкладку сворачивает панель.</p>
-    <p class="src">Модель: BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; суставы, связки, сумки и лимфатические узлы – Z-Anatomy, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Геометрия упрощена и подогнана. Учебный прототип, не для диагностики.</p>
+    <p class="src">Модель: BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; суставы, связки, сумки, лимфатические узлы, крепления мышц, нервы, сосуды глазницы и рисунок артерий сетчатки – Z-Anatomy, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Геометрия упрощена и подогнана; глазное яблоко построено по анатомическим размерам. Учебный прототип, не для диагностики.</p>
   </div>
   <nav id="tabs" role="tablist">
     <button type="button" role="tab" data-p="view" aria-selected="true">Обзор</button>
