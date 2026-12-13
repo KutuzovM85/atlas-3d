@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Атлас тела 3D</title>
-<meta name="description" content="Интерактивный 3D-атлас тела человека: около 3900 структур, мышцы в семи слоях, кровоснабжение органов, нервы, железы, глаз в цвете с сосудами сетчатки, мозг с цветными долями, раскладка на плоскости.">
+<meta name="description" content="Интерактивный 3D-атлас тела человека: около 3900 структур, мышцы в семи слоях, брюшная стенка по слоям, кровоснабжение органов, нервы, железы, глаз в цвете, мозг с цветными долями, раскладка на плоскости.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -43,6 +43,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #legend::-webkit-scrollbar{display:none}
 #legend button{flex:none;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:rgba(11,16,23,.72);border-radius:999px;padding:2px 8px 2px 6px;font-size:11.5px;line-height:1.35;white-space:nowrap}
 #legend i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+#legend button[aria-pressed="true"]{background:#223044;border-color:#3a4d69}
+#legcap{position:absolute;left:10px;right:10px;top:74px;margin:0;padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:rgba(11,16,23,.78);font-size:12.5px;line-height:1.35;color:#c9d3e0;pointer-events:none}
+#legcap strong{color:var(--text);font-weight:600}
 #labels{position:absolute;inset:0;pointer-events:none;transition:opacity .2s}
 #labels button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;border:1px solid rgba(255,255,255,.18);background:rgba(11,16,23,.78);border-radius:7px;padding:2px 7px;font-size:11.5px;line-height:1.3;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #labels i{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--accent);transform:translate(-50%,-50%)}
@@ -71,7 +74,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #bMic.on{background:var(--bad);border-color:var(--bad)}
 #reelExit{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(11,16,23,.4);color:var(--muted);font-size:16px;line-height:1;padding:0}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
-body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labels,body.reel #legend{display:none}
+body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labels,body.reel #legend,body.reel #legcap{display:none}
 </style>
 <main id="stage">
   <div id="bar"></div>
@@ -80,7 +83,8 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
     <div class="acts"><button type="button" id="bAsk" hidden aria-label="Спросить ИИ-помощника">ИИ</button><button type="button" id="bFind">Поиск</button></div>
   </div>
   <div id="labels"></div>
-  <div id="legend" hidden aria-label="Отделы мозга"></div>
+  <div id="legend" hidden aria-label="Легенда области"></div>
+  <p id="legcap" hidden aria-live="polite"></p>
   <div class="hint" id="hint">Загрузка модели…</div>
   <section id="card" hidden aria-live="polite">
     <div class="sys" id="cSys"></div>
@@ -204,7 +208,7 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
     <div class="scroll"><button class="btn pri" type="button" id="bReel">Режим съёмки</button><button class="btn" type="button" id="bSave">Сохранить вид</button><button class="btn" type="button" id="bReset">Сбросить всё</button></div>
     <ul class="vlist" id="vlist"></ul>
     <p class="cap">Режим съёмки убирает панели, вращает модель, раздвигает структуры и раскладывает их на плоскости. Выход – крестик в углу. Повторное нажатие на вкладку сворачивает панель.</p>
-    <p class="src">Модель: BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; суставы, связки, сумки, лимфатические узлы, крепления мышц, нервы, сосуды глазницы и рисунок артерий сетчатки – Z-Anatomy, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Геометрия упрощена и подогнана; глазное яблоко построено по анатомическим размерам. Учебный прототип, не для диагностики.</p>
+    <p class="src">Модель: BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; суставы, связки, сумки, лимфатические узлы, крепления мышц, мышцы живота, нервы, сосуды глазницы и рисунок артерий сетчатки – Z-Anatomy, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Геометрия упрощена и подогнана; глазное яблоко построено по анатомическим размерам. Учебный прототип, не для диагностики.</p>
   </div>
   <nav id="tabs" role="tablist">
     <button type="button" role="tab" data-p="view" aria-selected="true">Обзор</button>

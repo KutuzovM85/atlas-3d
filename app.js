@@ -84,6 +84,8 @@ if(uReal>.5){float near=smoothstep(4.5,.6,length(vV));
   float f=noise(q*560.+a*t*16.),f2=noise(q*1500.+a*t*30.);
   base*=1.-near*(.26-.36*f);base=mix(base,base*vec3(1.1,.88,.86),near*f2*.35);
   base=mix(base,vec3(.87,.83,.75),smoothstep(.6,.97,abs(vT))*.78);spec=.2;gl=.35;}
+ else if(abs(ty-10.)<.5){vec3 a=normalize(vA+vec3(1e-4));float t=dot(vO,a);vec3 q=vO-a*t;float f=noise(q*560.+a*t*16.),f2=noise(q*1500.+a*t*30.),f3=noise(q*210.+a*t*5.);
+  base*=(1.-near*(.3-.44*f))*(.9+.2*f3);base=mix(base,base*vec3(1.1,.88,.86),near*f2*.35);spec=.2;gl=.35;}
  else if(abs(ty-2.)<.5){base*=1.-near*(.07-.12*noise(vO*280.));base=mix(base,base*vec3(1.,.95,.86),noise(vO*42.)*.5);spec=.1;}
  else if(abs(ty-3.)<.5||abs(ty-5.)<.5||abs(ty-6.)<.5||abs(ty-13.)<.5){base*=.93+.11*noise(vO*150.);spec=.5;gl=1.;}
  else if(abs(ty-4.)<.5||abs(ty-17.)<.5||abs(ty-18.)<.5){spec=.38;gl=.8;}
@@ -139,7 +141,7 @@ let anim=null,region=0;
 /* свободная часть сцены: карточка снизу и легенда сверху не должны закрывать объект – сдвигаем кадр и учитываем высоту при наезде */
 let vShift=0,vShiftT=0,freeK=1;
 function layoutFree(){const h=stage.clientHeight||1,card=$('card'),lg=$('legend');
-  const top=!lg.hidden&&lg.offsetHeight?lg.offsetTop+lg.offsetHeight:0,bot=!card.hidden&&card.offsetHeight?card.offsetTop:h,free=Math.max(h*.22,bot-top);
+  const lc=$('legcap'),top=!lc.hidden&&lc.offsetHeight?lc.offsetTop+lc.offsetHeight:!lg.hidden&&lg.offsetHeight?lg.offsetTop+lg.offsetHeight:0,bot=!card.hidden&&card.offsetHeight?card.offsetTop:h,free=Math.max(h*.22,bot-top);
   vShiftT=Math.round(h/2-(top+bot)/2);freeK=h/free}
 function applyShift(){const w=stage.clientWidth,h=stage.clientHeight;if(Math.abs(vShift)<.5)camera.clearViewOffset();else camera.setViewOffset(w,h,0,vShift,w,h)}
 function fitDist(r,rh){layoutFree();const t=Math.tan(camera.fov*Math.PI/360);return Math.max(r/t*freeK,(rh||r)/(t*camera.aspect))*1.06}
@@ -175,6 +177,7 @@ function buildRegions(){const H=M.ext[1];
    {name:'Железы',t:()=>new THREE.Vector3(0,H*.72,0),r:.5,only:['endo','dig','uro','lymph','sens','bone'],dim:true,focus:p=>p.layer.id==='bone'||p.gland>0},
    {name:'Грудная клетка',t:()=>avg(/body of sternum/i)||new THREE.Vector3(0,H*.76,0),r:.24,zero:'z'},
    {name:'Живот и таз',t:()=>avg(/lumbar vertebra|sacrum/i)||new THREE.Vector3(0,H*.6,0),r:.24,zero:'z'},
+   {name:'Мышцы живота',abs:true,az:.42,t:()=>{const v=new THREE.Vector3();let n=0;parts.forEach(p=>{if(p.al>0&&p.al<5){v.x+=p.c[0];v.y+=p.c[1];v.z+=p.c[2];n++}});return n?v.multiplyScalar(1/n).setX(0):new THREE.Vector3(0,H*.6,0)},r:.25,only:['muscle','bone','conn'],dim:true,focus:p=>p.al>0||p.layer.id==='bone'||/^Inguinal ligament$/.test(p.en)},
    {name:'Плечо',t:()=>avg(/glenohumeral|scapula|humerus/i,1)||new THREE.Vector3(.18,H*.8,0),r:.17},
    {name:'Кисть',t:()=>avg(/metacarpal bone/i,1)||new THREE.Vector3(.28,H*.48,0),r:.12},
    {name:'Колено',t:()=>avg(/patella/i,1)||new THREE.Vector3(.08,H*.27,0),r:.13},
@@ -182,7 +185,7 @@ function buildRegions(){const H=M.ext[1];
   const box=$('views');REGIONS.forEach((R,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=R.name;b.setAttribute('aria-pressed',i===0);
     b.addEventListener('click',()=>goRegion(i));R.btn=b;box.appendChild(b)})}
 function markRegion(i){region=i;REGIONS.forEach((x,k)=>x.btn.setAttribute('aria-pressed',k===i))}
-function goRegion(i){const R=REGIONS[i];markRegion(i);legendShow(!!R.brain);if(i>0&&!R.body&&spread>.6)setSpread(.6);focus=R.focus||null;U.uDim.value=R.dim?1:0;lymphFocus=!!R.lymph;U.uInfl.value=R.lymph?.0022:.0008;U.uInflN.value=R.nerve?.0013:.0003;
+function goRegion(i){const R=REGIONS[i];markRegion(i);if(R.abs){abK=0;if(peel)setPeel(0)}legendShow(regionLegend());if(R.abs)absLayer(0,true);if(i>0&&!R.body&&spread>.6)setSpread(.6);focus=R.focus||null;U.uDim.value=R.dim?1:0;lymphFocus=!!R.lymph;U.uInfl.value=R.lymph?.0022:.0008;U.uInflN.value=R.nerve?.0013:.0003;
   if(R.only){LAYERS.forEach(l=>setLayer(l,R.only.includes(l.id)));if(spread>0)setSpread(0)}
   const t=R.t();if(R.zero)t[R.zero]=0;flyTo(t,i===0||R.body?bodyDist():fitDist(R.r),R.az);paint()}
 
@@ -207,7 +210,7 @@ function computeOffsets(){let cz=0;parts.forEach(p=>cz+=p.c[2]);cz/=parts.length
     if(p.type===5||p.type===6){hc.x+=p.c[0];hc.y+=p.c[1];hc.z+=p.c[2];hn++}});
   parts.forEach((p,i)=>{if(p.host<0)return;const h=p.host*4,o=i*4,H=parts[p.host];for(let k=0;k<3;k++){offData[o+k]=offData[h+k];cenData[o+k]=H.c[k]}cenData[o+3]=H.r;flatData[o+3]=H.rot});
   if(hn)U.uHeart.value.copy(hc.multiplyScalar(1/hn));tOff.needsUpdate=tCen.needsUpdate=tAx.needsUpdate=tFlat.needsUpdate=true}
-function setSpread(v){spread=v;legendShow(legendOn);$('spread').value=Math.round(v*100);$('spreadOut').textContent=Math.round(v*100)+'%';
+function setSpread(v){spread=v;legendShow(legendKind);$('spread').value=Math.round(v*100);$('spreadOut').textContent=Math.round(v*100)+'%';
   refit();dirty=true}
 /* ---------- раскладка на плоскости: все видимые структуры без наложений, под формат экрана ---------- */
 function packBand(items,H,pad){const cols=[];let cur=[],used=0,cw=0,width=0;
@@ -239,10 +242,23 @@ function computeFlat(){flatDirty=false;const pad=.004,items=[];let area=0;
 const BRAIN=[null,{n:'Лобная доля',c:[118,162,216],d:'Отвечает за произвольные движения (предцентральная извилина), речь, планирование, внимание и самоконтроль.'},{n:'Теменная доля',c:[226,190,96],d:'Принимает осязание, боль и температуру (постцентральная извилина), собирает образ тела и пространства.'},{n:'Височная доля',c:[124,190,130],d:'Слух и понимание речи, распознавание лиц и предметов; в глубине – структуры памяти.'},{n:'Затылочная доля',c:[222,124,146],d:'Зрительная кора: сюда приходит сигнал от сетчатки, и здесь складывается изображение.'},{n:'Островок',c:[170,132,206],d:'Скрыт в глубине боковой борозды. Вкус, ощущения от внутренних органов, участие в эмоциях.'},{n:'Лимбическая система',c:[234,150,96],d:'Память и эмоции: гиппокамп запоминает новое, миндалевидное тело запускает страх и тревогу, поясная извилина связывает эмоции и внимание.'},
  {n:'Мозжечок',c:[96,190,186],d:'Координация и точность движений, равновесие, мышечный тонус; участвует в двигательном обучении.'},{n:'Ствол мозга',c:[192,170,144],d:'Средний мозг, мост и продолговатый мозг: центры дыхания и сердцебиения, ядра черепных нервов, все пути между мозгом и телом.'},{n:'Промежуточный мозг',c:[206,132,186],d:'Таламус – «коммутатор» почти всех ощущений по пути к коре; гипоталамус управляет гормонами, температурой, голодом и сном.'},{n:'Базальные ядра',c:[168,190,102],d:'Запуск и плавность движений, привычки. При их поражении возникают болезнь Паркинсона и гиперкинезы.'},{n:'Белое вещество',c:[236,228,208],d:'Пучки нервных волокон в миелине: связывают отделы коры между собой, полушария друг с другом и кору со спинным мозгом.'},{n:'Желудочки',c:[176,220,240],d:'Полости с ликвором. Сосудистые сплетения вырабатывают около 500 мл ликвора в сутки; он омывает и защищает мозг.'},{n:'Спинной мозг',c:[216,206,182],d:'Проводит сигналы между головным мозгом и телом и замыкает рефлексы. Серое вещество – в центре, в форме бабочки.'}];
 let lobesOn=true;
-let legendOn=false;
-function legendShow(on){legendOn=on;const L=$('legend');L.hidden=!(on&&lobesOn&&loaded&&spread<=.6);if(L.hidden||L.childElementCount)return;
-  BRAIN.forEach((B,k)=>{if(!B)return;const ids=[];parts.forEach((p,i)=>{if(p.lobe===k&&p.loaded)ids.push(i)});if(!ids.length)return;const b=document.createElement('button');b.type='button';b.innerHTML='<i></i>';b.append(B.n);b.style.setProperty('--c','rgb('+B.c.join(',')+')');
-    b.addEventListener('click',()=>{isolated=false;selectSet(ids,ids[0],B.n);$('cFact').textContent=B.d});L.appendChild(b)})}
+/* слои брюшной стенки */
+const ABL=[{n:'Все слои',c:[150,160,176]},
+ {n:'1 · Наружная косая',c:[178,66,58],t:'Слой 1 – наружная косая мышца',d:'Наружная косая мышца и её апоневроз. Волокна идут сверху вниз и к середине – как руки в карманах. Апоневроз проходит перед прямой мышцей и образует переднюю стенку её влагалища.'},
+ {n:'2 · Внутренняя косая',c:[198,100,72],t:'Слой 2 – внутренняя косая мышца',d:'Волокна идут снизу вверх и к середине – крест-накрест с наружной косой. Апоневроз выше пупка расщепляется и охватывает прямую мышцу спереди и сзади.'},
+ {n:'3 · Прямая',c:[164,58,74],t:'Слой 3 – прямая мышца живота',d:'Прямая мышца с сухожильными перемычками и пирамидальная мышца лежат во влагалище из апоневрозов широких мышц; посередине их разделяет белая линия.'},
+ {n:'4 · Поперечная',c:[186,114,102],t:'Слой 4 – поперечная мышца живота',d:'Самый глубокий слой боковой стенки. Волокна горизонтальные, как пояс; апоневроз образует заднюю стенку влагалища прямой мышцы.'},
+ {n:'5 · Задняя стенка',c:[146,74,64],t:'Слой 5 – задняя стенка живота',d:'Квадратная мышца поясницы, большая поясничная и подвздошная мышцы.'}];
+let legendKind=null;
+function regionLegend(){const R=REGIONS[region];return R&&R.brain?'brain':R&&R.abs?'abs':null}
+function legendShow(kind){legendKind=kind||null;const L=$('legend'),vis=!!legendKind&&loaded&&spread<=.6&&(legendKind!=='brain'||lobesOn);L.hidden=!vis;$('legcap').hidden=!(vis&&legendKind==='abs'&&abK>0);if(!vis||L.dataset.k===legendKind)return;L.dataset.k=legendKind;L.textContent='';
+  const chip=(B,fn)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<i></i>';b.append(B.n);b.style.setProperty('--c','rgb('+B.c.join(',')+')');b.addEventListener('click',fn);L.appendChild(b)};
+  if(legendKind==='brain')BRAIN.forEach((B,k)=>{if(!B)return;const ids=[];parts.forEach((p,i)=>{if(p.lobe===k&&p.loaded)ids.push(i)});if(ids.length)chip(B,()=>{isolated=false;selectSet(ids,ids[0],B.n);$('cFact').textContent=B.d})});
+  else{ABL.forEach((B,k)=>chip(B,()=>absLayer(k)));absLayer(abK,true)}}
+let abK=0;
+function absLayer(k,quiet){abK=k;const B=ABL[k],C=$('legcap');[...$('legend').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===k));
+  C.hidden=!k;if(k){C.textContent='';const st=document.createElement('strong');st.textContent=B.t+'. ';C.append(st,B.d)}
+  if(!quiet){isolated=false;if(sel.size)select(-1);setPeel(k?k-1:0)}}
 const IRIS=[['серо-голубой',[.36,.52,.68]],['карий',[.42,.25,.12]],['зелёный',[.36,.5,.3]],['серый',[.5,.55,.58]]];let irisK=+store('atlas.iris.v1')||0,pupilT=.002;if(!IRIS[irisK])irisK=0;U.uIris.value.fromArray(IRIS[irisK][1]);
 const GLANDS=['','эндокринная железа','экзокринная железа','железа смешанной секреции'];
 const DEPTH=['','1-й слой, поверхностный','2-й слой','3-й слой','4-й слой','5-й слой','6-й слой','7-й слой, самый глубокий'];
@@ -330,14 +346,14 @@ function toggle(id,get,set){const b=$(id);b.addEventListener('click',()=>{set(!g
 toggle('tLabels',()=>labelsOn,v=>{labelsOn=v;labelsStale=true;if(!v)labelsBox.textContent='';dirty=true});
 toggle('tReal',()=>U.uReal.value>.5,v=>{U.uReal.value=v?1:0;ground.material.visible=v;dirty=true});
 toggle('tBlood',()=>bloodT,v=>{bloodT=v;dirty=true});
-toggle('tLobes',()=>lobesOn,v=>{lobesOn=v;recolor();legendShow(!!(REGIONS[region]&&REGIONS[region].brain))});
+toggle('tLobes',()=>lobesOn,v=>{lobesOn=v;recolor();legendShow(regionLegend())});
 toggle('tLive',()=>live,v=>{live=v;U.uLive.value=v?1:0;dirty=true});
 $('spread').addEventListener('input',e=>setSpread(e.target.value/100));
 $('spread').addEventListener('change',()=>{if(spread>.6&&(region===0||(REGIONS[region]&&REGIONS[region].body))){setView(0);flyTo(HOME,bodyDist(),0)}});
 function setView(k){$('views').querySelectorAll('button[data-a]').forEach((x,i)=>x.setAttribute('aria-pressed',i===k))}
 $('views').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
   $('views').querySelectorAll('button[data-a]').forEach(x=>x.setAttribute('aria-pressed',x===b));flyTo(null,null,parseFloat(b.dataset.a))});
-function resetAll(){legendShow(false);hidden.clear();marks.clear();tourHide.clear();focus=null;lymphFocus=false;bloodV=false;U.uDim.value=0;U.uInfl.value=.0008;U.uInflN.value=.0003;isolated=false;LAYERS.forEach(l=>setLayer(l,l.id!=='skin'));peel=0;setPeel(0);setSpread(0);setClip(-1);select(-1);
+function resetAll(){abK=0;legendShow(null);hidden.clear();marks.clear();tourHide.clear();focus=null;lymphFocus=false;bloodV=false;U.uDim.value=0;U.uInfl.value=.0008;U.uInflN.value=.0003;isolated=false;LAYERS.forEach(l=>setLayer(l,l.id!=='skin'));peel=0;setPeel(0);setSpread(0);setClip(-1);select(-1);
   setView(0);if(REGIONS.length){markRegion(0);flyTo(HOME,bodyDist(),0)}}
 $('bReset').addEventListener('click',resetAll);
 
@@ -515,7 +531,7 @@ async function load(){
     if(a[20]===4)type=17;if(a[20]===5)type=18;if(sysId==='nerves')kv=0;if(/lobe of (right|left) lung/i.test(a[0]))rgb=[212,150,160];
     if(sysId==='lymphnodes'){type=a[20]===3?16:13;if(a[20]===3||/cisterna/i.test(a[0])){rgb=[150,240,160];kv=0}}
     if(/^Hepatovenous segment|^Caudate lobe of liver/i.test(a[0]))rgb=[142,76,60];if(a[27]){rgb=a[27];kv=0}if(sysId==='skeletal'&&/cartilage/i.test(a[0]))rgb=[190,212,220];const lobe=a[28]||0;if(lobe)rgb=hex(layer.color);const k=kv?.9+((i*2654435761>>>0)%1000)/1000*.2:1,kb=.93+((i*2654435761>>>0)%1000)/1000*.14;colData[i*4+3]=128;
-    return{en:a[0],sysId,layer,v:a[2],n:a[3],c:[a[4],a[5],a[6]],r:a[7],ru:a[8]||'',side:a[9],la:a[10]||'',ax:a[11],type,fact:a[13],groups:a[14],rot:a[15],fh:a[16],fe:a[17],depth:a[18]||0,host:a[19],kind:a[20],links:a[21],up:a[22],sup:a[23]||[],drn:a[24]||[],gland:a[25]||0,eo:a[26]||0,lobe,rgb,k,kb,loaded:false,gname:''}});
+    return{en:a[0],sysId,layer,v:a[2],n:a[3],c:[a[4],a[5],a[6]],r:a[7],ru:a[8]||'',side:a[9],la:a[10]||'',ax:a[11],type,fact:a[13],groups:a[14],rot:a[15],fh:a[16],fe:a[17],depth:a[18]||0,host:a[19],kind:a[20],links:a[21],up:a[22],sup:a[23]||[],drn:a[24]||[],gland:a[25]||0,eo:a[26]||0,al:a[29]||0,lobe,rgb,k,kb,loaded:false,gname:''}});
   recolor();
   computeOffsets();buildRegions();flyTo(HOME,bodyDist(),0);paint();
   const total=M.systems.reduce((s,x)=>s+x[3],0);let done=0,first=0;
@@ -531,7 +547,7 @@ async function load(){
     const skin=id==='integumentary',m=new THREE.Mesh(g,mat(skin?.32:1,id==='attach'));m.frustumCulled=false;m.renderOrder=skin?3:1;scene.add(m);meshes[id]=m;
     if(id==='sensory'){glassMesh=new THREE.Mesh(g,mat(1,false,1));glassMesh.frustumCulled=false;glassMesh.renderOrder=2;scene.add(glassMesh)}
     done+=bytes;bar.style.width=Math.round(done/total*100)+'%';paint()}
-  loaded=true;bar.style.opacity=0;hint.textContent='Вращайте пальцем · нажмите на структуру';legendShow(!!(REGIONS[region]&&REGIONS[region].brain));paint()}
+  loaded=true;bar.style.opacity=0;hint.textContent='Вращайте пальцем · нажмите на структуру';legendShow(regionLegend());paint()}
 load().catch(e=>{console.error(e);fail('Не удалось загрузить модель. Обновите страницу или проверьте соединение.')});
 
 /* ---------- цикл: рисуем только когда что-то изменилось ---------- */
