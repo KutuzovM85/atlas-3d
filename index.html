@@ -65,6 +65,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #found button{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:10px 2px}
 #found small{display:block;color:var(--muted);font-size:12px}
 #found .none{color:var(--muted);padding:10px 2px}
+#mvBody{flex:1;overflow-y:auto;font-size:14px;line-height:1.45}
+#mvBody p{margin:0 0 8px}
+#mvBody .mvh{font:600 14px/1.3 var(--f-body);margin:14px 0 6px;display:flex;align-items:center;gap:7px}
+#mvBody .mvh[style]::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+#mvBody .mvrow{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:9px 2px}
+#mvBody .mvrow small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+#mvBody .mvq{font-weight:500}
+#mvBody .mvsrc{font-size:13px;color:#c9d3e0}
+#mvBody a{color:var(--accent)}
+#mvBody .mvans{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px;font-size:13px;color:var(--muted)}
+#mvBody .mvin{display:block;width:100%;margin:0 0 7px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:15px}
+#cmpLab{position:absolute;left:0;right:0;bottom:24px;display:flex;pointer-events:none}
+#cmpLab span{flex:1;text-align:center;font-size:12px;color:var(--text)}
+#cmpLab span::before{content:"";display:inline-block;width:0}
 #log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
 #log div{max-width:88%;padding:8px 11px;border-radius:12px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 #log .u{align-self:flex-end;background:#223044}
@@ -74,7 +88,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #bMic.on{background:var(--bad);border-color:var(--bad)}
 #reelExit{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(11,16,23,.4);color:var(--muted);font-size:16px;line-height:1;padding:0}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
-body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labels,body.reel #legend,body.reel #legcap{display:none}
+body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labels,body.reel #legend,body.reel #legcap,body.reel #cmpLab{display:none}
 </style>
 <main id="stage">
   <div id="bar"></div>
@@ -93,6 +107,11 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
     <p class="fact" id="cFact"></p>
     <div class="grp" id="cGrp"></div>
     <div class="row"><button class="btn" id="bIso" type="button">Изолировать</button><button class="btn" id="bHide" type="button">Скрыть</button><button class="btn" id="bZoom" type="button">Приблизить</button><button class="btn" id="bAskPart" type="button" hidden>Спросить ИИ</button><button class="btn" id="bClose" type="button">Закрыть</button></div>
+  </section>
+  <div id="cmpLab" hidden><span></span><span></span></div>
+  <section id="mvSheet" class="sheet" hidden>
+    <div class="top"><strong id="mvSheetT"></strong><button class="btn" type="button" id="mvSheetClose">Закрыть</button></div>
+    <div id="mvBody"></div>
   </section>
   <section id="find" class="sheet" hidden>
     <div class="top"><input id="q" type="search" placeholder="Печень, бедренная, femur, aorta…" autocomplete="off"><button class="btn" type="button" id="bFindClose">Закрыть</button></div>
@@ -188,6 +207,32 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
       <output id="clipOut" for="clipPos">50%</output>
     </div>
   </div>
+  <div class="pane" id="p-move" hidden>
+    <div class="scroll" id="mvTop">
+      <button class="btn" type="button" id="mvOn" aria-pressed="false">Включить режим</button>
+      <span class="sep"></span>
+      <button class="btn" type="button" data-m="act" aria-pressed="true">От действия</button>
+      <button class="btn" type="button" data-m="mus" aria-pressed="false">От мышцы</button>
+      <span class="sep"></span>
+      <button class="btn" type="button" data-s="2" aria-pressed="true">Правая рука</button>
+      <button class="btn" type="button" data-s="1" aria-pressed="false">Левая рука</button>
+    </div>
+    <div id="mvAct">
+      <div class="scroll" id="mvScenes"></div>
+      <div class="sld" style="margin:6px 0"><button class="btn" type="button" id="mvPlay">Пуск</button><input id="mvT" type="range" min="0" max="1000" value="0" step="1" aria-label="Положение в движении"><button class="btn" type="button" id="mvSpeed" aria-label="Скорость">1×</button></div>
+      <div class="scroll" id="mvPh" aria-label="Фаза движения" style="margin-bottom:6px"></div>
+      <div class="scroll" id="mvInfo">
+        <button class="btn" type="button" data-k="roles">Мышцы по ролям</button>
+        <button class="btn" type="button" data-k="q">Вопросы клиенту</button>
+        <button class="btn" type="button" data-k="time">Со временем</button>
+        <button class="btn" type="button" data-k="src">Источники</button>
+      </div>
+    </div>
+    <div id="mvMus" hidden>
+      <div class="scroll" id="mvMarks" style="margin-bottom:6px"></div>
+      <div class="scroll"><button class="btn pri" type="button" id="mvFind">Показать версии</button><button class="btn" type="button" id="mvClear">Очистить</button></div>
+    </div>
+  </div>
   <div class="pane" id="p-quiz" hidden>
     <div id="qSetup">
       <p class="cap" style="margin-bottom:8px">Тема</p>
@@ -214,6 +259,7 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
     <button type="button" role="tab" data-p="view" aria-selected="true">Обзор</button>
     <button type="button" role="tab" data-p="layers" aria-selected="false">Слои</button>
     <button type="button" role="tab" data-p="clip" aria-selected="false">Срез</button>
+    <button type="button" role="tab" data-p="move" aria-selected="false">Движение</button>
     <button type="button" role="tab" data-p="quiz" aria-selected="false">Учёба</button>
     <button type="button" role="tab" data-p="more" aria-selected="false">Ещё</button>
   </nav>
