@@ -582,7 +582,7 @@ async function load(){
     const skin=id==='integumentary',m=new THREE.Mesh(g,mat(skin?.32:1,id==='attach'));m.frustumCulled=false;m.renderOrder=skin?3:1;scene.add(m);meshes[id]=m;
     if(id==='sensory'){glassMesh=new THREE.Mesh(g,mat(1,false,1));glassMesh.frustumCulled=false;glassMesh.renderOrder=2;scene.add(glassMesh)}
     done+=bytes;bar.style.width=Math.round(done/total*100)+'%';paint()}
-  loaded=true;bar.style.opacity=0;hint.textContent='Вращайте пальцем · нажмите на структуру';legendShow(regionLegend());paint()}
+  loaded=true;bar.style.opacity=0;hint.textContent='Вращайте пальцем · нажмите на структуру';legendShow(regionLegend());paint();if(mv.want&&!$('p-move').hidden)moveSet(true);mv.want=false}
 load().catch(e=>{console.error(e);fail('Не удалось загрузить модель. Обновите страницу или проверьте соединение.')});
 
 /* ---------- цикл: рисуем только когда что-то изменилось ---------- */
@@ -752,7 +752,7 @@ function mvCam(){const R=M.rig[mv.side],sx=mv.side===1?1:-1,id=SCN[mv.sc].id,act
   flyTo(new THREE.Vector3(R.gh[0]*(fw?.9:.8),R.gh[1]+(act&&id==='shelf'?.04:-.09),fw?.15:.05),fitDist(act&&id==='shelf'?.6:.46,(fw?.37:act?.4:.36)*(mv.cmp&&!fw?2.2:k)),sx*(!act?.45:id==='desk'?1.2:id==='tool'?1.15:.5),1.45)}
 function mvQuiet(){if(!mv.on)return;mv.on=false;mv.cmp=false;mv.play=false;U.uMove.value=0;U.uBone.value=mv.st[0].bones;mv.st[0].bones.forEach(m=>m.identity());U.uPr.value.set(0,0);U.uTr.value.set(0,0,.95,1.3);U.tCol.value=tCol;
   for(const k in props)props[k].visible=false;mv.colA.clear();mv.colB.clear();marks.clear();$('cmpLab').hidden=true;$('mvOn').setAttribute('aria-pressed',false);$('mvOn').textContent='Включить режим';LAYERS.forEach(l=>setLayer(l,l.id!=='skin'));legendShow(null);recolor();dirty=true}
-function moveSet(on){if(!loaded||!M.rig||!M.rig[1])return;if(!on){if(mv.on){mvQuiet();resetAll()}return}
+function moveSet(on){if(!loaded){mv.want=!!on;return}if(!M.rig||!M.rig[1])return;if(!on){if(mv.on){mvQuiet();resetAll()}return}
   resetAll();mkProps();mv.on=true;LAYERS.forEach(l=>setLayer(l,l.id==='muscle'||l.id==='bone'));$('mvOn').setAttribute('aria-pressed',true);$('mvOn').textContent='Выключить режим';mv.u=0;mv.play=mv.mode==='act';mvRefresh();mvCam()}
 function mvTick(dt,force){if(!mv.on||mv.mode!=='act')return;const sc=SCN[mv.sc];if(mv.play&&dt>0){mv.u+=dt*mv.speed/sc.dur;if(mv.u>=1)mv.u-=1;$('mvT').value=Math.round(mv.u*1000);dirty=true}
   const p0=mvState(0,mv.cmp?0:mv.v,mv.u),p1=mv.cmp?mvState(1,mv.v,mv.u):-1;
