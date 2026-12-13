@@ -136,14 +136,20 @@ function paint(){let n=0;const iso=isolated&&sel.size>0;
 
 /* ---------- камера ---------- */
 let anim=null,region=0;
-function fitDist(r,rh){const t=Math.tan(camera.fov*Math.PI/360);return Math.max(r/t,(rh||r)/(t*camera.aspect))*1.06}
+/* свободная часть сцены: карточка снизу и легенда сверху не должны закрывать объект – сдвигаем кадр и учитываем высоту при наезде */
+let vShift=0,vShiftT=0,freeK=1;
+function layoutFree(){const h=stage.clientHeight||1,card=$('card'),lg=$('legend');
+  const top=!lg.hidden&&lg.offsetHeight?lg.offsetTop+lg.offsetHeight:0,bot=!card.hidden&&card.offsetHeight?card.offsetTop:h,free=Math.max(h*.22,bot-top);
+  vShiftT=Math.round(h/2-(top+bot)/2);freeK=h/free}
+function applyShift(){const w=stage.clientWidth,h=stage.clientHeight;if(Math.abs(vShift)<.5)camera.clearViewOffset();else camera.setViewOffset(w,h,0,vShift,w,h)}
+function fitDist(r,rh){layoutFree();const t=Math.tan(camera.fov*Math.PI/360);return Math.max(r/t*freeK,(rh||r)/(t*camera.aspect))*1.06}
 function bodyDist(){const e=S1(spread),dE=fitDist(M.ext[1]*.5*(1+e*.85),M.ext[0]*.52*(1+e*1.7));if(spread<=.6)return dE;
   if(flatDirty)computeFlat();return dE+(fitDist(flat.h*.55,flat.w*.52)-dE)*S2(spread)}
 function refit(){if(!M||anim)return;const R=REGIONS[region],dir=camera.position.clone().sub(controls.target);
   if(region===0||(R&&R.body)||(R&&(R.eye||R.brain)&&spread>.6)){if(R&&(R.eye||R.brain)){controls.target.copy(HOME);dir.set(0,0,1)}camera.position.copy(controls.target).add(dir.setLength(bodyDist()));dirty=true}
   else if(R&&R.brain){const t=brainTarget();controls.target.copy(t);camera.position.copy(t).add(dir.setLength(fitDist(.12*(1+1.05*S1(spread)))));dirty=true}
   else if(R&&R.eye){const t=eyeTarget();controls.target.copy(t);camera.position.copy(t).add(dir.setLength(fitDist(.034+.055*S1(spread))));dirty=true}}
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;labelsStale=true;flatDirty=true;refit()}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();applyShift();dirty=true;labelsStale=true;flatDirty=true;refit()}
 function flyTo(target,dist,az,pol){const dir=camera.position.clone().sub(controls.target),h=dir.length(),curAz=Math.atan2(dir.x,dir.z);
   let diff=(az==null?curAz:az)-curAz;while(diff>Math.PI)diff-=2*Math.PI;while(diff<-Math.PI)diff+=2*Math.PI;
   const p0=Math.acos(THREE.MathUtils.clamp(dir.y/h,-1,1));
@@ -264,8 +270,8 @@ function bloodView(i,k){const p=parts[i],ids=new Set([i]);(k==='a'?p.sup:p.drn).
   $('cFact').textContent=k==='a'?'Показан путь артериальной крови от сердца к органу: бегущие штрихи идут по направлению тока. Остальные структуры скрыты – «Показать все» вернёт их.':'Показан путь венозной крови от органа к сердцу'+(p.drn.some(v=>/portal|mesenteric|splenic|gastric/i.test(parts[v].en))?' (через воротную вену и печень)':'')+'. Остальные структуры скрыты – «Показать все» вернёт их.';
   $('bIso').setAttribute('aria-pressed',true);$('bIso').textContent='Показать все';paint()}
 function selectSet(ids,keep,name){bloodV=false;sel.clear();ids.forEach(i=>{if(parts[i].loaded){sel.add(i);reveal(i)}});primary=keep;parts[keep].gname=name;showCard();zoomTo([...sel]);paint()}
-function select(i,zoom){bloodV=false;sel.clear();primary=i;if(i<0)isolated=false;else{const p=parts[i];p.gname='';sel.add(i);reveal(i);if(zoom)zoomTo([i])}
-  showCard();paint()}
+function select(i,zoom){bloodV=false;sel.clear();primary=i;if(i<0)isolated=false;else{const p=parts[i];p.gname='';sel.add(i);reveal(i)}
+  showCard();if(i>=0&&zoom)zoomTo([i]);paint()}
 function selectGroup(gi,keep){const G=groups[gi];sel.clear();G[3].forEach(i=>{if(parts[i].loaded){sel.add(i);hidden.delete(i);if(!parts[i].layer.on)setLayer(parts[i].layer,true)}});
   primary=keep;parts[keep].gname=gTitle(G);showCard();zoomTo([...sel]);paint()}
 function zoomTo(ids){const b=new THREE.Box3();ids.forEach(i=>{const c=partPos(i),r=parts[i].r*.6;b.expandByPoint(c.clone().addScalar(r));b.expandByPoint(c.clone().addScalar(-r))});
@@ -281,8 +287,8 @@ function pickPass(rt,fn){const skin=meshes.integumentary,others=Object.keys(mesh
   scene.overrideMaterial=pickMat;renderer.setRenderTarget(rt);renderer.setClearColor(0xffffff,1);renderer.clear();renderer.render(scene,camera);fn();
   renderer.setRenderTarget(null);renderer.setClearColor(0x000000,0);scene.overrideMaterial=null;if(skin)skin.visible=sv;dirty=true}
 const px=new Uint8Array(4);
-function pick(x,y){const w=stage.clientWidth,h=stage.clientHeight;camera.setViewOffset(w,h,x,y,1,1);
-  pickPass(pickRT,()=>renderer.readRenderTargetPixels(pickRT,0,0,1,1,px));camera.clearViewOffset();
+function pick(x,y){const w=stage.clientWidth,h=stage.clientHeight;camera.setViewOffset(w,h,x,y+vShift,1,1);
+  pickPass(pickRT,()=>renderer.readRenderTargetPixels(pickRT,0,0,1,1,px));applyShift();
   const id=px[0]+px[1]*256;return id<parts.length?id:-1}
 let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};anim=null;if(loaded&&!hintDone){hintDone=true;hint.hidden=true}});
@@ -538,6 +544,7 @@ function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;
   const bloodOn=(bloodT||bloodV)&&!reel,lymphOn=layerById.lymph.on&&(lymphFocus||live)&&!reel,flowOn=bloodOn||lymphOn;U.uFlowB.value=bloodOn?1:0;U.uFlow.value=lymphOn?1:0;if(flowOn){U.uTime.value=(U.uTime.value+dt)%1000;dirty=true}
   if(live){clock+=dt;const hb=(clock*1.15)%1;U.uBeat.value=Math.exp(-hb*9)*Math.sin(hb*18)*-1+Math.exp(-Math.pow((hb-.32)*9,2))*.35;const ha=(clock*1.15+.2)%1;U.uBeatA.value=-Math.exp(-ha*9)*Math.sin(ha*18)+Math.exp(-Math.pow((ha-.32)*9,2))*.35;U.uBreath.value=.5-.5*Math.cos(clock*1.5);dirty=true}
   if(Math.abs(U.uPupil.value-pupilT)>2e-6){U.uPupil.value+=(pupilT-U.uPupil.value)*Math.min(1,dt*5);dirty=true}
+  layoutFree();if(vShift!==vShiftT){vShift+=(vShiftT-vShift)*Math.min(1,dt*9);if(Math.abs(vShift-vShiftT)<.6)vShift=vShiftT;applyShift();dirty=true;labelsStale=true}
   stepAnim(dt);if(controls.update())dirty=true;
   if(dirty){dirty=false;lastMove=now;if(labelsOn&&labelsBox.childElementCount&&!live&&!flowOn){labelsBox.style.opacity=0;labelsStale=true}renderer.render(scene,camera)}
   if(labelsOn&&labelsStale&&!reel&&now-lastMove>260&&!live&&!flowOn){labelsStale=false;drawLabels();dirty=false;renderer.render(scene,camera)}
