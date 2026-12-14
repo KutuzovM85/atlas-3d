@@ -46,8 +46,8 @@ const skData=new Float32Array(NT*2),tSk=new THREE.DataTexture(skData,TW,TW*2,THR
 const tOff=fTex(offData),tCen=fTex(cenData),tAx=fTex(axData),tFlat=fTex(flatData),tCol=new THREE.DataTexture(colData,TW,TW,THREE.RGBAFormat,THREE.UnsignedByteType);
 const U={uMin:{value:new THREE.Vector3()},uExt:{value:new THREE.Vector3(1,1,1)},uS1:{value:0},uS2:{value:0},tFlat:{value:tFlat},tOff:{value:tOff},tCol:{value:tCol},tCen:{value:tCen},tAx:{value:tAx},
  uInfl:{value:.0008},uInflN:{value:.0003},uFlowB:{value:0},uDim:{value:0},uTime:{value:0},uFlow:{value:0},uLive:{value:0},uBeat:{value:0},uBeatA:{value:0},uBreath:{value:0},uHeart:{value:new THREE.Vector3()},uBz:{value:0},uReal:{value:1},uClip:{value:new THREE.Vector4(0,1,0,0)},uClipOn:{value:0},uPupil:{value:.002},uIris:{value:new THREE.Vector3(.36,.52,.68)},
- tSk:{value:tSk},uMove:{value:0},uBone:{value:Array.from({length:11},()=>new THREE.Matrix4())},uGH:{value:[new THREE.Vector3(),new THREE.Vector3()]},uEL:{value:[new THREE.Vector3(),new THREE.Vector3()]},uHA:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uFA:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uPr:{value:new THREE.Vector2()},uTr:{value:new THREE.Vector4(0,0,.95,1.3)},uTz:{value:-.05},uLeg:{value:new THREE.Vector4()},uNk:{value:new THREE.Vector4()},uNy:{value:new THREE.Vector3(1.45,1.55,-.03)},uHip:{value:[new THREE.Vector3(),new THREE.Vector3()]},uKn:{value:[new THREE.Vector3(),new THREE.Vector3()]},uFm:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]}};
-const VS=`attribute float pid;uniform vec3 uMin,uExt,uHeart;uniform float uS1,uS2,uLive,uBeat,uBeatA,uBreath,uBz,uInfl,uInflN,uPupil,uGP,uMove,uTz;uniform sampler2D tSk;uniform mat4 uBone[11];uniform vec3 uGH[2],uEL[2],uHA[2],uFA[2],uHip[2],uKn[2],uFm[2],uNy;uniform vec4 uTr,uLeg,uNk;uniform vec2 uPr;uniform sampler2D tOff,tCol,tCen,tAx,tFlat;
+ tSk:{value:tSk},uMove:{value:0},uBone:{value:Array.from({length:11},()=>new THREE.Matrix4())},uGH:{value:[new THREE.Vector3(),new THREE.Vector3()]},uEL:{value:[new THREE.Vector3(),new THREE.Vector3()]},uHA:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uFA:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uPr:{value:new THREE.Vector2()},uTr:{value:new THREE.Vector4(0,0,.95,1.3)},uTz:{value:-.05},uLeg:{value:new THREE.Vector4()},uRoot:{value:new THREE.Matrix4()},uNk:{value:new THREE.Vector4()},uNy:{value:new THREE.Vector3(1.45,1.55,-.03)},uHip:{value:[new THREE.Vector3(),new THREE.Vector3()]},uKn:{value:[new THREE.Vector3(),new THREE.Vector3()]},uFm:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]}};
+const VS=`attribute float pid;uniform vec3 uMin,uExt,uHeart;uniform float uS1,uS2,uLive,uBeat,uBeatA,uBreath,uBz,uInfl,uInflN,uPupil,uGP,uMove,uTz;uniform sampler2D tSk;uniform mat4 uBone[11];uniform vec3 uGH[2],uEL[2],uHA[2],uFA[2],uHip[2],uKn[2],uFm[2],uNy;uniform vec4 uTr,uLeg,uNk;uniform mat4 uRoot;uniform vec2 uPr;uniform sampler2D tOff,tCol,tCen,tAx,tFlat;
 varying vec3 vN,vV,vW,vO,vA,vL;varying vec4 vC;varying float vP,vT,vK,vF;
 void main(){vec2 uv=vec2((mod(pid,128.)+.5)/128.,(floor(pid/128.)+.5)/128.);
 vec4 o=texture2D(tOff,uv);vC=texture2D(tCol,uv);vec4 cn=texture2D(tCen,uv);vA=texture2D(tAx,uv).xyz;vK=o.w;vP=pid;
@@ -70,10 +70,12 @@ if(uMove>.5){vec4 s1=texture2D(tSk,vec2(uv.x,uv.y*.5));
    float cf=cos(lg.x),sf=sin(lg.x);vec2 dk=kn.yz-hp.yz,k2=hp.yz+vec2(dk.x*cf-dk.y*sf,dk.x*sf+dk.y*cf);
    float b=lg.y*w2,cb=cos(b),sb=sin(b);d=p.yz-k2;p.yz=k2+vec2(d.x*cb-d.y*sb,d.x*sb+d.y*cb);n0.yz=vec2(n0.y*cb-n0.z*sb,n0.y*sb+n0.z*cb);}}
  float wn=smoothstep(uNy.x,uNy.y,vO.y);
- if(wn>0.){float a=uNk.x*wn,ca=cos(a),sa=sin(a);vec2 d=p.yz-uNy.xz;p.yz=uNy.xz+vec2(d.x*ca-d.y*sa,d.x*sa+d.y*ca);n0.yz=vec2(n0.y*ca-n0.z*sa,n0.y*sa+n0.z*ca);
+ if(wn>0.){float yw=uNk.w*wn,cy=cos(yw),sy=sin(yw);vec2 q=vec2(p.x,p.z-uNy.z);p.x=q.x*cy+q.y*sy;p.z=uNy.z-q.x*sy+q.y*cy;n0.xz=vec2(n0.x*cy+n0.z*sy,-n0.x*sy+n0.z*cy);
+  float a=uNk.x*wn,ca=cos(a),sa=sin(a);vec2 d=p.yz-uNy.xz;p.yz=uNy.xz+vec2(d.x*ca-d.y*sa,d.x*sa+d.y*ca);n0.yz=vec2(n0.y*ca-n0.z*sa,n0.y*sa+n0.z*ca);
   float b=uNk.y*wn,cb=cos(b),sb=sin(b);vec2 e=p.xy-vec2(0.,uNy.x);p.xy=vec2(0.,uNy.x)+vec2(e.x*cb-e.y*sb,e.x*sb+e.y*cb);n0.xy=vec2(n0.x*cb-n0.y*sb,n0.x*sb+n0.y*cb);p.z+=uNk.z*wn;}
  float tw=smoothstep(uTr.z,uTr.w,p.y),ta=uTr.x*tw,tb=uTr.y*tw;vec2 dq=p.xy-vec2(0.,uTr.z);float cA=cos(ta),sA=sin(ta);p.xy=vec2(0.,uTr.z)+vec2(dq.x*cA-dq.y*sA,dq.x*sA+dq.y*cA);n0.xy=vec2(n0.x*cA-n0.y*sA,n0.x*sA+n0.y*cA);
- vec2 dr=vec2(p.y-uTr.z,p.z-uTz);float cB=cos(tb),sB=sin(tb);dr=vec2(dr.x*cB-dr.y*sB,dr.x*sB+dr.y*cB);p.y=uTr.z+dr.x;p.z=uTz+dr.y;n0.yz=vec2(n0.y*cB-n0.z*sB,n0.y*sB+n0.z*cB);}
+ vec2 dr=vec2(p.y-uTr.z,p.z-uTz);float cB=cos(tb),sB=sin(tb);dr=vec2(dr.x*cB-dr.y*sB,dr.x*sB+dr.y*cB);p.y=uTr.z+dr.x;p.z=uTz+dr.y;n0.yz=vec2(n0.y*cB-n0.z*sB,n0.y*sB+n0.z*cB);
+ p=(uRoot*vec4(p,1.)).xyz;n0=(uRoot*vec4(n0,0.)).xyz;}
 if(uS2>0.){vec4 fl=texture2D(tFlat,uv);float a=fl.w*uS2,cs=cos(a),sn=sin(a);vec2 d=p.xy-cn.xy;p.xy=cn.xy+vec2(d.x*cs-d.y*sn,d.x*sn+d.y*cs);
 n0.xy=vec2(n0.x*cs-n0.y*sn,n0.x*sn+n0.y*cs);p+=mix(o.xyz*uS1,fl.xyz,uS2);}else p+=o.xyz*uS1;
 vW=p;vec4 mv=modelViewMatrix*vec4(p,1.);
@@ -200,11 +202,27 @@ function trunkPt(v,S){const T=S?S.tr:U.uTr.value,tw=THREE.MathUtils.smoothstep(v
 function posePoint(sd,bone,pt,S){const B=S?S.bones:U.uBone.value,o=sd===1?0:5;return trunkPt(new THREE.Vector3().fromArray(pt).applyMatrix4(B[bone+o]),S)}
 function rotYZ(v,cy,cz,a){const dy=v.y-cy,dz=v.z-cz,c=Math.cos(a),s=Math.sin(a);v.y=cy+dy*c-dz*s;v.z=cz+dy*s+dz*c;return v}
 /* точка головы и шеи после наклона, выноса и наклона корпуса */
-function neckPoint(pt,S){const N=U.uNy.value,K=S.nk,v=new THREE.Vector3().fromArray(pt),w=THREE.MathUtils.smoothstep(v.y,N.x,N.y);rotYZ(v,N.x,N.z,K.x*w);
+function neckPoint(pt,S){const N=U.uNy.value,K=S.nk,v=new THREE.Vector3().fromArray(pt),w=THREE.MathUtils.smoothstep(v.y,N.x,N.y);{const yw=K.w*w,qx=v.x,qz=v.z-N.z;v.x=qx*Math.cos(yw)+qz*Math.sin(yw);v.z=N.z-qx*Math.sin(yw)+qz*Math.cos(yw)}rotYZ(v,N.x,N.z,K.x*w);
   const b=K.y*w,dx=v.x,dy=v.y-N.x;v.x=dx*Math.cos(b)-dy*Math.sin(b);v.y=N.x+dx*Math.sin(b)+dy*Math.cos(b);v.z+=K.z*w;return trunkPt(v,S)}
 /* точка голени и стопы после сгибания в тазобедренном и коленном суставах */
 function legPoint(sd,pt,S,thigh){const R=M.rig[sd],L=S.leg,a=sd===1?L.x:L.z,b=sd===1?L.y:L.w,v=new THREE.Vector3().fromArray(pt),k=rotYZ(new THREE.Vector3().fromArray(R.kn),R.hip[1],R.hip[2],a);
   rotYZ(v,R.hip[1],R.hip[2],a);return thigh?v:rotYZ(v,k.y,k.z,b)}
+/* точка мышцы после всех деформаций позы – повторяет расчёт шейдера (без пронации предплечья) */
+const _sa=new THREE.Vector3(),_sb=new THREE.Vector3(),_sc=new THREE.Vector3(),ss=(x,a,b)=>THREE.MathUtils.smoothstep(x,a,b);
+function skinPoint(i,pt,S){const k=parts[i].skin,p=new THREE.Vector3(pt[0],pt[1],pt[2]),y0=p.y,B=S.bones;
+  if(k){let code=k[0];const sd=Math.floor(code/1000+.001);code-=sd*1000;const md=Math.floor(code/100+.001);code-=md*100;const bA=Math.floor(code/10+.001),bB=code-bA*10,so=sd>1?5:0,R=M.rig[sd],iA=bA>0?bA+so:0,iB=bB>0?bB+so:0;
+    if(md===1){const w=ss(((p.x-k[1])*k[4]+(p.y-k[2])*k[5]+(p.z-k[3])*k[6])/Math.max(k[7],1e-4),.12,.92);_sa.copy(p).applyMatrix4(B[iA]);_sb.copy(p).applyMatrix4(B[iB]);p.copy(_sa).lerp(_sb,w)}
+    else if(md===2){const ha=R.ha,w1=bA>2?1:ss((p.x-R.gh[0])*ha[0]+(p.y-R.gh[1])*ha[1]+(p.z-R.gh[2])*ha[2],-.035,.035),w2=ss((p.x-R.el[0])*ha[0]+(p.y-R.el[1])*ha[1]+(p.z-R.el[2])*ha[2],-.03,.03);
+      _sa.copy(p).applyMatrix4(B[iA]).multiplyScalar(1-w1);_sb.copy(p).applyMatrix4(B[3+so]).multiplyScalar(w1*(1-w2));_sc.copy(p).applyMatrix4(B[4+so]).multiplyScalar(w1*w2);p.copy(_sa).add(_sb).add(_sc)}
+    else if(md===3)p.applyMatrix4(B[iA]);
+    else{const hp=R.hip,kn=R.kn,fm=R.fm,L=S.leg,la=sd>1?L.z:L.x,lb=sd>1?L.w:L.y,w1=bB>0?1:ss((p.x-hp[0])*fm[0]+(p.y-hp[1])*fm[1]+(p.z-hp[2])*fm[2],-.05,.05),w2=bB>1?1:bB>0?0:ss((p.x-kn[0])*fm[0]+(p.y-kn[1])*fm[1]+(p.z-kn[2])*fm[2],-.04,.04);
+      rotYZ(p,hp[1],hp[2],la*w1);const k2=rotYZ(_sa.set(kn[0],kn[1],kn[2]),hp[1],hp[2],la);rotYZ(p,k2.y,k2.z,lb*w2)}}
+  const N=U.uNy.value,K=S.nk,w=ss(y0,N.x,N.y);if(w>0){const yw=K.w*w,qx=p.x,qz=p.z-N.z;p.x=qx*Math.cos(yw)+qz*Math.sin(yw);p.z=N.z-qx*Math.sin(yw)+qz*Math.cos(yw);rotYZ(p,N.x,N.z,K.x*w);
+    const b=K.y*w,dx=p.x,dy=p.y-N.x;p.x=dx*Math.cos(b)-dy*Math.sin(b);p.y=N.x+dx*Math.sin(b)+dy*Math.cos(b);p.z+=K.z*w}
+  return trunkPt(p,S)}
+/* длина мышцы относительно позы покоя: ломаная конец – середина – конец */
+function lenRatio(i,S){const p=parts[i],e=p.ends;if(!e)return 1;if(!p.l0){const c=p.c;p.l0=Math.hypot(e[0]-c[0],e[1]-c[1],e[2]-c[2])+Math.hypot(e[3]-c[0],e[4]-c[1],e[5]-c[2])}
+  const a=skinPoint(i,e,S),m=skinPoint(i,p.c,S),b=skinPoint(i,[e[3],e[4],e[5]],S);return(a.distanceTo(m)+m.distanceTo(b))/Math.max(p.l0,1e-4)}
 
 /* ---------- области ---------- */
 function avg(re,side){const v=new THREE.Vector3();let n=0;parts.forEach(p=>{if(re.test(p.en)&&(!side||p.side===side)){v.x+=p.c[0];v.y+=p.c[1];v.z+=p.c[2];n++}});return n?v.multiplyScalar(1/n):null}
@@ -563,7 +581,7 @@ async function loadBin(url,bytes){const res=await fetch(url);if(!res.ok)throw ne
   const bmp=await createImageBitmap(new Blob([ab],{type:'image/png'}),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.drawImage(bmp,0,0);
   const d=cx.getImageData(0,0,w,h).data,out=new Uint8Array(w*h);for(let i=0;i<out.length;i++)out[i]=d[i*4];return out.buffer.slice(0,bytes)}
-function recolor(){const mvc=mv.on&&mv.mode==='act';parts.forEach((p,i)=>{const L=lobesOn&&p.lobe;let c=L?BRAIN[p.lobe].c:p.rgb,k=L?p.kb:p.k,cb=c;
+function recolor(){const mvc=mv.on&&mv.mode==='act'&&!mv.gapsOn;parts.forEach((p,i)=>{const L=lobesOn&&p.lobe;let c=L?BRAIN[p.lobe].c:p.rgb,k=L?p.kb:p.k,cb=c;
   if(mvc&&p.layer.id==='muscle'){c=mv.colA.get(i)||MVGRAY;cb=mv.colB.get(i)||MVGRAY;k=1}
   for(let j=0;j<3;j++){colData[i*4+j]=Math.min(255,c[j]*k);colDataB[i*4+j]=Math.min(255,cb[j]*k)}});tCol.needsUpdate=tColB.needsUpdate=true;dirty=true}
 function hex(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
@@ -578,7 +596,7 @@ async function load(){
     if(a[20]===4)type=17;if(a[20]===5)type=18;if(sysId==='nerves')kv=0;if(/lobe of (right|left) lung/i.test(a[0]))rgb=[212,150,160];
     if(sysId==='lymphnodes'){type=a[20]===3?16:13;if(a[20]===3||/cisterna/i.test(a[0])){rgb=[150,240,160];kv=0}}
     if(/^Hepatovenous segment|^Caudate lobe of liver/i.test(a[0]))rgb=[142,76,60];if(a[27]){rgb=a[27];kv=0}if(sysId==='skeletal'&&/cartilage/i.test(a[0]))rgb=[190,212,220];const lobe=a[28]||0;if(lobe)rgb=hex(layer.color);const k=kv?.9+((i*2654435761>>>0)%1000)/1000*.2:1,kb=.93+((i*2654435761>>>0)%1000)/1000*.14;colData[i*4+3]=128;
-    return{en:a[0],sysId,layer,v:a[2],n:a[3],c:[a[4],a[5],a[6]],r:a[7],ru:a[8]||'',side:a[9],la:a[10]||'',ax:a[11],type,fact:a[13],groups:a[14],rot:a[15],fh:a[16],fe:a[17],depth:a[18]||0,host:a[19],kind:a[20],links:a[21],up:a[22],sup:a[23]||[],drn:a[24]||[],gland:a[25]||0,eo:a[26]||0,al:a[29]||0,skin:a[30]||0,lobe,rgb,k,kb,loaded:false,gname:''}});
+    return{en:a[0],sysId,layer,v:a[2],n:a[3],c:[a[4],a[5],a[6]],r:a[7],ru:a[8]||'',side:a[9],la:a[10]||'',ends:a[31]||0,ax:a[11],type,fact:a[13],groups:a[14],rot:a[15],fh:a[16],fe:a[17],depth:a[18]||0,host:a[19],kind:a[20],links:a[21],up:a[22],sup:a[23]||[],drn:a[24]||[],gland:a[25]||0,eo:a[26]||0,al:a[29]||0,skin:a[30]||0,lobe,rgb,k,kb,loaded:false,gname:''}});
   parts.forEach((p,i)=>{const k=p.skin;if(!k)return;skData[i*4+3]=k[0];if(k.length>1){skData[i*4]=k[1];skData[i*4+1]=k[2];skData[i*4+2]=k[3];const o=NT+i*4;skData[o]=k[4];skData[o+1]=k[5];skData[o+2]=k[6];skData[o+3]=k[7]}});tSk.needsUpdate=true;
   if(M.rig)[1,2].forEach(sd=>{const R=M.rig[sd];if(!R)return;U.uGH.value[sd-1].fromArray(R.gh);U.uEL.value[sd-1].fromArray(R.el);U.uHA.value[sd-1].fromArray(R.ha);U.uFA.value[sd-1].fromArray(R.fa);if(R.hip){U.uHip.value[sd-1].fromArray(R.hip);U.uKn.value[sd-1].fromArray(R.kn);U.uFm.value[sd-1].fromArray(R.fm)}});if(M.neck)U.uNy.value.set(M.neck.y0,M.neck.y1,M.neck.z);
   recolor();
@@ -624,6 +642,7 @@ const MVGRAY=[112,112,118];
 const LV={A:1,S:.65,T:.45,C:.1},DMOD={up:.2,mup:.2,hyp:.1,down:-.2,mdn:-.2,hypd:-.1},HEAT=[[0,112,112,118],[.2,98,190,122],[.45,244,204,66],[.7,240,140,50],[1,224,58,52]],LVN=[[.3,'низкое'],[.55,'умеренное'],[.8,'высокое'],[9,'максимальное']];
 const heat=x=>{if(x<.04)return MVGRAY;for(let i=1;i<HEAT.length;i++)if(x<=HEAT[i][0]){const a=HEAT[i-1],b=HEAT[i],t=(x-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t]}return HEAT[HEAT.length-1].slice(1)};
 const lvName=x=>LVN.find(l=>x<l[0])[1];
+const LEN_S=[150,112,236],LEN_L=[44,198,188],lenCol=r=>{const d=r-1,t=Math.min(1,Math.max(0,(Math.abs(d)-.04)/.18));if(t<=0)return MVGRAY;const c=d<0?LEN_S:LEN_L;return[MVGRAY[0]+(c[0]-MVGRAY[0])*t,MVGRAY[1]+(c[1]-MVGRAY[1])*t,MVGRAY[2]+(c[2]-MVGRAY[2])*t]},lenName=r=>r<.94?'укорочена':r>1.06?'растянута':'близко к обычной длине';
 const MK={
  trapU:{n:'Трапециевидная, верхняя часть',rx:/^Descending part of .*trapezius$/},
  trapM:{n:'Трапециевидная, средняя часть',rx:/^Transverse part of .*trapezius$/},
@@ -836,26 +855,206 @@ const SCN=[
    {n:'Сумка на плече',bag:1,K:hold(P0,B_ON),
     diff:{trapU:['up','Трапециевидная мышца на стороне сумки была активнее, чем без сумки. [10]'],lev:['hyp','Надплечье удерживается приподнятым, чтобы ремень не сползал. Активность не измеряли.'],erL:['same','Для ремня на том же плече достоверных отличий разгибателей спины от ходьбы без сумки не найдено. [10]'],trunk:['nd','']},
     ph:[['Исходная поза',.12,{},'Руки опущены.'],['Сумка надета',.38,{trapU:'A',lev:'A'},'Ремень ложится на плечо: надплечье приподнимается.'],['Ношение сумки',1,{trapU:'T',lev:'T',trunk:'S',bic:'S'},'Ремень давит на надплечье, его удерживают верхняя часть трапециевидной и мышца, поднимающая лопатку. Корпус слегка отклоняется в другую сторону.']]}]}];
+/* ---------- дополнительные сцены: азбука движений, ноша, быт, сон, спорт, профессии, справка ---------- */
+const GEN_LIM='Роли мышц – по общей анатомии и кинезиологии, без ссылки на отдельное исследование; измерений активности для этой сцены в сверенных источниках нет, специалист по биомеханике роли не проверял.';
+const rHold=r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v[0]==='A'?'T1':v[0]==='S'?'T.65':v])),rRet=r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v[0]==='T'?v:'C']));
+const abc=(id,n,t,R,W,roles,txt,grav,o)=>({id,g:'Азбука движений',n,t,dur:5,ld:.75,src:[],q:[],lim:GEN_LIM,cam:{y:-.04,z:.05,r:.5,rh:.42,az:.6},vars:[{n:'Движение',both:o&&o.both,K:kf(R,W,.1,.45,.6),ph:[
+  ['Исходное положение',.1,{},'Исходное положение.'],['Движение',.45,roles,txt],['Удержание',.6,rHold(roles),'Конечное положение удерживают те же мышцы.'],
+  ['Возврат',1,grav?rRet(roles):{},grav?'Возврат под контролем тех же мышц: они уступают силе тяжести и тормозят движение.':'Возврат в исходное положение: мышцы расслабляются, работают их антагонисты.']]}],...o});
+const E90={fx:90,pr:90},HA0={su:22,ce:4,el:62,pl:8},P_PUT={el:44,pl:88,fx:28,pr:90},P_PULL={el:-14,pl:88,fx:96,pr:90};
+const R_CUFFS={supra:'T',infra:'T',tmin:'T',subsc:'T'};
+const LIE={hip:34,knee:52},SL_A={...LIE,el:62,pl:92,fx:58,pr:90,o:{el:40,pl:96,fx:52,pr:120}},SL_B={...LIE,nt:-6,ce:10,su:44,el:104,pl:74,fx:128,ir:-20,pr:60,o:{el:40,pl:96,fx:52,pr:120}};
+const PR_A={ny:72,el:4,pl:20,fx:6,pr:150,sym:true},PR_B={ny:72,ce:12,su:34,el:86,pl:8,ir:-40,fx:108,pr:150,sym:true};
+const BG2={ce:-2,el:3,pl:10,fx:6,pr:60,sym:true},BG1={ce:1,lean:-5,el:3,pl:10,fx:6,pr:60},CH={ce:6,lean:-7,el:16,pl:58,fx:98,ir:24,pr:120};
+const PU_T={el:74,pl:80,fx:4,cp:8,pr:150,sym:true},PU_B={el:50,pl:-38,fx:104,cp:-6,pr:150,sym:true};
+const BE_T={knee:86,el:84,pl:80,fx:4,pr:150,cp:6,sym:true},BE_B={knee:86,el:70,pl:-14,fx:98,pr:150,cp:-6,sym:true};
+const PL_H={knee:28,ce:18,su:56,el:112,pl:22,fx:6,pr:150,sym:true},PL_T={knee:28,ce:2,su:24,el:40,pl:8,fx:138,pr:150,cp:-8,sym:true};
+const SW_R={ce:14,su:54,el:118,pl:72,fx:6,pr:150},SW_P={su:30,el:66,pl:84,fx:62,ir:34,pr:150},SW_E={el:-14,pl:88,fx:14,pr:150},SW_O={ce:6,su:22,el:74,pl:-14,fx:104,pr:150};
+const HR_A={ce:8,su:22,el:60,pl:62,fx:92,ir:8,pr:120,sym:true},HR_B={ce:2,su:6,el:22,pl:72,fx:104,ir:8,pr:120,sym:true};
+const DN_A={...SIT,fwd:22,nf:26,ny:18,np:2,ce:8,su:8,el:42,pl:70,fx:84,pr:120,sym:true},DN_B={...SIT,fwd:14,nf:20,ny:18,np:2,ce:2,su:4,el:26,pl:72,fx:92,pr:120,sym:true};
+const MS_A={fwd:28,ty0:.9,ty1:1.06,nf:-10,ce:2,su:10,el:36,pl:88,fx:4,pr:150,sym:true},MS_H={fwd:14,ty0:.9,ty1:1.06,nf:-4,ce:20,su:16,el:52,pl:80,fx:46,pr:150,sym:true},MS_F={fwd:20,ty0:.9,ty1:1.06,nf:-8,ce:6,su:10,el:30,pl:78,fx:70,pr:150,sym:true};
+const D_LAP={...SIT,...LAP,sym:true,lap:1,fwd:12,ty0:1.02,ty1:1.42,nf:30,np:2},W_DOOR={...CAR,ce:8,su:14,el:60,pl:14,fx:74,pr:120,o:W_TWO};
+const rootRot=(S,ax,a)=>{S.root.makeTranslation(0,1,0).multiply(ax==='x'?_m.makeRotationX(a):_m.makeRotationZ(a)).multiply(_m2.makeTranslation(0,-1,0))};
+const stat=(n,W,roles,txt,o)=>({n,K:hold(W,W),ph:[[n,1,roles,txt]],...o});
+SCN.forEach(s=>{s.g={shelf:'Работа',desk:'Работа',sit:'Работа',tool:'Работа',over:'Работа',phone:'Быт',ear:'Быт',drive:'Быт',bag:'Ноша'}[s.id]});
+SCN.find(s=>s.id==='bag').vars.push({n:'Рюкзак на двух лямках',pack:1,both:1,K:hold(P0,{ce:2,fwd:3}),
+  diff:{trapU:['same','С рюкзаком на двух лямках активность трапециевидной не отличалась от ходьбы без груза и была ниже, чем с сумкой на одном плече. [10]'],erL:['nd',''],lev:['nd','']},
+  ph:[['Исходная поза',.12,{},'Руки опущены.'],['Рюкзак надет',.38,{trapU:'S',erL:'S'},'Лямки ложатся на оба надплечья.'],['Ношение рюкзака',1,{trapU:'T',erL:'T',obl:'S'},'Груз распределён на оба плеча. В исследовании активность трапециевидной при этом не отличалась от ходьбы без груза. [10]']]});
+SCN.find(s=>s.id==='desk').vars.push({n:'Ноутбук на коленях',both:1,nodesk:1,laptop:1,hideO:/trapezius$|levator scapulae|rhomboid/,cam:{y:-.3,z:.2,r:.78,rh:.52,az:2.0},K:kf(S_REST,D_LAP),solve:[{t:c=>c.lapT.clone().add(_v.set(-c.sg*.05,.01,.09)),k:['el','fx']}],
+  diff:{nkExt:['hyp','Голова опущена к экрану на коленях. Для ноутбука на коленях измерений в сверенных источниках нет; для смартфона активность разгибателей шеи росла с углом наклона. [9]'],erT:['nd',''],delA:['nd',''],trapU:['nd','']},
+  ph:deskPh('Руки ложатся на клавиатуру ноутбука, голова опускается к экрану.',{nkExt:'T1',subocc:'T',trapU:'T',wext:'S',...R_SIT},'Ноутбук на коленях: руки лежат на бёдрах, но экран низко – голову удерживают разгибатели шеи. Это версия по позе: измерений для неё в сверенных источниках нет.')});
+SCN.find(s=>s.id==='drive').vars.push({n:'Рука на двери',door:1,K:kf(W_REST,W_DOOR,.1,.3,.9),
+  diff:nd(R_WHEEL),ph:[['Исходное положение',.1,R_SIT,'Водитель сидит, руки на бёдрах.'],['Рука ложится на дверь',.3,{delM:'A',supra:'S',...R_SIT},'Рука отводится в сторону и ложится на подоконник двери.'],
+   ['Рука на двери',.9,{delM:'S',supra:'S',trapU:'T',...R_SIT},'Плечо отведено и лежит на опоре, руль держит вторая рука. Надплечье может оставаться приподнятым. Измерений для этой позы в сверенных источниках нет.'],['Возврат',1,R_SIT,'Рука возвращается.']]});
+SCN.push(
+ abc('a_flex','Сгибание плеча','Поднять руку вперёд и вверх',P0,{ce:8,su:40,el:104,pl:78},{delA:'A',pecMaj:'S.5',bic:'S.4',serr:'S',trapU:'S',trapL:'S',...R_CUFFS},'Передняя часть дельтовидной поднимает руку вперёд, ей помогают ключичная часть большой грудной и двуглавая. Передняя зубчатая и трапециевидная поворачивают лопатку вверх, вращательная манжета удерживает головку плеча.',true,{cam:{y:.06,z:.12,r:.62,rh:.42,az:1.1}}),
+ abc('a_abd','Отведение плеча','Поднять руку в сторону и вверх',P0,{ce:8,su:44,el:108,pl:4},{delM:'A',supra:'A.8',delA:'S.5',serr:'S',trapU:'S',trapL:'S',infra:'T',tmin:'T',subsc:'T'},'Средняя часть дельтовидной и надостная отводят руку. Передняя зубчатая и трапециевидная поворачивают лопатку вверх; подостная, малая круглая и подлопаточная прижимают головку плеча к суставной впадине.',true,{cam:{y:.06,z:.05,r:.62,rh:.46,az:.3}}),
+ abc('a_ext','Разгибание плеча','Отвести руку назад',P0,{el:-40,pl:90,cp:-6},{lat:'A',delP:'A',tri:'S.5',rhom:'S',trapM:'S'},'Широчайшая мышца спины и задняя часть дельтовидной отводят руку назад, им помогает длинная головка трёхглавой. Ромбовидные и средняя часть трапециевидной сводят лопатку к позвоночнику.',true,{cam:{y:-.06,z:-.02,r:.5,rh:.42,az:2.2}}),
+ abc('a_er','Наружная ротация','Повернуть плечо наружу при согнутом локте',E90,{...E90,ir:-48},{infra:'A',tmin:'A',delP:'S.5',trapM:'T',rhom:'T'},'Подостная и малая круглая поворачивают плечо наружу, задняя часть дельтовидной помогает. Средняя часть трапециевидной и ромбовидные удерживают лопатку.',false,{ld:.5,cam:{y:-.1,z:.02,r:.44,rh:.38,az:2.3}}),
+ abc('a_ir','Внутренняя ротация','Повернуть плечо внутрь при согнутом локте',{...E90,ir:-30},{...E90,ir:62},{subsc:'A',pecMaj:'A.7',lat:'S',delA:'S.5'},'Подлопаточная поворачивает плечо внутрь, ей помогают большая грудная, широчайшая и передняя часть дельтовидной.',false,{ld:.5,cam:{y:-.1,z:.1,r:.44,rh:.38,az:.5}}),
+ abc('a_shrug','Подъём надплечий','Поднять плечи к ушам',P0,{ce:24,sym:true},{trapU:'A',lev:'A',rhom:'S.5'},'Верхняя часть трапециевидной и мышца, поднимающая лопатку, поднимают надплечья. Ромбовидные помогают.',true,{both:1,cam:{y:.02,z:-.02,r:.42,rh:.4,az:2.6}}),
+ abc('a_retr','Сведение лопаток','Свести лопатки к позвоночнику',P0,{cp:-14,sym:true},{trapM:'A',rhom:'A',trapL:'S'},'Средняя часть трапециевидной и ромбовидные сводят лопатки, нижняя часть трапециевидной помогает и не даёт им подниматься.',false,{both:1,ld:.6,cam:{y:-.06,z:-.02,r:.44,rh:.42,az:2.7}}),
+ abc('a_prot','Разведение лопаток','Вывести плечи вперёд',P0,{cp:15,sym:true},{serr:'A',pecMaj:'S.5'},'Передняя зубчатая сдвигает лопатку вперёд по грудной клетке; помогают большая и малая грудные (малой грудной в списке ролей нет).',false,{both:1,ld:.6,cam:{y:-.06,z:.05,r:.44,rh:.42,az:.9}}),
+ {id:'a_hadd',g:'Азбука движений',n:'Рука перед грудью и назад',t:'Привести руку к груди и отвести назад в горизонтальной плоскости',dur:6,ld:.75,src:[],q:[],lim:GEN_LIM,cam:{y:.02,z:.08,r:.5,rh:.46,az:.7},vars:[{n:'Движение',K:[[0,HA0],[.1,HA0],[.42,{su:18,ce:4,el:62,pl:112,cp:10}],[.55,{su:18,ce:4,el:62,pl:112,cp:10}],[.9,{su:22,ce:4,el:62,pl:-22,cp:-10}],[1,HA0]],ph:[
+   ['Рука в стороне',.1,{delM:'T1',supra:'T',trapU:'T',...CUFF},'Рука отведена в сторону: её удерживают средняя часть дельтовидной и надостная.'],
+   ['Приведение к груди',.42,{pecMaj:'A',delA:'A.8',serr:'S',bic:'S.4',delM:'T',supra:'T'},'Большая грудная и передняя часть дельтовидной ведут руку к груди, передняя зубчатая выдвигает лопатку вперёд.'],
+   ['Рука перед грудью',.55,{pecMaj:'T.8',delA:'T1',serr:'T',supra:'T'},'Положение удерживают те же мышцы.'],
+   ['Отведение назад',.9,{delP:'A',infra:'S',tmin:'S',trapM:'S',rhom:'S',delM:'T',supra:'T'},'Задняя часть дельтовидной отводит руку назад, подостная и малая круглая помогают; средняя часть трапециевидной и ромбовидные сводят лопатку.'],
+   ['Возврат',1,{delM:'T1',supra:'T'},'Рука возвращается в сторону.']]}]},
+ abc('a_elb','Сгибание локтя','Согнуть и разогнуть руку в локте',P0,{fx:138,pr:90},{bic:'A',brach:'A',wflex:'S.3'},'Двуглавая, плечевая и плечелучевая сгибают локоть.',true,{ld:.5,cam:{y:-.16,z:.1,r:.44,rh:.36,az:1.2}}),
+ {id:'bags',g:'Ноша',n:'Пакеты в руках',t:'Нести тяжёлые пакеты в руках',dur:6,ld:.7,src:[],lim:GEN_LIM,cam:{y:-.3,z:.02,r:.7,rh:.44,az:.45},
+  q:[{q:'Вы часто носите тяжёлые сумки или пакеты в руках? В одной руке или в обеих, как далеко?',f:'Подолгу носит тяжёлое в руке'}],
+  vars:[stat('Без груза',P0,{},'Руки опущены, груза нет.'),
+   {n:'Пакеты в обеих руках',both:1,bags:2,K:hold(P0,BG2),diff:{trapU:['hyp','Груз тянет надплечье вниз, мышца удерживает его. Активность не измерена.'],lev:['hyp','То же: удерживает лопатку от опускания.'],wflex:['hyp','Удерживает хват.'],supra:['nd',''],delM:['nd','']},
+    ph:[['Исходная поза',.12,{},'Руки опущены.'],['Груз взят',.38,{wflex:'A',trapU:'A.8',lev:'A.8'},'Кисти сжимают ручки, надплечья принимают вес.'],['Ношение',1,{wflex:'T1',trapU:'T.9',lev:'T.8',supra:'T.6',delM:'T.5',bic:'S.4',erL:'T.5'},'Груз тянет руки вниз: хват удерживают сгибатели пальцев, надплечья – верхняя часть трапециевидной и мышца, поднимающая лопатку; надостная и дельтовидная удерживают головку плеча.']]},
+   {n:'Пакет в одной руке',bags:1,K:hold(P0,BG1),diff:{trapU:['hyp','Весь груз на одном надплечье. Активность не измерена.'],lev:['hyp',''],trunk:['hyp','Корпус отклоняется в противоположную сторону.'],wflex:['hyp','']},
+    ph:[['Исходная поза',.12,{},'Руки опущены.'],['Груз взят',.38,{wflex:'A',trapU:'A.8',lev:'A.8'},'Кисть сжимает ручку.'],['Ношение',1,{wflex:'T1',trapU:'T1',lev:'T.9',supra:'T.6',delM:'T.5',trunk:'T.6',erL:'T.5'},'Груз в одной руке: надплечье этой стороны удерживает весь вес, корпус отклоняется в другую сторону, чтобы сохранить равновесие.']]}]},
+ {id:'child',g:'Ноша',n:'Ребёнок на руке',t:'Держать ребёнка на согнутой руке',dur:6,ld:.8,src:[],lim:GEN_LIM,cam:{y:-.16,z:.08,r:.56,rh:.42,az:.6},
+  q:[{q:'На какой руке вы обычно носите ребёнка? Сколько он весит и как долго вы его держите?',f:'Подолгу носит ребёнка на этой руке'}],
+  vars:[stat('Без груза',P0,{},'Руки опущены, груза нет.'),
+   {n:'Ребёнок на руке',child:1,K:hold(P0,CH),diff:{bic:['hyp','Удерживает согнутый локоть под весом. Активность не измерена.'],brach:['hyp',''],trapU:['hyp','Удерживает надплечье.'],trunk:['hyp','Корпус отклонён в противоположную сторону, таз выдвинут под ребёнка.'],delA:['nd',''],erL:['nd','']},
+    ph:[['Исходная поза',.12,{},'Руки опущены.'],['Ребёнок на руке',.38,{bic:'A',brach:'A',delA:'A.7',trapU:'A.7'},'Рука сгибается и принимает вес.'],['Ношение',1,{bic:'T1',brach:'T1',delA:'T.7',trapU:'T.8',lev:'T.6',wflex:'T.6',trunk:'T.7',erL:'T.6',...CUFF},'Вес ребёнка лежит на согнутой руке: локоть удерживают двуглавая и плечевая, плечо – дельтовидная и вращательная манжета, надплечье – трапециевидная. Корпус отклоняется в другую сторону.']]}]},
+ {id:'mop',g:'Быт',n:'Швабра и пылесос',t:'Мыть пол шваброй или пылесосить',dur:5,ld:.6,src:[],lim:GEN_LIM,cam:{y:-.3,z:.3,r:.8,rh:.52,az:1.1},
+  q:[{q:'Вы моете пол или пылесосите одной и той же рукой? Сколько времени подряд?',f:'Подолгу работает шваброй этой рукой'}],
+  vars:[{n:'Толчок и тяга',K:[[0,{fwd:14,...P_PULL}],[.45,{fwd:18,cp:8,...P_PUT}],[.55,{fwd:18,cp:8,...P_PUT}],[1,{fwd:14,...P_PULL}]],ph:[
+   ['Толчок от себя',.45,{delA:'A',pecMaj:'A.8',tri:'A.8',serr:'S',wflex:'T.6',trapU:'T',erL:'T.7',...CUFF},'Рука толкает рукоятку вперёд: работают передняя часть дельтовидной, большая грудная и трёхглавая, передняя зубчатая выдвигает лопатку. Разгибатели спины удерживают наклон корпуса.'],
+   ['Смена направления',.55,{delA:'T.7',wflex:'T.6',erL:'T.7'},'Рука вытянута, движение останавливается.'],
+   ['Тяга к себе',1,{lat:'A',delP:'A.8',bic:'A.8',brach:'A.8',rhom:'S',trapM:'S',wflex:'T.6',erL:'T.7'},'Рука тянет рукоятку к себе: работают широчайшая, задняя часть дельтовидной и сгибатели локтя; ромбовидные и средняя часть трапециевидной сводят лопатку.']]}]},
+ {id:'sl_side',g:'Сон',n:'Сон на боку',t:'Спать на боку',dur:6,ld:.3,col:'len',lie:1,src:[],cam:{loc:[0,1.22,.05],r:.5,rh:.72,az:.25,pol:1.05},
+  rootFn:(S,P,c)=>rootRot(S,'z',-c.sg*Math.PI/2),
+  q:[{q:'На каком боку вы обычно засыпаете и просыпаетесь? Где при этом нижняя рука – под головой, под подушкой или перед собой?',f:'Спит на этом боку с рукой под головой'}],
+  lim:'Во сне мышцы в основном расслаблены, поэтому сцена открывается в режиме «Длина мышц»: показано, какие мышцы в этой позе часами остаются укороченными или растянутыми. Это расчёт по геометрии модели, а не измерение. Сдавление плеча весом тела и натяжение нервов модель не показывает. Измерений для поз сна в сверенных источниках нет.',
+  vars:[stat('Руки перед собой',SL_A,{},'Модель лежит на боку, нижняя рука вытянута перед собой. Вес тела приходится на нижнее плечо.'),
+   stat('Рука под головой',SL_B,{},'Нижняя рука поднята и согнута под головой: плечо долго остаётся в положении подъёма и наружного поворота. Цвет показывает, какие мышцы при этом укорочены, а какие растянуты.',{diff:{}})]},
+ {id:'sl_prone',g:'Сон',n:'Сон на животе',t:'Спать на животе',dur:6,ld:.3,col:'len',lie:1,src:[],cam:{loc:[0,1.3,0],r:.5,rh:.7,az:1.0,pol:.75},
+  rootFn:(S,P,c)=>rootRot(S,'x',Math.PI/2),
+  q:[{q:'Вы спите на животе? В какую сторону повёрнута голова и где руки – вдоль тела или под подушкой?',f:'Спит на животе, голова повёрнута в эту сторону'}],
+  lim:'Во сне мышцы в основном расслаблены, поэтому сцена открывается в режиме «Длина мышц». Поворот головы показан одним углом для всей шеи – распределение по позвонкам условное. Это расчёт по геометрии модели, измерений для поз сна в сверенных источниках нет.',
+  vars:[stat('Руки вдоль тела',PR_A,{},'Модель лежит на животе, голова повёрнута в сторону на всю ночь: мышцы шеи с одной стороны укорочены, с другой растянуты.',{both:1}),
+   stat('Руки под подушкой',PR_B,{},'Голова повёрнута в сторону, обе руки подняты и согнуты у головы: плечи долго остаются в положении отведения и наружного поворота.',{both:1,diff:{}})]},
+ {id:'pushup',g:'Спорт',n:'Отжимания',t:'Отжиматься от пола',dur:4,ld:1,lie:1,src:[],lim:GEN_LIM+' Кисти в модели могут немного скользить по полу: поза подбирается приближённо.',cam:{loc:[0,1.05,.1],r:.62,rh:.8,az:1.35,pol:1.3},
+  rootFn:(S,P,c)=>{const t=c.toe,a=Math.atan2(S.hand.y-t.y,S.hand.z-t.z);S.root.makeRotationX(a).multiply(_m.makeTranslation(-t.x,-t.y,-t.z))},
+  q:[{q:'Сколько отжиманий вы делаете за подход и как часто? Где появляется усталость или боль – в груди, плечах, локтях?',f:'Регулярно отжимается'}],
+  vars:[{n:'Отжимание',both:1,K:[[0,PU_T],[.08,PU_T],[.45,PU_B],[.55,PU_B],[.92,PU_T],[1,PU_T]],ph:[
+   ['Упор лёжа',.08,{tri:'T.8',pecMaj:'T.6',delA:'T.7',serr:'T.8',obl:'T.7',wext:'T.5'},'Руки прямые. Корпус удерживают мышцы живота, лопатку – передняя зубчатая.'],
+   ['Опускание',.45,{pecMaj:'C',delA:'C',tri:'C',serr:'T.8',obl:'T.7',...CUFF},'Большая грудная, передняя часть дельтовидной и трёхглавая уступают весу тела и тормозят опускание.'],
+   ['Нижняя точка',.55,{pecMaj:'T1',delA:'T1',tri:'T1',serr:'T.8',obl:'T.7',...CUFF},'Те же мышцы удерживают тело у пола; большая грудная растянута.'],
+   ['Подъём',.92,{pecMaj:'A',delA:'A',tri:'A',serr:'S',obl:'T.7',...CUFF},'Большая грудная, передняя часть дельтовидной и трёхглавая выталкивают тело вверх, передняя зубчатая разводит лопатки.'],
+   ['Упор лёжа',1,{tri:'T.8',pecMaj:'T.6',delA:'T.7',serr:'T.8',obl:'T.7'},'Руки прямые.']]}]},
+ {id:'bench',g:'Спорт',n:'Жим лёжа',t:'Жать штангу лёжа',dur:4,ld:1,lie:1,src:[],lim:GEN_LIM,cam:{loc:[0,1.3,.2],r:.6,rh:.62,az:.9,pol:1.2},
+  rootFn:(S,P,c)=>rootRot(S,'x',-Math.PI/2),
+  q:[{q:'С каким весом и сколько раз вы жмёте? Насколько широко хват и до какой точки опускаете штангу?',f:'Регулярно жмёт лёжа'}],
+  vars:[{n:'Жим',both:1,K:[[0,BE_T],[.08,BE_T],[.45,BE_B],[.55,BE_B],[.92,BE_T],[1,BE_T]],ph:[
+   ['Штанга на прямых руках',.08,{tri:'T.8',delA:'T.7',pecMaj:'T.6',serr:'T.6',wflex:'T.6'},'Руки прямые, штанга над грудью.'],
+   ['Опускание к груди',.45,{pecMaj:'C',delA:'C',tri:'C',lat:'T.5',trapM:'T.6',rhom:'T.6',...CUFF},'Большая грудная, передняя часть дельтовидной и трёхглавая тормозят штангу; лопатки сведены и прижаты к скамье.'],
+   ['Штанга у груди',.55,{pecMaj:'T1',delA:'T1',tri:'T.8',trapM:'T.6',rhom:'T.6',...CUFF},'Нижняя точка: большая грудная растянута и удерживает вес.'],
+   ['Жим',.92,{pecMaj:'A',delA:'A',tri:'A',serr:'S',...CUFF},'Большая грудная и передняя часть дельтовидной сводят плечи, трёхглавая разгибает локти.'],
+   ['Штанга на прямых руках',1,{tri:'T.8',delA:'T.7',pecMaj:'T.6',serr:'T.6'},'Руки прямые.']]}]},
+ {id:'pullup',g:'Спорт',n:'Подтягивания',t:'Подтягиваться на перекладине',dur:5,ld:1,lie:1,src:[],lim:GEN_LIM,cam:{loc:[0,1.5,0],r:.9,rh:.5,az:2.6,pol:1.45},
+  rootFn:(S,P,c)=>S.root.makeTranslation(0,2.2-S.hand.y,-S.hand.z),
+  q:[{q:'Сколько раз вы подтягиваетесь и каким хватом? Опускаетесь до полного виса?',f:'Регулярно подтягивается'}],
+  vars:[{n:'Подтягивание',both:1,K:[[0,PL_H],[.1,PL_H],[.45,PL_T],[.55,PL_T],[.92,PL_H],[1,PL_H]],ph:[
+   ['Вис',.1,{wflex:'T1',lat:'T.5',trapL:'T.5',bic:'T.3'},'Тело висит на прямых руках: хват удерживают сгибатели пальцев, широчайшая растянута.'],
+   ['Подъём',.45,{lat:'A',bic:'A',brach:'A',trapL:'S',rhom:'S',trapM:'S',delP:'S',pecMaj:'S.5',wflex:'T1',infra:'T',tmin:'T'},'Широчайшая приводит плечи к корпусу, двуглавая и плечевая сгибают локти; нижняя часть трапециевидной и ромбовидные опускают и сводят лопатки.'],
+   ['Верхняя точка',.55,{lat:'T1',bic:'T1',brach:'T1',trapL:'T.7',rhom:'T.7',trapM:'T.7',wflex:'T1'},'Те же мышцы удерживают тело у перекладины.'],
+   ['Опускание',.92,{lat:'C',bic:'C',brach:'C',trapL:'C',rhom:'C',wflex:'T1'},'Мышцы уступают весу тела и тормозят опускание.'],
+   ['Вис',1,{wflex:'T1',lat:'T.5',trapL:'T.5'},'Вис на прямых руках.']]}]},
+ {id:'swim',g:'Спорт',n:'Плавание кролем',t:'Плыть кролем на груди',dur:4,ld:.9,lie:1,src:[],lim:GEN_LIM+' Цикл гребка упрощён до четырёх положений; поворот корпуса и головы на вдох не показан.',cam:{loc:[0,1.25,.05],r:.6,rh:.9,az:1.2,pol:.8},
+  rootFn:(S,P,c)=>rootRot(S,'x',Math.PI/2),
+  q:[{q:'Сколько вы плаваете за тренировку и каким стилем? На какую сторону дышите?',f:'Регулярно плавает кролем'}],
+  vars:[{n:'Цикл гребка',K:[[0,{...SW_R,o:SW_E}],[.25,{...SW_P,o:SW_O}],[.5,{...SW_E,o:SW_R}],[.75,{...SW_O,o:SW_P}],[1,{...SW_R,o:SW_E}]],ph:[
+   ['Захват воды',.25,{lat:'A',pecMaj:'A',subsc:'S',serr:'T.7',wflex:'T.6',tri:'S.4',supra:'T'},'Рука вытянута вперёд и начинает гребок: широчайшая и большая грудная тянут её вниз и назад, подлопаточная поворачивает плечо внутрь.'],
+   ['Гребок и отталкивание',.5,{lat:'A',pecMaj:'A.7',tri:'A',subsc:'S',delP:'S',serr:'T.6',wflex:'T.6'},'Рука проходит под телом к бедру: широчайшая продолжает тянуть, трёхглавая разгибает локоть.'],
+   ['Выход руки из воды',.75,{delM:'A',delP:'A',supra:'S',trapU:'S',trapM:'S',rhom:'S',infra:'S',tmin:'S'},'Локоть поднимается над водой: работают средняя и задняя части дельтовидной и надостная, лопатку поднимают и сводят трапециевидная и ромбовидные.'],
+   ['Пронос вперёд',1,{delA:'A',delM:'A.8',supra:'S',serr:'S',trapU:'S',infra:'S',tmin:'S'},'Рука проносится вперёд над водой: передняя зубчатая выдвигает лопатку, подостная и малая круглая поворачивают плечо наружу.']]}]},
+ {id:'hair',g:'Профессии',n:'Парикмахер',t:'Стричь клиента',dur:6,ld:.8,src:[12],lim:GEN_LIM+' Про угол подъёма: в исследовании [12] активность передней дельтовидной росла с углом сгибания плеча, но задача там была другой.',cam:{y:-.04,z:.12,r:.54,rh:.42,az:.9},
+  q:[{q:'На какой высоте голова клиента относительно ваших плеч? Сколько часов в день локти подняты?',f:'Подолгу работает с поднятыми локтями'}],
+  vars:[{n:'Руки на уровне плеч',both:1,ball:1,K:kf(P0,HR_A,.08,.25,.9),ph:[['Исходное положение',.08,{},'Руки опущены.'],['Руки поднимаются',.25,{delA:'A',delM:'A',supra:'S',serr:'S',trapU:'S',bic:'S.5'},'Дельтовидные поднимают руки к голове клиента.'],
+     ['Работа',.9,{delA:'T1',delM:'T1',supra:'T.8',trapU:'T.8',serr:'T.6',bic:'T.5',wflex:'S.5',wext:'S.5',...CUFF},'Локти подняты и разведены без опоры: вес рук удерживают дельтовидные и надостная, надплечья – верхняя часть трапециевидной.'],['Опускание',1,{delA:'C',delM:'C'},'Руки опускаются.']]},
+   {n:'Клиент ниже, локти у корпуса',both:1,ball:1,K:kf(P0,HR_B,.08,.25,.9),diff:{delA:['hypd','Плечо поднято меньше. Измерений для этой работы нет; в исследовании с другой задачей активность росла с углом подъёма. [12]'],delM:['hypd','Локоть ближе к корпусу.'],supra:['hypd',''],trapU:['hypd',''],bic:['nd','']},
+    ph:[['Исходное положение',.08,{},'Руки опущены.'],['Руки поднимаются',.25,{bic:'A',brach:'A',delA:'S'},'Сгибаются локти, плечи почти не поднимаются.'],
+     ['Работа',.9,{bic:'T.8',brach:'T.8',delA:'T.6',trapU:'T.5',supra:'T.5',wflex:'S.5',wext:'S.5',...CUFF},'Кресло поднято так, что голова клиента на уровне локтей мастера: плечи опущены, работают в основном сгибатели локтя.'],['Опускание',1,{bic:'C',brach:'C'},'Руки опускаются.']]}]},
+ {id:'dent',g:'Профессии',n:'Стоматолог',t:'Работать над пациентом сидя',dur:6,ld:.65,seat:1,src:[5,9],hideO:/trapezius$|levator scapulae|rhomboid/,lim:GEN_LIM+' Про опору предплечий – по исследованию [5], про наклон головы – по [9]; обе работы выполнены для других задач.',cam:{y:-.3,z:.22,r:.78,rh:.52,az:1.9},
+  q:[{q:'Вы работаете сидя или стоя? Голова наклонена и повёрнута в одну и ту же сторону? Есть ли опора для предплечий?',f:'Подолгу работает с наклоном и поворотом головы'}],
+  vars:[{n:'Наклон без опоры рук',both:1,ball:2,K:kf(S_REST,DN_A,.08,.25,.9),ph:[['Исходное положение',.08,R_SIT,'Сидит прямо, руки на бёдрах.'],['Наклон к пациенту',.25,{...R_REACH,nkExt:'S',erL:'S',erT:'S'},'Корпус и голова наклоняются, руки выносятся вперёд.'],
+     ['Работа',.9,{nkExt:'T1',subocc:'T.7',erT:'T.8',erL:'T.9',trapU:'T.8',delA:'T.8',supra:'T.6',wflex:'S.5',wext:'S.5',obl:'S',ilio:'S'},'Корпус наклонён, голова опущена и повёрнута, руки на весу: голову удерживают разгибатели шеи, корпус – разгибатели спины, руки – дельтовидная и трапециевидная.'],['Возврат',1,{erL:'A',nkExt:'A'},'Корпус и голова выпрямляются.']]},
+   {n:'С опорой предплечий',both:1,ball:2,K:kf(S_REST,DN_B,.08,.25,.9),diff:{delA:['hypd','Предплечья на опоре: в исследовании с другой задачей опора снижала активность. [5]'],trapU:['hypd','То же. [5]'],nkExt:['hypd','Наклон головы меньше; активность разгибателей шеи росла с углом наклона. [9]'],erL:['nd',''],erT:['nd','']},
+    ph:[['Исходное положение',.08,R_SIT,'Сидит прямо, руки на бёдрах.'],['Наклон к пациенту',.25,{...R_REACH,nkExt:'S',erL:'S'},'Наклон меньше, локти ближе к корпусу.'],
+     ['Работа',.9,{nkExt:'T.8',subocc:'T.6',erT:'T.6',erL:'T.7',trapU:'T.5',delA:'T.5',supra:'T.4',wflex:'S.5',wext:'S.5',obl:'S'},'Пациент расположен выше и ближе, предплечья опираются: наклон корпуса и головы меньше.'],['Возврат',1,{erL:'A',nkExt:'A'},'Корпус и голова выпрямляются.']]}]},
+ {id:'mass',g:'Профессии',n:'Массажист за столом',t:'Работать за массажным столом',dur:6,ld:.8,src:[],lim:GEN_LIM,cam:{y:-.3,z:.3,r:.8,rh:.52,az:1.15},
+  q:[{q:'На какой высоте ваш стол относительно опущенной руки – у костяшек кулака, выше или ниже? Давите весом корпуса или силой рук?',f:'Работает за слишком высоким столом'}],
+  vars:[{n:'Прямые руки, вес корпуса',both:1,table:1,K:kf(P0,MS_A,.08,.28,.9),ph:[['Исходное положение',.08,{},'Стоит прямо.'],['Наклон к столу',.28,{erL:'C',erT:'C',delA:'A.6',tri:'A.6'},'Корпус наклоняется от тазобедренных суставов, руки ставятся на стол.'],
+     ['Давление',.9,{tri:'T.8',pecMaj:'T.6',serr:'T.8',delA:'T.6',lat:'T.5',erL:'T1',erT:'T.7',wext:'T.6',obl:'T.5'},'Руки прямые, давление создаёт вес корпуса: локти удерживает трёхглавая, лопатку – передняя зубчатая, наклон – разгибатели спины.'],['Возврат',1,{erL:'A',erT:'A'},'Корпус выпрямляется.']]},
+   {n:'Высокий стол',both:1,table:1,K:kf(P0,MS_H,.08,.28,.9),diff:{trapU:['hyp','Надплечья подняты, чтобы руки легли на высокий стол. Активность не измерена.'],lev:['hyp',''],delA:['hyp','Руки согнуты и подняты: давить весом корпуса труднее.'],bic:['hyp',''],erL:['hypd','Наклон корпуса меньше.']},
+    ph:[['Исходное положение',.08,{},'Стоит прямо.'],['Руки на стол',.28,{delA:'A',trapU:'A.7',lev:'A.7',bic:'S'},'Плечи поднимаются, локти сгибаются.'],
+     ['Давление',.9,{trapU:'T.9',lev:'T.8',delA:'T.9',tri:'T.8',pecMaj:'T.8',serr:'T.7',bic:'T.5',erL:'T.6',wext:'T.6'},'Стол высокий: плечи подняты, локти согнуты, давление создают мышцы рук и плечевого пояса, а не вес корпуса.'],['Возврат',1,{delA:'C'},'Руки опускаются.']]},
+   {n:'Согнутые руки',both:1,table:1,K:kf(P0,MS_F,.08,.28,.9),diff:{tri:['hyp','Локти согнуты: трёхглавая удерживает их под нагрузкой. Активность не измерена.'],pecMaj:['hyp',''],delA:['hyp',''],erL:['nd','']},
+    ph:[['Исходное положение',.08,{},'Стоит прямо.'],['Наклон к столу',.28,{erL:'C',delA:'A.6',tri:'A.6'},'Корпус наклоняется, руки ставятся на стол согнутыми.'],
+     ['Давление',.9,{tri:'T1',pecMaj:'T.9',delA:'T.9',serr:'T.8',erL:'T.9',erT:'T.7',wext:'T.6'},'Локти согнуты: давление удерживают трёхглавая, большая грудная и дельтовидная.'],['Возврат',1,{erL:'A'},'Корпус выпрямляется.']]}]},
+ {id:'free',kind:'free',g:'Справка',n:'Конструктор позы',t:'Собрать позу клиента ползунками',dur:6,ld:1,src:[],q:[],cam:{y:-.1,z:.08,r:.62,rh:.44,az:.7},
+  lim:'В конструкторе цвет – оценка по силе тяжести: чем дальше рука, голова или корпус вынесены от опоры, тем выше уровень. Опора (стол, спинка), груз в руке, скорость и привычка в расчёт не входят. Это ориентир для разговора с клиентом, а не измерение.',
+  vars:[{n:'Своя поза',ph:[['Своя поза',1,{},'Двигайте ползунки, чтобы повторить позу клиента. Цвет показывает оценку нагрузки по силе тяжести, в режиме «Длина мышц» – укороченные и растянутые мышцы.']]}]},
+ {id:'gaps',kind:'gaps',g:'Справка',n:'Узкие места',t:'Где могут сдавливаться нервы и сосуды руки',dur:6,ld:1,src:[],q:[],cam:{y:0,z:0,r:.2,rh:.2,az:.5},
+  lim:'Описание – по общей анатомии. Положение рук и надплечий, при котором пространство уменьшается, указано как известная закономерность, без ссылки на отдельное исследование. Онемение, слабость или изменение цвета руки – повод направить клиента к врачу, а не усиливать давление.',
+  vars:[
+   {n:'Между лестничными мышцами',rx:/^(Left|Right) scalenus (anterior|medius)$|(Superior|Middle|Inferior) trunk of brachial plexus$|Roots of brachial plexus|subclavian artery$|first rib$/i,hide:/sternocleidomastoid|trapezius$|platysma|omohyoid|sternohyoid|sternothyroid|levator scapulae/i,az:.75,
+    ph:[['Между лестничными мышцами',1,{},'Стволы плечевого сплетения и подключичная артерия выходят из шеи между передней и средней лестничными мышцами, над первым ребром. Подключичная вена проходит впереди передней лестничной. Грудино-ключично-сосцевидная и трапециевидная скрыты.']]},
+   {n:'Под ключицей',rx:/^(Left|Right) clavicle$|first rib$|subclavius$|subclavian (artery|vein)$|division of (superior|middle|inferior) trunk/i,hide:/sternocleidomastoid|trapezius$|platysma|pectoralis major$|deltoid$/i,az:.5,
+    ph:[['Под ключицей',1,{},'Между ключицей и первым ребром проходят подключичные артерия и вена и пучки плечевого сплетения. Это пространство уменьшается, когда надплечье опущено и отведено назад – например под тяжёлой лямкой или рюкзаком.']]},
+   {n:'Под малой грудной',rx:/pectoralis minor$|axillary (artery|vein)$|cord of brachial plexus$|^(Left|Right) scapula$/i,hide:/pectoralis major$|deltoid$|platysma/i,az:.6,
+    ph:[['Под малой грудной мышцей',1,{},'Под сухожилием малой грудной мышцы у клювовидного отростка лопатки проходят пучки плечевого сплетения и подмышечные сосуды. Пространство уменьшается, когда рука поднята над головой, – например во сне с рукой под головой или при работе над головой. Большая грудная и дельтовидная скрыты.']]}]});
+const FREE=[['el','Подъём руки',0,165],['pl','В сторону ↔ вперёд',-20,120],['ir','Поворот плеча',-60,80],['fx','Локоть',0,145],['ce','Надплечье вверх',0,25],['cp','Лопатка ↔',-15,15],['nf','Голова вниз',-20,45],['np','Голова вперёд',0,6],['nt','Наклон головы',-30,30],['ny','Поворот головы',-70,70],['fwd','Корпус вперёд',-20,35],['lean','Корпус вбок',-20,20]];
+const PALP={
+ trapU:'Валик между шеей и акромионом. Захватывается пальцами над ключицей и остью лопатки; волокна идут от затылка и шейных остистых отростков к наружной трети ключицы. Лежит поверхностно, под ней – мышца, поднимающая лопатку, и надостная.',
+ trapM:'Между остью лопатки и остистыми отростками верхних грудных позвонков, волокна почти горизонтальны. Поверхностная; под ней ромбовидные.',
+ trapL:'Треугольник от остистых отростков нижних грудных позвонков к внутреннему концу ости лопатки. Напрягается, когда лопатку тянут вниз и к позвоночнику.',
+ lev:'От верхнего угла лопатки к поперечным отросткам верхних шейных позвонков. Нижний конец прощупывается у верхнего угла лопатки под трапециевидной, верхний – сбоку шеи позади грудино-ключично-сосцевидной.',
+ rhom:'Между внутренним краем лопатки и остистыми отростками от седьмого шейного до пятого грудного, под средней частью трапециевидной. Волокна идут косо вниз к лопатке.',
+ serr:'Зубцы на боковой поверхности рёбер ниже подмышки, между широчайшей и большой грудной. Основная часть лежит под лопаткой и недоступна.',
+ delA:'От наружной трети ключицы к дельтовидной бугристости на середине наружной поверхности плеча. Лежит поверхностно, спереди граничит с большой грудной.',
+ delM:'От акромиона к дельтовидной бугристости. Образует округлость плеча, лежит поверхностно.',
+ delP:'От ости лопатки к дельтовидной бугристости. Лежит поверхностно, под ней подостная и малая круглая.',
+ supra:'В надостной ямке над остью лопатки, под верхней частью трапециевидной. Сухожилие уходит под акромион к большому бугорку плечевой кости.',
+ infra:'В подостной ямке ниже ости лопатки. Большая часть доступна между задней частью дельтовидной, трапециевидной и широчайшей.',
+ tmin:'Узкий тяж вдоль наружного края лопатки над большой круглой, идёт к большому бугорку плечевой кости.',
+ subsc:'На передней поверхности лопатки, обращённой к рёбрам. Доступен только край – в подмышечной впадине перед наружным краем лопатки.',
+ pecMaj:'Передняя стенка подмышечной впадины. Ключичная часть – под ключицей, грудино-рёберная – от грудины; сходятся к гребню большого бугорка плеча.',
+ lat:'Задняя стенка подмышечной впадины; широкий пласт от поясницы и нижних грудных позвонков к плечевой кости.',
+ bic:'Передняя поверхность плеча. Сухожилие – в локтевом сгибе, длинная головка – в борозде между бугорками плечевой кости.',
+ brach:'Плечевая лежит под двуглавой в нижней половине плеча и прощупывается по её краям. Плечелучевая – наружный валик предплечья у локтя.',
+ tri:'Задняя поверхность плеча; общее сухожилие идёт к локтевому отростку.',
+ wext:'Тыльно-наружная поверхность предплечья, начало – у наружного надмыщелка плеча.',
+ wflex:'Ладонно-внутренняя поверхность предплечья, начало – у внутреннего надмыщелка плеча.',
+ scm:'Косой тяж от сосцевидного отростка за ухом к грудине и внутренней трети ключицы; хорошо виден при повороте головы в противоположную сторону.',
+ scal:'Сбоку шеи позади грудино-ключично-сосцевидной, над ключицей; идут от поперечных отростков шейных позвонков к первому и второму рёбрам. Между передней и средней выходят плечевое сплетение и подключичная артерия – давить здесь нужно осторожно.',
+ nkExt:'Задняя поверхность шеи по сторонам от остистых отростков, под трапециевидной: ременные и полуостистые мышцы.',
+ subocc:'Глубоко под затылочной костью, между затылком и вторым шейным позвонком; прощупываются только через лежащие сверху мышцы.',
+ erT:'Продольные валики по сторонам от остистых отростков грудного отдела, под трапециевидной и ромбовидными.',
+ erL:'Продольные валики по сторонам от остистых отростков поясницы, под плотной пояснично-грудной фасцией.',
+ obl:'Боковая стенка живота между нижними рёбрами и гребнем подвздошной кости.',
+ ilio:'Глубокая мышца: большая поясничная лежит у позвоночника за органами живота, подвздошная – во внутренней ямке таза. Для пальпации почти недоступна.'};
 SCN.forEach(sc=>sc.vars.forEach(V=>V.ph.forEach(p=>{const L={},R={};for(const k in p[2]){const v=p[2][k];R[k]=v[0];L[k]=v.length>1?+v.slice(1):LV[v[0]]}p[2]=R;p[4]=L})));
-const mkSt=()=>({bones:Array.from({length:11},()=>new THREE.Matrix4()),pr:new THREE.Vector2(),tr:new THREE.Vector4(0,0,.95,1.3),leg:new THREE.Vector4(),nk:new THREE.Vector4(),hand:new THREE.Vector3(),hand2:new THREE.Vector3()});
-const mv={on:false,mode:'act',side:2,sc:0,v:0,cmp:false,u:0,play:false,speed:1,phase:[-1,-1],colA:new Map(),colB:new Map(),marks:new Set(),ans:{},notes:{},seat:false,col:'load',f:1,lq:-1,ctx:{},st:[mkSt(),mkSt(),mkSt()]};
+const mkSt=()=>({bones:Array.from({length:11},()=>new THREE.Matrix4()),pr:new THREE.Vector2(),tr:new THREE.Vector4(0,0,.95,1.3),leg:new THREE.Vector4(),nk:new THREE.Vector4(),root:new THREE.Matrix4(),hand:new THREE.Vector3(),hand2:new THREE.Vector3()});
+const mv={on:false,mode:'act',side:2,sc:0,v:0,cmp:false,u:0,play:false,speed:1,phase:[-1,-1],colA:new Map(),colB:new Map(),marks:new Set(),ans:{},notes:{},seat:false,col:'load',colU:'load',f:1,f2:1,lq:-1,cv:0,gapsOn:false,free:{el:60,pl:60,ir:0,fx:40,ce:0,cp:0,nf:0,np:0,nt:0,ny:0,fwd:0,lean:0,sit:false,both:false},client:{name:'',note:''},ctx:{},st:[mkSt(),mkSt(),mkSt()]};
 const colDataB=new Uint8Array(NT),tColB=new THREE.DataTexture(colDataB,TW,TW,THREE.RGBAFormat,THREE.UnsignedByteType);
 const sideOf=p=>p.c[0]>0?1:2;
 const mkCache=new Map();
 function mkParts(k,sd){const K=MK[k],ck=k+(K.both?0:sd||0);if(loaded&&mkCache.has(ck))return mkCache.get(ck);const out=[];parts.forEach((p,i)=>{if(p.loaded&&p.layer.id==='muscle'&&K.rx.test(p.en)&&(K.both||!sd||sideOf(p)===sd))out.push(i)});if(loaded)mkCache.set(ck,out);return out}
-function curVar(){const sc=SCN[mv.sc];return sc.vars[mv.cmp?0:mv.v]}
+function curVar(){const sc=SCN[mv.sc];return sc.vars[mv.cmp?mv.cv:mv.v]}
+const seatOf=sc=>sc.kind==='free'?(mv.free.sit?1:0):(sc.seat||0);
+function freePose(){const F=mv.free,P={ce:F.ce,cp:F.cp,su:Math.min(55,F.el/3),el:F.el*2/3,pl:F.pl,ir:F.ir,fx:F.fx,pr:90,nf:F.nf,np:F.np,nt:F.nt,ny:F.ny,fwd:F.fwd,lean:F.lean,hip:F.sit?86:0,knee:F.sit?86:0,ty0:.95,ty1:1.3};P.o=F.both?P:(F.sit?LAP:P0);return P}
 function keyOfPart(i){const p=parts[i];if(!p||p.layer.id!=='muscle')return null;let first=null;const V=mv.on&&mv.mode==='act'?curVar():null,ph=V?(V.ph[mv.phase[0]]||V.ph[0])[2]:null,D=V?SCN[mv.sc].vars[mv.v].diff:null;
   for(const k in MK)if(MK[k].rx.test(p.en)){if(!first)first=k;if((ph&&ph[k])||(D&&D[k]))return k}return first}
-const ARMK=['ce','cp','su','el','pl','ir','fx','pr'],BODK=['lean','fwd','hip','knee','nf','nt','np'];
+const ARMK=['ce','cp','su','el','pl','ir','fx','pr'],BODK=['lean','fwd','hip','knee','nf','nt','np','ny'];
 function lerpArm(A,B,e,P){for(const f of ARMK){const x=A[f]||0,y=B[f]||0;P[f]=x+(y-x)*e}if(!A.el&&!A.fx)P.pl=B.pl||0;if(!B.el&&!B.fx)P.pl=A.pl||0;return P}
 function poseAt(K,u){let a=K[0],b=K[K.length-1];for(let i=0;i<K.length-1;i++)if(u>=K[i][0]&&u<=K[i+1][0]){a=K[i];b=K[i+1];break}
   const e=sm(b[0]>a[0]?(u-a[0])/(b[0]-a[0]):0),P=lerpArm(a[1],b[1],e,{});for(const f of BODK){const x=a[1][f]||0,y=b[1][f]||0;P[f]=x+(y-x)*e}for(const f of['ty0','ty1']){const d=f==='ty0'?.95:1.3,x=a[1][f]||d,y=b[1][f]||d;P[f]=x+(y-x)*e}
   P.o=lerpArm(a[1].sym?a[1]:(a[1].o||P0),b[1].sym?b[1]:(b[1].o||P0),e,{});return P}
 function phaseAt(V,u){for(let i=0;i<V.ph.length;i++)if(u<=V.ph[i][1])return i;return V.ph.length-1}
-function bodyState(S,P){const sx=mv.side===1?1:-1,h=-(P.hip||0)*D2R,k=(P.knee||0)*D2R;S.tr.set((P.lean||0)*D2R*sx,(P.fwd||0)*D2R,P.ty0||.95,P.ty1||1.3);S.leg.set(h,k,h,k);S.nk.set((P.nf||0)*D2R,-(P.nt||0)*D2R*sx,(P.np||0)/100,0)}
+function bodyState(S,P){const sx=mv.side===1?1:-1,h=-(P.hip||0)*D2R,k=(P.knee||0)*D2R;S.tr.set((P.lean||0)*D2R*sx,(P.fwd||0)*D2R,P.ty0||.95,P.ty1||1.3);S.leg.set(h,k,h,k);S.nk.set((P.nf||0)*D2R,-(P.nt||0)*D2R*sx,(P.np||0)/100,(P.ny||0)*D2R*sx)}
 function applyPose(S,P){const ot=3-mv.side;S.bones.forEach(m=>m.identity());S.pr.set(0,0);bodyState(S,P);setPose(mv.side,P,S.bones,S.pr);setPose(ot,P.o||P0,S.bones,S.pr);
-  S.hand.copy(posePoint(mv.side,5,M.rig[mv.side].hand,S));S.hand2.copy(posePoint(ot,5,M.rig[ot].hand,S));S.P=P}
-function mvState(k,vi,u){const S=mv.st[k],V=SCN[mv.sc].vars[vi];applyPose(S,poseAt(V.K,u));S.vi=vi;return phaseAt(V,u)}
+  S.hand.copy(posePoint(mv.side,5,M.rig[mv.side].hand,S));S.hand2.copy(posePoint(ot,5,M.rig[ot].hand,S));S.P=P;S.root.identity();const sc=SCN[mv.sc];if(sc.rootFn&&mv.ctx.sc===sc)sc.rootFn(S,P,mv.ctx)}
+function mvState(k,vi,u){const S=mv.st[k],sc=SCN[mv.sc],V=sc.vars[vi];if(sc.kind==='free'){applyPose(S,freePose());S.vi=0;return 0}applyPose(S,poseAt(V.K,u));S.vi=vi;return phaseAt(V,u)}
 /* подбор позы руки: точка кости должна прийти в цель */
 const RNG={el:[0,160],pl:[-20,130],fx:[0,150],ir:[-70,90],ce:[0,28]};
 function reach(sd,P,tgt,S,keys,bone,pt){const R=M.rig[sd],p=pt==='el'?R.el:R.hand,f=()=>{setPose(sd,P,S.bones,S.pr);return posePoint(sd,bone||5,p,S).distanceTo(tgt)};let best=f(),step=10;
@@ -864,102 +1063,162 @@ function reach(sd,P,tgt,S,keys,bone,pt){const R=M.rig[sd],p=pt==='el'?R.el:R.han
 function workPose(V){return V.K[2][1]}
 function mvPrep(){/* опорные точки сцены и подгонка поз под реквизит */
   const sc=SCN[mv.sc],R=M.rig[mv.side],sg=mv.side===1?1:-1,S=mv.st[2],E=M.eye&&M.eye[1]?M.eye[1].c:[.03,1.62,.07],c=mv.ctx={sg,R,sc,eyeR:E};
-  mv.seat=!!sc.seat;const leg0=sc.seat===2?CAR:SIT;
+  const seat=seatOf(sc);mv.seat=!!(seat||sc.lie);const leg0=seat===2?CAR:SIT;c.toe=new THREE.Vector3(0,M.min[1],R.kn[2]+.13);
   c.wheelC=new THREE.Vector3(0,R.gh[1]-.13,R.gh[2]+.5);c.rim=(deg,dz)=>{const t=deg*D2R,r=.185;return new THREE.Vector3(sg*r*Math.sin(t),c.wheelC.y+r*Math.cos(t)*Math.cos(25*D2R),c.wheelC.z+(dz||0)+r*Math.cos(t)*Math.sin(25*D2R)-.012)};
-  if(sc.seat){const h=-(leg0.hip)*D2R,k=leg0.knee*D2R;S.bones.forEach(m=>m.identity());S.pr.set(0,0);S.tr.set(0,0,.95,1.3);S.leg.set(h,k,h,k);S.nk.set(0,0,0,0);
+  if(seat){const h=-(leg0.hip)*D2R,k=leg0.knee*D2R;S.bones.forEach(m=>m.identity());S.pr.set(0,0);S.tr.set(0,0,.95,1.3);S.leg.set(h,k,h,k);S.nk.set(0,0,0,0);
     const f=.62,T=legPoint(mv.side,[R.hip[0]+(R.kn[0]-R.hip[0])*f+sg*.02,R.hip[1]+(R.kn[1]-R.hip[1])*f,R.hip[2]+.118],S,true);c.lapT=T.clone();reach(mv.side,LAP,T,S,['el','fx']);
-    sc.vars.forEach(V=>V.K.forEach(q=>{if(q[1].lap)for(const a of ARMK)if(a in LAP)q[1][a]=LAP[a]}))}
-  sc.vars.forEach((V,vi)=>{const W=workPose(V);S.bones.forEach(m=>m.identity());S.pr.set(0,0);bodyState(S,W);
+    sc.vars.forEach(V=>V.K&&V.K.forEach(q=>{if(q[1].lap)for(const a of ARMK)if(a in LAP)q[1][a]=LAP[a]}))}
+  if(!sc.kind)sc.vars.forEach((V,vi)=>{const W=workPose(V);S.bones.forEach(m=>m.identity());S.pr.set(0,0);bodyState(S,W);
     c.eye=neckPoint([0,E[1],E[2]],S);c.ear=neckPoint([sg*.074,E[1]-.012,E[2]-.088],S);
     if(V.solve)V.solve.forEach(s=>reach(mv.side,W,s.t(c),S,s.k,s.b,s.p));
     if(sc.id==='shelf'&&vi===1){let lo=0,hi=22;for(let it=0;it<14;it++){const l=(lo+hi)/2;W.lean=l;applyPose(S,{...W,o:P0});if(S.hand.y<c.H0.y)lo=l;else hi=l}}
     if(vi===0){applyPose(S,{...W,o:W.sym?W:(W.o||P0)});c.H0=S.hand.clone();c.elb0=posePoint(mv.side,3,R.el,S);c.deskY=c.H0.y-.045;c.deskZ=R.gh[2]+.2}});
-  if(sc.seat){const h=-(leg0.hip)*D2R,k=leg0.knee*D2R;S.leg.set(h,k,h,k);c.floorY=legPoint(mv.side,[R.kn[0],M.min[1],R.kn[2]+.08],S).y;c.footZ=legPoint(mv.side,[R.kn[0],M.min[1],R.kn[2]+.08],S).z;c.seatY=R.hip[1]-.1}}
+  if(seat){const h=-(leg0.hip)*D2R,k=leg0.knee*D2R;S.leg.set(h,k,h,k);c.floorY=legPoint(mv.side,[R.kn[0],M.min[1],R.kn[2]+.08],S).y;c.footZ=legPoint(mv.side,[R.kn[0],M.min[1],R.kn[2]+.08],S).z;c.seatY=R.hip[1]-.1}}
 /* реквизит */
-const props={};
+const props={},propG=new THREE.Group();propG.matrixAutoUpdate=false;scene.add(propG);const WORLD_PROPS={bed:1,pillow:1,bar:1,bench:1,pfloor:1,water:1};
 function mkProps(){if(props.shelf)return;const mat=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o||.9}),box=(c,o)=>new THREE.Mesh(new THREE.BoxGeometry(1,1,1),mat(c,o));
   props.shelf=box(0x566a82);props.shelf.scale.set(.46,.014,.2);props.desk=box(0x4a5c72,.82);props.seat=box(0x39475a);props.back=box(0x39475a,.75);props.lumb=box(0x6f86a3);props.floor=box(0x2a3442,.8);
   props.tool=new THREE.Mesh(new THREE.CylinderGeometry(.017,.017,.17,14),mat(0xd0a24a));props.tool.rotation.x=Math.PI/2;
   props.wheel=new THREE.Mesh(new THREE.TorusGeometry(.185,.013,10,40),mat(0x6f86a3));props.wheel.rotation.x=25*D2R;
   props.phone=box(0x9fb3c8);props.phone.scale.set(.07,.14,.009);props.bag=box(0xa8743c);props.bag.scale.set(.08,.2,.26);
   props.strap=new THREE.Mesh(new THREE.TorusGeometry(.1,.008,8,32),mat(0xa8743c));props.strap.rotation.y=Math.PI/2;props.ceil=box(0x566a82,.8);props.ceil.scale.set(.9,.014,.5);
-  for(const k in props){props[k].visible=false;props[k].renderOrder=1;scene.add(props[k])}}
+  const cyl=(c,r)=>new THREE.Mesh(new THREE.CylinderGeometry(r,r,1,12),mat(c)),sph=(c,r)=>new THREE.Mesh(new THREE.SphereGeometry(r,18,14),mat(c));
+  props.bed=box(0x3a4a5e,.9);props.pillow=box(0x8fa3b8,.9);props.pfloor=box(0x2a3442,.85);props.bench=box(0x39475a,.9);props.water=box(0x3f8fd0,.28);
+  props.bar=cyl(0x9fb3c8,.016);props.bar.rotation.z=Math.PI/2;props.bar.scale.y=1.3;props.barbell=cyl(0x9fb3c8,.014);props.barbell.rotation.z=Math.PI/2;props.barbell.scale.y=1.5;
+  props.bagA=box(0xa8743c);props.bagB=box(0xa8743c);props.child=new THREE.Group();{const b=sph(0xd9a98a,.13);b.scale.set(1,1.5,.9);const h=sph(0xd9a98a,.085);h.position.set(0,.27,0);props.child.add(b,h)}
+  props.stick=cyl(0xd0a24a,.012);props.laptop=new THREE.Group();{const b=box(0x9fb3c8);b.scale.set(.32,.012,.22);const l=box(0x566a82);l.scale.set(.32,.2,.01);l.position.set(0,.1,.115);l.rotation.x=.3;props.laptop.add(b,l)}
+  props.sill=box(0x39475a,.85);props.ball=sph(0xcdb9a6,.095);props.table=box(0x4a5c72,.85);props.pack=box(0xa8743c);props.strap2=new THREE.Mesh(new THREE.TorusGeometry(.1,.008,8,32),mat(0xa8743c));props.strap2.rotation.y=Math.PI/2;
+  for(const k in props){props[k].visible=false;props[k].renderOrder=1;(WORLD_PROPS[k]?scene:propG).add(props[k])}}
 function mvProps(S){for(const k in props)props[k].visible=false;if(!(mv.on&&mv.mode==='act'))return;const sc=SCN[mv.sc],id=sc.id,c=mv.ctx,R=c.R,V=sc.vars[S.vi]||sc.vars[0],show=(k,x,y,z)=>{const p=props[k];p.visible=true;p.position.set(x,y,z);return p};
   if(id==='shelf')show('shelf',c.H0.x,c.H0.y-.05,c.H0.z+.15);
   if(id==='tool')show('tool',S.hand.x,S.hand.y-.01,S.hand.z+.03);
-  if(sc.seat){const car=sc.seat===2,sy=c.seatY;props.back.rotation.set(0,0,0);show('floor',0,c.floorY-.012,c.footZ-.05).scale.set(.6,.012,.6);
+  if(seatOf(sc)){const car=sc.seat===2,sy=c.seatY;props.back.rotation.set(0,0,0);show('floor',0,c.floorY-.012,c.footZ-.05).scale.set(.6,.012,.6);
     if(V.rec){const bz=trunkPt(new THREE.Vector3(0,1.34,-.135),S).z-.03,z1=R.hip[2]+.13;show('seat',0,sy-.025,(bz+z1)/2).scale.set(.46,.05,z1-bz);show('back',0,sy+.36,bz-.015).scale.set(.44,.72,.03)}
     else{show('seat',0,sy-.025,R.hip[2]+.1).scale.set(.46,.05,.5);
     if(car||V.back){show('back',0,sy+.3,R.hip[2]-.165).scale.set(.44,.62,.03);if(V.back)show('lumb',0,R.hip[1]+.2,R.hip[2]-.135).scale.set(.3,.11,.05)}}}
-  if(id==='desk'){const dy=V.dy||0,z0=c.deskZ,z1=c.H0.z+.42;show('desk',0,c.deskY+dy-.011,(z0+z1)/2).scale.set(1.0,.022,z1-z0)}
+  if(id==='desk'&&!V.nodesk){const dy=V.dy||0,z0=c.deskZ,z1=c.H0.z+.42;show('desk',0,c.deskY+dy-.011,(z0+z1)/2).scale.set(1.0,.022,z1-z0)}
+  const sg=c.sg,O3=(x,y,z)=>new THREE.Vector3(x,y,z).applyMatrix4(S.root);
+  if(V.laptop)show('laptop',0,c.lapT.y-.015,c.lapT.z+.05);
+  if(V.door){const e=posePoint(mv.side,3,R.el,S);show('sill',e.x+sg*.06,e.y-.045,e.z+.1).scale.set(.1,.03,.5)}
+  if(V.bags){show('bagA',S.hand.x,S.hand.y-.19,S.hand.z).scale.set(.1,.24,.24);if(V.bags>1)show('bagB',S.hand2.x,S.hand2.y-.19,S.hand2.z).scale.set(.1,.24,.24)}
+  if(V.child){const e=posePoint(mv.side,3,R.el,S),w=sm((mv.u-.12)/.26),p=show('child',(e.x+S.hand.x)/2+sg*.03,(e.y+S.hand.y)/2+.15,(e.z+S.hand.z)/2+.05);p.scale.setScalar(.66*(.2+.8*w))}
+  if(V.pack){const w=sm((mv.u-.12)/.26);[[1,'strap'],[2,'strap2']].forEach(a=>{const ac=posePoint(a[0],2,M.rig[a[0]].ac,S),st=show(a[1],ac.x,ac.y-.16,ac.z-.02);st.scale.set(.9,1.75,1);st.material.opacity=.9*w});show('pack',0,R.gh[1]-.2,R.gh[2]-.2).scale.set(.3,.42,.14);props.pack.material.opacity=.9*w}
+  if(id==='mop'){const a=S.hand.clone(),b=new THREE.Vector3(a.x,.02,a.z+.8),d=b.clone().sub(a),L=d.length(),p=show('stick',(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);p.scale.y=L+.3;p.quaternion.setFromUnitVectors(_v.set(0,1,0),d.normalize())}
+  if(V.ball){const m=S.hand.clone().add(S.hand2).multiplyScalar(.5);show('ball',0,m.y-(V.ball>1?.1:.02),m.z+(V.ball>1?.02:.1))}
+  if(V.table){const m=S.hand.clone().add(S.hand2).multiplyScalar(.5);show('table',0,m.y-.07,m.z+.18).scale.set(.75,.06,.7)}
+  if(id==='sl_side'){const lo=.785;show('bed',0,lo-.03,0).scale.set(2.3,.06,1.0);show('pillow',sg*.62,lo+.07,-.02).scale.set(.44,.13,.4)}
+  if(id==='sl_prone'){show('bed',0,.83,.1).scale.set(1.0,.06,2.3);show('pillow',0,.875,.68).scale.set(.5,.05,.36)}
+  if(id==='pushup')show('pfloor',0,-.012,.75).scale.set(1.1,.02,2.3);
+  if(id==='bench'){show('bench',0,.83,-.1).scale.set(.3,.06,1.25);show('pfloor',0,.5,.3).scale.set(1.1,.02,2.0);const m=S.hand.clone().add(S.hand2).multiplyScalar(.5);show('barbell',0,m.y,m.z+.03)}
+  if(id==='pullup')show('bar',0,2.2+.02,0);
+  if(id==='swim')show('water',0,1.05,.2).scale.set(1.6,.01,3.0);
   if(id==='drive')show('wheel',c.wheelC.x,c.wheelC.y,c.wheelC.z+(V.dz||0));
   if(id==='phone'){const p=show('phone',S.hand.x-c.sg*.03,S.hand.y+.05,S.hand.z+.012);p.lookAt(neckPoint([0,c.eyeR[1],c.eyeR[2]],S))}
   if(id==='ear'){const ear=neckPoint([c.sg*.074,c.eyeR[1]-.012,c.eyeR[2]-.088],S),p=show('phone',ear.x+c.sg*.02,ear.y-.04,ear.z+.022);p.rotation.order='ZXY';p.rotation.set(-.4,Math.PI/2,S.nk.y)}
   if(id==='over'){show('tool',S.hand.x,S.hand.y+.02,S.hand.z+.03);if(V.ceil)show('ceil',0,Math.max(S.hand.y,S.hand2.y)+.12,S.hand.z+.05)}
   if(id==='bag'&&V.bag){const ac=posePoint(mv.side,2,R.ac,S),w=sm((mv.u-.12)/.26),by=R.hip[1]+.02;show('bag',ac.x+c.sg*.075,by,ac.z+.02).material.opacity=.9*w;const st=show('strap',ac.x-c.sg*.005,(ac.y+.012+by+.1)/2,ac.z+.01);st.scale.set(.62,(ac.y+.012-by-.1)/.2,1);st.material.opacity=.9*w}}
-function mvApply(k){const S=mv.st[k];U.uBone.value=S.bones;U.uPr.value.copy(S.pr);U.uTr.value.copy(S.tr);U.uLeg.value.copy(S.leg);U.uNk.value.copy(S.nk);U.tCol.value=k?tColB:tCol;mvProps(S)}
+function mvApply(k){const S=mv.st[k];U.uBone.value=S.bones;U.uPr.value.copy(S.pr);U.uTr.value.copy(S.tr);U.uLeg.value.copy(S.leg);U.uNk.value.copy(S.nk);U.uRoot.value.copy(S.root);propG.matrix.copy(S.root);U.tCol.value=k?tColB:tCol;mvProps(S)}
 function lvEnd(V,vi,i,k){const p=V.ph[i],r=p[2][k];if(!r)return 0;if(r==='C')return LV.C;let x=p[4][k]*(V.ld||SCN[mv.sc].ld||1);const d=vi>0&&V.diff&&V.diff[k];if(d)x+=DMOD[d[0]]||0;return Math.max(.1,Math.min(1,x))}
-function lvAt(V,vi,k){const i=Math.max(0,mv.phase[0]),b=lvEnd(V,vi,i,k),a=i?lvEnd(V,vi,i-1,k):b;return a+(b-a)*mv.f}
-function phaseF(V,i,u){const a=i?V.ph[i-1][1]:0,b=V.ph[i][1];if(!V._mov)V._mov=V.ph.map((p,j)=>{const A=poseAt(V.K,(j?V.ph[j-1][1]:0)+1e-4),B=poseAt(V.K,p[1]);let d=0;for(const f of ARMK)d+=Math.abs(A[f]-B[f])+Math.abs(A.o[f]-B.o[f]);for(const f of BODK)d+=Math.abs(A[f]-B[f]);return d>4});
+function lvAt(V,vi,k,pi,f){const i=Math.max(0,pi==null?mv.phase[0]:pi),b=lvEnd(V,vi,i,k),a=i?lvEnd(V,vi,i-1,k):b;return a+(b-a)*(f==null?mv.f:f)}
+function phaseF(V,i,u){if(!V.K)return 1;const a=i?V.ph[i-1][1]:0,b=V.ph[i][1];if(!V._mov)V._mov=V.ph.map((p,j)=>{const A=poseAt(V.K,(j?V.ph[j-1][1]:0)+1e-4),B=poseAt(V.K,p[1]);let d=0;for(const f of ARMK)d+=Math.abs(A[f]-B[f])+Math.abs(A.o[f]-B.o[f]);for(const f of BODK)d+=Math.abs(A[f]-B[f]);return d>4});
   return sm(Math.min(1,(u-a)/Math.max(1e-4,(b-a)*(V._mov[i]?1:.35))))}
-function mvColors(){mv.colA.clear();mv.colB.clear();if(!mv.on||mv.mode!=='act')return;const sc=SCN[mv.sc],V=curVar(),vi=mv.cmp?0:mv.v,i=Math.max(0,mv.phase[0]),ph=V.ph[i],sd=V.both?0:mv.side;
+function mvColors(){mv.colA.clear();mv.colB.clear();if(!mv.on||mv.mode!=='act'||mv.gapsOn)return;const sc=SCN[mv.sc],V=curVar(),vi=mv.cmp?mv.cv:mv.v,i=Math.max(0,mv.phase[0]),ph=V.ph[i],sd=V.both?0:mv.side;
+  if(mv.col==='len'){parts.forEach((p,j)=>{if(!p.ends||!p.loaded||p.layer.id!=='muscle')return;const a=lenCol(lenRatio(j,mv.st[0]));if(a!==MVGRAY)mv.colA.set(j,a);if(mv.cmp){const b=lenCol(lenRatio(j,mv.st[1]));if(b!==MVGRAY)mv.colB.set(j,b)}});return}
+  if(sc.kind==='free'){freeLevels(mv.st[0]).forEach(a=>{const c=heat(a[2]);mkParts(a[0],a[1]).forEach(j=>mv.colA.set(j,c))});return}
   if(mv.col==='load'){const ks=new Set(Object.keys(ph[2]));if(i)Object.keys(V.ph[i-1][2]).forEach(k=>ks.add(k));ks.forEach(k=>{const c=heat(lvAt(V,vi,k));mkParts(k,sd).forEach(j=>mv.colA.set(j,c))})}
   else for(const k in ph[2])mkParts(k,sd).forEach(j=>mv.colA.set(j,ROLE[ph[2][k]].c));
-  if(mv.cmp){const VB=sc.vars[mv.v],D=VB.diff||{};for(const k in D)mkParts(k,VB.both?0:mv.side).forEach(j=>mv.colB.set(j,DIFF[D[k][0]].c))}}
+  if(mv.cmp){const VB=sc.vars[mv.v],D=VB.diff||{},sb=VB.both?0:mv.side;
+    if(mv.cv===0&&Object.keys(D).length)for(const k in D)mkParts(k,sb).forEach(j=>mv.colB.set(j,DIFF[D[k][0]].c));
+    else{const pi=Math.max(0,mv.phase[1]),pb=VB.ph[pi],ks=new Set(Object.keys(pb[2]));if(pi)Object.keys(VB.ph[pi-1][2]).forEach(k=>ks.add(k));ks.forEach(k=>{const c=heat(lvAt(VB,mv.v,k,pi,mv.f2));mkParts(k,sb).forEach(j=>mv.colB.set(j,c))})}}}
+/* конструктор: оценка нагрузки по силе тяжести */
+function freeLevels(S){const sd=mv.side,ot=3-sd,R=M.rig[sd],F=mv.free,out=[],cl=x=>Math.max(0,Math.min(1,x)),arm=mv.free.both?0:sd;
+  const gh=posePoint(sd,2,R.gh,S),el=posePoint(sd,3,R.el,S),h=S.hand,La=Math.hypot(R.el[0]-R.gh[0],R.el[1]-R.gh[1],R.el[2]-R.gh[2]),Lf=Math.hypot(R.hand[0]-R.el[0],R.hand[1]-R.el[1],R.hand[2]-R.el[2]);
+  const dx=.55*(el.x-gh.x)+.45*(h.x-gh.x),dz=.55*(el.z-gh.z)+.45*(h.z-gh.z),Mm=cl(Math.hypot(dx,dz)/(.55*La+.45*(La+Lf))),n=Math.hypot(dx,dz)||1,f=dz/n,l=dx/n*mv.ctx.sg,wA=Math.max(0,f),wM=Math.max(0,l),wP=Math.max(0,-f),ws=(wA+wM+wP)||1;
+  const add=(k,v,s)=>{v=cl(v*.92);if(v>.06)out.push([k,s==null?arm:s,v])};
+  add('delA',Mm*(wA/ws+.2*wM/ws));add('delM',Mm*(wM/ws+.3*wA/ws));add('delP',Mm*wP/ws);add('supra',.6*Mm);add('infra',.42*Mm);add('tmin',.42*Mm);add('subsc',.42*Mm);add('serr',.55*Mm*(wA+wM)/ws);add('trapL',.45*Mm);
+  const shr=F.ce/25;add('trapU',Math.max(.5*Mm,.9*shr));add('lev',.85*shr);if(l<-.2)add('pecMaj',.45*Mm*wA/ws);
+  const Me=cl(Math.hypot(h.x-el.x,h.z-el.z)/Lf);if(F.fx>8){add('bic',.7*Me);add('brach',.7*Me)}
+  const hf=Math.sin(Math.max(0,F.nf+Math.max(0,F.fwd))*D2R)*1.15+F.np/7;add('nkExt',hf,0);add('subocc',F.np/6+(F.nf<0?-F.nf/40:0),0);
+  if(Math.abs(F.nt)>4){const o=F.nt>0?ot:sd;add('scal',Math.abs(F.nt)/40,o);add('scm',Math.abs(F.nt)/50,o)}if(Math.abs(F.ny)>8)add('scm',Math.abs(F.ny)/110,F.ny>0?ot:sd);
+  const tf=Math.sin(Math.max(0,F.fwd)*D2R)*1.7+(F.sit?.16:.08);add('erL',tf,0);add('erT',.8*tf,0);if(Math.abs(F.lean)>3)add('trunk',Math.abs(F.lean)/22,0);
+  return out}
 function mvCaption(){const sc=SCN[mv.sc],C=$('legcap');C.textContent='';const st=document.createElement('strong');
-  if(mv.mode==='mus'){st.textContent='От мышцы к действию. ';C.append(st,mv.marks.size?'Отмечено мышц: '+mv.marks.size+'. Нажмите «Показать версии».':'Нажимайте на мышцы на модели – отмеченные подсветятся зелёным.');return}
+  if(mv.mode==='mus'){st.textContent='От мышцы к действию. ';C.append(st,mv.marks.size?'Отмечено мышц: '+mv.marks.size+'. Нажмите «Показать версии».'+(mv.last&&mv.marks.has(mv.last)&&PALP[mv.last]?' '+MK[mv.last].n+': '+PALP[mv.last]:''):'Нажимайте на мышцы на модели – отмеченные подсветятся зелёным.');return}
   const V=curVar(),ph=V.ph[mv.phase[0]]||V.ph[0];
+  if(mv.cmp&&(mv.cv!==0||mv.col==='len'||!Object.keys(sc.vars[mv.v].diff||{}).length)){const VB=sc.vars[mv.v];st.textContent='Слева: '+V.n.toLowerCase()+'. Справа: '+VB.n.toLowerCase()+'. ';C.append(st,mv.col==='len'?'Оба варианта показаны в режиме «Длина мышц».':'Оба варианта показаны по условной шкале напряжения. Измеренные различия описаны только относительно первого варианта сцены.');return}
   if(mv.cmp){const VB=sc.vars[mv.v],pb=VB.ph[mv.phase[1]]||VB.ph[0];st.textContent='Слева: '+V.n.toLowerCase()+'. Справа: '+VB.n.toLowerCase()+'. ';const D=VB.diff||{},no=Object.keys(D).length&&Object.values(D).every(d=>d[0]==='nd');C.append(st,pb[3]+(no?' Измерений для этой пары нет: мышцы справа отмечены «нет данных», порядок по нагрузке не строится.':' Цвет справа – изменение относительно левого варианта.'))}
-  else{st.textContent=ph[0]+'. ';C.append(st,ph[3])}}
+  else{st.textContent=ph[0]+'. ';C.append(st,ph[3]+(mv.col==='len'&&!sc.kind?' Цвет: фиолетовый – мышца укорочена, бирюзовый – растянута.':''))}}
 function mvLegend(){const L=$('legend');L.textContent='';L.dataset.k='move';const chip=(n,c,fn)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<i></i>';b.append(n);b.style.setProperty('--c','rgb('+c.join(',')+')');b.addEventListener('click',fn);L.appendChild(b)};
   if(mv.mode==='mus'){chip('Отмечено',[90,200,140],()=>mvSheet('find'));return}
-  if(mv.cmp){const D=SCN[mv.sc].vars[mv.v].diff||{},used=new Set(Object.values(D).map(d=>d[0]));for(const k in DIFF)if(used.has(k))chip(DIFF[k].n,DIFF[k].c,()=>mvSheet('roles'))}
-  else if(mv.col==='load')[['Напряжение низкое',.2],['умеренное',.45],['высокое',.7],['максимальное',1]].forEach(l=>chip(l[0],heat(l[1]).map(Math.round),()=>mvSheet('roles')));else for(const k in ROLE)chip(ROLE[k].n,ROLE[k].c,()=>mvSheet('roles'))}
-function mvUI(){const sc=SCN[mv.sc],box=$('mvScenes');box.textContent='';$('mvScn').value=mv.sc;
+  if(mv.gapsOn){chip('Отмечено в этом месте',[90,200,140],()=>mvSheet('src'));return}
+  if(mv.cmp&&mv.col!=='len'&&mv.cv===0&&Object.keys(SCN[mv.sc].vars[mv.v].diff||{}).length){const D=SCN[mv.sc].vars[mv.v].diff||{},used=new Set(Object.values(D).map(d=>d[0]));for(const k in DIFF)if(used.has(k))chip(DIFF[k].n,DIFF[k].c,()=>mvSheet('roles'))}
+  else if(mv.col==='len'){chip('Укорочена',LEN_S,()=>mvSheet('src'));chip('Растянута',LEN_L,()=>mvSheet('src'))}
+  else if(mv.col==='load'||SCN[mv.sc].kind==='free')[['Напряжение низкое',.2],['умеренное',.45],['высокое',.7],['максимальное',1]].forEach(l=>chip(l[0],heat(l[1]).map(Math.round),()=>mvSheet('roles')));else for(const k in ROLE)chip(ROLE[k].n,ROLE[k].c,()=>mvSheet('roles'))}
+function mvUI(){const sc=SCN[mv.sc],box=$('mvScenes');box.textContent='';$('mvScn').value=mv.sc;const kind=sc.kind||'';
   const add=(t,on,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(cls||'');b.textContent=t;b.setAttribute('aria-pressed',on);b.addEventListener('click',fn);box.appendChild(b)};
-  sc.vars.forEach((v,i)=>add(v.n,i===mv.v,()=>{const c=mv.cmp,k=sc.vars[mv.v].cam;mv.v=i;if(mv.cmp&&i===0)mv.cmp=false;mvRefresh();if(c!==mv.cmp||k!==v.cam)mvCam()}));
-  add('Сравнить с первым',mv.cmp,()=>{mv.cmp=!mv.cmp;if(mv.cmp&&mv.v===0)mv.v=1;mvRefresh();mvCam()});
+  if(kind==='free'){add('Сидя',mv.free.sit,()=>{mv.free.sit=!mv.free.sit;mvRefresh();mvCam()});add('Обе руки',mv.free.both,()=>{mv.free.both=!mv.free.both;mvRefresh()});add('Сбросить',false,()=>{Object.assign(mv.free,{el:0,pl:60,ir:0,fx:0,ce:0,cp:0,nf:0,np:0,nt:0,ny:0,fwd:0,lean:0});mvRefresh()})}
+  else{sc.vars.forEach((v,i)=>add(v.n,i===mv.v,()=>{const c=mv.cmp,k=sc.vars[mv.v].cam;mv.v=i;if(mv.cmp&&i===mv.cv){if(i===0)mv.cmp=false;else mv.cv=0}mvRefresh();if(c!==mv.cmp||k!==v.cam||kind)mvCam()}));
+    if(!kind&&sc.vars.length>1){add('Сравнить',mv.cmp,()=>{mv.cmp=!mv.cmp;if(mv.cmp&&mv.v===mv.cv){if(mv.cv===0)mv.v=1;else mv.cv=0}mvRefresh();mvCam()});
+      if(mv.cmp&&sc.vars.length>2){const sl=document.createElement('select');sl.id='mvCmpSel';sl.setAttribute('aria-label','С каким вариантом сравнить');sc.vars.forEach((v,i)=>{if(i===mv.v)return;const o=document.createElement('option');o.value=i;o.textContent='с: '+v.n;sl.appendChild(o)});sl.value=mv.cv;sl.addEventListener('change',()=>{mv.cv=+sl.value;mvRefresh()});box.appendChild(sl)}}}
+  $('mvSld').hidden=!!kind;$('mvPh').hidden=!!kind;$('mvFree').hidden=kind!=='free';
+  if(kind==='free'&&!$('mvFree').children.length)FREE.forEach(f=>{const l=document.createElement('label');l.className='cap';const t=document.createElement('span');t.textContent=f[1];const i=document.createElement('input');i.type='range';i.min=f[2];i.max=f[3];i.step=1;i.dataset.k=f[0];i.addEventListener('input',()=>{mv.free[f[0]]=+i.value;mvTick(0,true);dirty=true});l.append(t,i);$('mvFree').appendChild(l)});
+  if(kind==='free')[...$('mvFree').querySelectorAll('input')].forEach(i=>{i.value=mv.free[i.dataset.k]});
   $('mvTop').querySelectorAll('button[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mv.mode));$('mvTop').querySelectorAll('button[data-s]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===mv.side));
   $('mvAct').hidden=mv.mode!=='act';$('mvMus').hidden=mv.mode!=='mus';$('mvPlay').textContent=mv.play?'Пауза':'Пуск';$('mvSpeed').textContent=mv.speed===1?'1×':mv.speed===.5?'0,5×':'0,25×';
-  $('cmpLab').hidden=!(mv.on&&mv.mode==='act'&&mv.cmp);if(mv.cmp){const s=$('cmpLab').children;s[0].textContent=sc.vars[0].n;s[1].textContent=sc.vars[mv.v].n}
+  $('cmpLab').hidden=!(mv.on&&mv.mode==='act'&&mv.cmp);if(mv.cmp){const s=$('cmpLab').children;s[0].textContent=sc.vars[mv.cv].n;s[1].textContent=sc.vars[mv.v].n}
   const pb=$('mvPh'),V=curVar();pb.textContent='';V.ph.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=p[0];b.setAttribute('aria-pressed',i===mv.phase[0]);
     b.addEventListener('click',()=>{const a=i?V.ph[i-1][1]:0;mv.play=false;mv.u=Math.min(.999,a+(p[1]-a)*(i===0?0:i===V.ph.length-1?.5:.85));$('mvT').value=Math.round(mv.u*1000);mvTick(0);mvUI();dirty=true});pb.appendChild(b)});
   const mk=$('mvMarks');mk.textContent='';[...mv.marks].forEach(k=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=MK[k].n+' ×';b.addEventListener('click',()=>{mv.marks.delete(k);mvRefresh()});mk.appendChild(b)});
   if(!mv.marks.size){const s=document.createElement('span');s.className='cap';s.textContent='Пока ничего не отмечено';mk.appendChild(s)}}
-function mvRest(){const S=mv.st[0];S.bones.forEach(m=>m.identity());S.pr.set(0,0);S.tr.set(0,0,.95,1.3);S.leg.set(0,0,0,0);S.nk.set(0,0,0,0);U.uBone.value=S.bones;U.uPr.value.set(0,0);U.uTr.value.copy(S.tr);U.uLeg.value.set(0,0,0,0);U.uNk.value.set(0,0,0,0);U.tCol.value=tCol;for(const k in props)props[k].visible=false}
-function mvRefresh(){if(!mv.on)return;U.uMove.value=mv.mode==='act'?1:0;mv.phase=[-1,-1];if(mv.mode==='act')mvPrep();else{mv.seat=false;mvRest()}mvTick(0,true);
+function mvRest(){const S=mv.st[0];S.bones.forEach(m=>m.identity());S.pr.set(0,0);S.tr.set(0,0,.95,1.3);S.leg.set(0,0,0,0);S.nk.set(0,0,0,0);U.uBone.value=S.bones;U.uPr.value.set(0,0);U.uTr.value.copy(S.tr);U.uLeg.value.set(0,0,0,0);U.uNk.value.set(0,0,0,0);U.uRoot.value.identity();S.root.identity();U.tCol.value=tCol;for(const k in props)props[k].visible=false}
+function mvRefresh(){if(!mv.on)return;const sc=SCN[mv.sc],gaps=mv.mode==='act'&&sc.kind==='gaps';if(mv.v>=sc.vars.length)mv.v=0;if(mv.cv>=sc.vars.length||mv.cv===mv.v)mv.cv=0;if(sc.kind||sc.vars.length<2)mv.cmp=false;
+  if(gaps!==mv.gapsOn){mv.gapsOn=gaps;LAYERS.forEach(l=>setLayer(l,gaps?['muscle','bone','nerves','art','ven'].includes(l.id):(l.id==='muscle'||l.id==='bone')))}
+  U.uMove.value=mv.mode==='act'&&!gaps?1:0;mv.phase=[-1,-1];if(mv.mode==='act'&&!gaps)mvPrep();else{mv.seat=false;mvRest()}mvTick(0,true);
   marks.clear();if(mv.mode==='mus')mv.marks.forEach(k=>mkParts(k,mv.side).forEach(i=>marks.set(i,179)));
-  tourHide.clear();if(mv.mode==='act'){const sc=SCN[mv.sc],V=sc.vars[mv.v],ot=3-mv.side,rs=[[sc.hide,0],[sc.hideO,ot],[V.hide,0],[V.hideO,ot]];parts.forEach((p,i)=>{if(p.layer.id!=='muscle')return;for(const r of rs)if(r[0]&&r[0].test(p.en)&&(!r[1]||sideOf(p)===r[1])){tourHide.add(i);break}})}
+  tourHide.clear();if(mv.mode==='act'){const V=sc.vars[mv.v],ot=3-mv.side,rs=[[sc.hide,0],[sc.hideO,ot],[V.hide,0],[V.hideO,ot]];parts.forEach((p,i)=>{if(p.layer.id!=='muscle')return;for(const r of rs)if(r[0]&&r[0].test(p.en)&&(!r[1]||sideOf(p)===r[1])){tourHide.add(i);break}})}
+  if(gaps){const V=sc.vars[mv.v];mv.gapIds=[];parts.forEach((p,i)=>{if(p.loaded&&V.rx.test(p.en)&&!tourHide.has(i)&&(sideOf(p)===mv.side||Math.abs(p.c[0])<.02)){marks.set(i,179);mv.gapIds.push(i)}})}
   mvUI();mvLegend();legendKind='move';$('legend').hidden=false;$('legcap').hidden=false;hint.hidden=true;hintDone=true;mvCaption();recolor();paint()}
-function mvScene(i){if(!mv.on)return;mv.sc=i;mv.v=0;mv.cmp=false;mv.u=0;mv.play=true;mvRefresh();mvCam()}
-function mvCam(){const R=M.rig[mv.side],sx=mv.side===1?1:-1,act=mv.mode==='act',c=act?(SCN[mv.sc].vars[mv.v].cam||SCN[mv.sc].cam):{y:-.08,z:.05,r:.46,rh:.36,az:.45},k=mv.cmp&&act?(c.cmp||1.9):1;
-  flyTo(new THREE.Vector3(R.gh[0]*.85,R.gh[1]+c.y,c.z),fitDist(c.r,c.rh*k),sx*c.az,1.45)}
+function mvScene(i){if(!mv.on)return;mv.sc=i;mv.v=0;mv.cv=0;mv.cmp=false;mv.u=0;mv.play=true;const c=SCN[i].col||mv.colU;if(c!==mv.col){mv.col=c;$('mvCol').textContent=COLN[c]}mvRefresh();mvCam()}
+function mvCam(){const R=M.rig[mv.side],sx=mv.side===1?1:-1,act=mv.mode==='act',sc=SCN[mv.sc];
+  if(act&&mv.gapsOn){const ids=mv.gapIds||[];if(!ids.length)return;const c=new THREE.Vector3();ids.forEach(i=>c.add(_v.fromArray(parts[i].c)));c.multiplyScalar(1/ids.length);let r=.06;ids.forEach(i=>{r=Math.max(r,Math.min(.2,_v.fromArray(parts[i].c).distanceTo(c)+.03))});flyTo(c,fitDist(r*1.25,r*1.25),sx*(sc.vars[mv.v].az||.5),1.35);return}
+  const c=act?(sc.vars[mv.v].cam||sc.cam):{y:-.08,z:.05,r:.46,rh:.36,az:.45},k=mv.cmp&&act?(c.cmp||1.9):1;
+  const t=c.loc?new THREE.Vector3(c.loc[0],c.loc[1],c.loc[2]).applyMatrix4(mv.st[0].root):new THREE.Vector3(R.gh[0]*.85,R.gh[1]+c.y,c.z);
+  flyTo(t,fitDist(c.r,c.rh*k),sx*c.az,c.pol||1.45)}
 function mvQuiet(){if(!mv.on)return;mv.on=false;mv.cmp=false;mv.play=false;mv.seat=false;U.uMove.value=0;mvRest();
-  mv.colA.clear();mv.colB.clear();marks.clear();tourHide.clear();$('cmpLab').hidden=true;$('mvOn').setAttribute('aria-pressed',false);$('mvOn').textContent='Включить режим';LAYERS.forEach(l=>setLayer(l,l.id!=='skin'));legendShow(null);recolor();dirty=true}
+  mv.colA.clear();mv.colB.clear();marks.clear();tourHide.clear();mv.gapsOn=false;$('cmpLab').hidden=true;$('mvOn').setAttribute('aria-pressed',false);$('mvOn').textContent='Включить режим';LAYERS.forEach(l=>setLayer(l,l.id!=='skin'));legendShow(null);recolor();dirty=true}
 function moveSet(on){if(!loaded){mv.want=!!on;return}if(!M.rig||!M.rig[1])return;if(!on){if(mv.on){mvQuiet();resetAll()}return}
   resetAll();mkProps();mv.on=true;LAYERS.forEach(l=>setLayer(l,l.id==='muscle'||l.id==='bone'));$('mvOn').setAttribute('aria-pressed',true);$('mvOn').textContent='Выключить режим';mv.u=0;mv.play=mv.mode==='act';mvRefresh();mvCam()}
-function mvTick(dt,force){if(!mv.on||mv.mode!=='act')return;const sc=SCN[mv.sc];if(mv.play&&dt>0){mv.u+=dt*mv.speed/sc.dur;if(mv.u>=1)mv.u-=1;$('mvT').value=Math.round(mv.u*1000);dirty=true}
-  const p0=mvState(0,mv.cmp?0:mv.v,mv.u),p1=mv.cmp?mvState(1,mv.v,mv.u):-1;
+function mvTick(dt,force){if(!mv.on||mv.mode!=='act'||mv.gapsOn)return;const sc=SCN[mv.sc];if(mv.play&&dt>0){mv.u+=dt*mv.speed/sc.dur;if(mv.u>=1)mv.u-=1;$('mvT').value=Math.round(mv.u*1000);dirty=true}
+  const p0=mvState(0,mv.cmp?mv.cv:mv.v,mv.u),p1=mv.cmp?mvState(1,mv.v,mv.u):-1;if(mv.cmp)mv.f2=phaseF(sc.vars[mv.v],p1,mv.u);if(sc.kind==='free'&&force){mv.phase=[0,-1];mvColors();recolor();if(primary>=0&&!$('card').hidden)showCard();mvApply(0);return}
   mv.f=phaseF(curVar(),p0,mv.u);const q=Math.round(mv.f*20);
   if(force||p0!==mv.phase[0]||p1!==mv.phase[1]){mv.phase=[p0,p1];mv.lq=q;[...$('mvPh').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===p0));mvColors();recolor();mvCaption();if(primary>=0&&!$('card').hidden)showCard()}
-  else if(q!==mv.lq){mv.lq=q;if(mv.col==='load'){mvColors();recolor()}}
+  else if(mv.col==='len'){const t=performance.now();if(t-(mv.lt||0)>70&&mv.u!==mv.lu){mv.lt=t;mv.lu=mv.u;mvColors();recolor()}}
+  else if(q!==mv.lq){mv.lq=q;if(mv.col==='load'||mv.cmp){mvColors();recolor()}}
   if(!mv.cmp)mvApply(0)}
 function renderCompare(){const w=stage.clientWidth,h=stage.clientHeight,asp=camera.aspect,hw=Math.floor(w/2);renderer.setScissorTest(true);camera.aspect=hw/h;
   if(Math.abs(vShift)<.5)camera.clearViewOffset();else camera.setViewOffset(hw,h,0,vShift,hw,h);camera.updateProjectionMatrix();
   for(let k=0;k<2;k++){mvApply(k);renderer.setViewport(k*hw,0,hw,h);renderer.setScissor(k*hw,0,hw,h);renderer.render(scene,camera)}
   renderer.setViewport(0,0,w,h);renderer.setScissorTest(false);camera.aspect=asp;camera.clearViewOffset();applyShift();camera.updateProjectionMatrix();mvApply(0)}
 function draw(){if(mv.on&&mv.mode==='act'&&mv.cmp)renderCompare();else renderer.render(scene,camera)}
-function moveNote(i){if(!mv.on||mv.mode!=='act')return'';const k=keyOfPart(i),sc=SCN[mv.sc],V=curVar();if(!k||(!MK[k].both&&!V.both&&sideOf(parts[i])!==mv.side))return'';const ph=V.ph[mv.phase[0]]||V.ph[0],r=ph[2][k]||'N';
-  let s='В фазе «'+ph[0].toLowerCase()+'»: '+ROLE[r].n.toLowerCase()+(r!=='N'?', напряжение '+lvName(lvAt(V,mv.cmp?0:mv.v,k))+' (условная оценка)':'')+'. ';const D=sc.vars[mv.v].diff;if(mv.v>0&&D){const d=D[k];s+='Вариант «'+sc.vars[mv.v].n.toLowerCase()+'» относительно первого: '+(d?DIFF[d[0]].n.toLowerCase()+'. '+d[1]:'нет данных.')+' '}return s}
+function moveNote(i){if(!mv.on||mv.mode!=='act'||mv.gapsOn)return'';const k=keyOfPart(i),sc=SCN[mv.sc],V=curVar();if(sc.kind==='free'){let s='';if(k){const a=freeLevels(mv.st[0]).find(x=>x[0]===k);s='Оценка нагрузки по силе тяжести: '+(a?lvName(a[2]):'минимальная')+'. '}if(parts[i].ends)s+='Длина в этой позе: '+lenName(lenRatio(i,mv.st[0]))+' (по геометрии модели). ';return s}if(!k||(!MK[k].both&&!V.both&&sideOf(parts[i])!==mv.side))return'';const ph=V.ph[mv.phase[0]]||V.ph[0],r=ph[2][k]||'N';
+  let s='В фазе «'+ph[0].toLowerCase()+'»: '+ROLE[r].n.toLowerCase()+(r!=='N'?', напряжение '+lvName(lvAt(V,mv.cmp?mv.cv:mv.v,k))+' (условная оценка)':'')+'. ';if(parts[i].ends)s+='Длина в этой позе: '+lenName(lenRatio(i,mv.st[0]))+' (по геометрии модели). ';const D=sc.vars[mv.v].diff;if(mv.v>0&&D){const d=D[k];s+='Вариант «'+sc.vars[mv.v].n.toLowerCase()+'» относительно первого: '+(d?DIFF[d[0]].n.toLowerCase()+'. '+d[1]:'нет данных.')+' '}return s}
 function mvMark(id){const k=id>=0?keyOfPart(id):null;if(!k){$('legcap').textContent='Для этой структуры в прототипе нет сценариев: пока описаны мышцы плечевого пояса, шеи, руки и разгибатели спины.';return}
-  if(mv.marks.has(k))mv.marks.delete(k);else mv.marks.add(k);if(!MK[k].both)mv.side=sideOf(parts[id]);mvRefresh()}
+  if(mv.marks.has(k))mv.marks.delete(k);else{mv.marks.add(k);mv.last=k}if(!MK[k].both)mv.side=sideOf(parts[id]);mvRefresh()}
 /* листы с подробностями */
 function mvSheet(kind){const sc=SCN[mv.sc],B=$('mvBody');B.textContent='';$('mvSheet').hidden=false;
   const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;B.appendChild(e);return e};
   const srcLine=ids=>{ids.forEach(n=>{const p=el('p','mvsrc');p.append('['+n+'] ');const a=document.createElement('a');a.href=SRC[n].u;a.target='_blank';a.rel='noopener';a.textContent=SRC[n].t;p.append(a,SRC[n].chk===true?' – сверено с публикацией.':SRC[n].chk?' – '+SRC[n].chk+'.':' – из задания, с публикацией не сверял.')})};
+  const showBtn=(k,sd)=>{const b=el('button','btn','Показать на модели');b.type='button';b.addEventListener('click',()=>{$('mvSheet').hidden=true;const ids=mkParts(k,sd);if(ids.length){isolated=false;selectSet(ids,ids[0],MK[k].n)}})};
+  if(kind==='palp'){$('mvSheetT').textContent='Как найти мышцу руками';let ks=[];if(mv.mode==='mus')ks=[...mv.marks];else if(!sc.kind){const V=curVar(),ph=V.ph[Math.max(0,mv.phase[0])];ks=Object.keys(ph[2])}if(!ks.length)ks=Object.keys(PALP);
+    el('p','cap',mv.mode==='mus'?'Отмеченные мышцы':ks.length===Object.keys(PALP).length?'Все мышцы, описанные в атласе':'Мышцы текущей фазы: '+sc.t.toLowerCase());
+    ks.filter(k=>PALP[k]).forEach(k=>{el('h3','mvh',MK[k].n);el('p','',PALP[k]);showBtn(k,MK[k].both?0:mv.side)});el('p','cap','Ориентиры – по общей анатомии. Глубокие мышцы прощупываются только через лежащие сверху.');return}
+  if(kind==='client'){mvClientSheet(B,el);return}
+  if(sc.kind==='gaps'&&kind!=='src')kind='src';
+  if(sc.kind==='free'&&kind==='roles'){$('mvSheetT').textContent='Оценка нагрузки в этой позе';el('p','cap','По силе тяжести: чем дальше рука, голова или корпус вынесены от опоры, тем выше уровень. Опора и груз не учитываются.');
+    const L=freeLevels(mv.st[0]).sort((a,b)=>b[2]-a[2]);if(!L.length)el('p','','В этой позе заметной нагрузки по силе тяжести нет.');L.forEach(a=>{const b=el('button','mvrow');b.type='button';const t=document.createElement('span');t.textContent=MK[a[0]].n+' · '+lvName(a[2]);b.appendChild(t);b.addEventListener('click',()=>{$('mvSheet').hidden=true;const ids=mkParts(a[0],a[1]);if(ids.length){isolated=false;selectSet(ids,ids[0],MK[a[0]].n)}})});return}
   if(kind==='roles'){const V=curVar(),ph=V.ph[mv.phase[0]]||V.ph[0];$('mvSheetT').textContent='Мышцы: '+ph[0].toLowerCase();el('p','cap',sc.t+' · '+sc.vars[mv.v].n+' · '+(sc.vars[mv.v].both?'обе стороны':(mv.side===2?'правая':'левая')+' рука'));
     const D=mv.v>0?sc.vars[mv.v].diff:null,seen=new Set();
-    const row=(k)=>{seen.add(k);const b=el('button','mvrow');b.type='button';const t=document.createElement('span');t.textContent=MK[k].n+(ph[2][k]?' · напряжение '+lvName(lvEnd(V,mv.cmp?0:mv.v,Math.max(0,mv.phase[0]),k)):'');b.appendChild(t);if(D){const d=D[k],s=document.createElement('small');s.textContent=d?DIFF[d[0]].n+(d[1]?'. '+d[1]:''):'Нет данных';b.appendChild(s)}
+    const row=(k)=>{seen.add(k);const b=el('button','mvrow');b.type='button';const t=document.createElement('span');t.textContent=MK[k].n+(ph[2][k]?' · напряжение '+lvName(lvEnd(V,mv.cmp?mv.cv:mv.v,Math.max(0,mv.phase[0]),k)):'');b.appendChild(t);if(D){const d=D[k],s=document.createElement('small');s.textContent=d?DIFF[d[0]].n+(d[1]?'. '+d[1]:''):'Нет данных';b.appendChild(s)}
         b.addEventListener('click',()=>{$('mvSheet').hidden=true;const ids=mkParts(k,V.both?0:mv.side);if(ids.length){isolated=false;selectSet(ids,ids[0],MK[k].n);$('cFact').textContent=moveNote(ids[0])}})};
     for(const r of['A','S','T','C']){const ks=Object.keys(ph[2]).filter(k=>ph[2][k]===r);if(!ks.length)continue;const h=el('h3','mvh',ROLE[r].n);h.style.setProperty('--c','rgb('+ROLE[r].c.join(',')+')');ks.forEach(row)}
     if(D){const rest=Object.keys(D).filter(k=>!seen.has(k)&&D[k][0]!=='nd');if(rest.length){el('h3','mvh','Изменилось в этом варианте');rest.forEach(row)}}
@@ -973,30 +1232,51 @@ function mvSheet(kind){const sc=SCN[mv.sc],B=$('mvBody');B.textContent='';$('mvS
      ['Изменение техники',sc.id==='shelf'?'Видно по движению: после утомляющей нагрузки корпус и ключица двигались больше, плечевой сустав – меньше. [4]':'Видно по движению и позе: меняется положение плеча, локтя, головы или корпуса. Для этой сцены измерений изменений во времени в прототипе нет.']].forEach(r=>{el('h3','mvh',r[0]);el('p','',r[1])});
     el('h3','mvh','Запись со слов клиента');[['load','Нагрузка: вес, высота'],['dur','Сколько длится или сколько повторений'],['heavy','Когда появляется тяжесть'],['rest','Перерывы и отдых']].forEach(f=>{const i=el('input','mvin');i.placeholder=f[1];i.value=mv.notes[sc.id+f[0]]||'';i.addEventListener('input',()=>mv.notes[sc.id+f[0]]=i.value)});
     el('p','cap','Записи хранятся только до закрытия страницы. Скорость утомления мышц атлас не вычисляет.')}
-  else if(kind==='src'){$('mvSheetT').textContent='Источники и ограничения';el('p','',sc.lim);srcLine([...new Set([...sc.src,1])].sort((a,b)=>a-b));el('p','cap','Ощущение напряжения при пальпации – исходное наблюдение. По нему нельзя достоверно восстановить действие или назвать мышцу, которая «не справилась». [1] Позы модели приближённые: показывают положение, а не точные углы в суставах. Цвет мышц – условная шкала напряжения, а не измеренная активность.')}
+  else if(kind==='src'){$('mvSheetT').textContent='Источники и ограничения';el('p','',sc.lim);srcLine([...new Set([...sc.src,1])].sort((a,b)=>a-b));el('p','cap','Ощущение напряжения при пальпации – исходное наблюдение. По нему нельзя достоверно восстановить действие или назвать мышцу, которая «не справилась». [1] Позы модели приближённые: показывают положение, а не точные углы в суставах. Цвет мышц – условная шкала напряжения, а не измеренная активность. Режим «Длина мышц» считает расстояние между концами мышцы в позе модели относительно положения стоя: это геометрия модели, а не измерение у клиента; для мышц, огибающих сустав, оценка грубая.')}
   else{$('mvSheetT').textContent='Версии для проверки';el('p','cap','По одной пальпации первопричину определить нельзя [1]. Ниже – действия, в которых отмеченные мышцы работают вместе. Это версии, а не вывод.');
     if(!mv.marks.size){el('p','','Сначала отметьте одну или несколько мышц на модели.');return}
-    const rows=SCN.map((s,si)=>{const inv=[],not=[];mv.marks.forEach(k=>{const rs=new Set();s.vars.forEach(v=>v.ph.forEach(p=>{if(p[2][k])rs.add(ROLE[p[2][k]].n.toLowerCase())}));(rs.size?inv:not).push([k,[...rs]])});
-      let yes=0,no=0,unk=0;s.q.forEach((q,i)=>{const a=mv.ans[s.id+i];if(a==='y')yes++;else if(a==='n')no++;else unk++});return{s,si,inv,not,yes,no,unk}}).filter(r=>r.inv.length).sort((a,b)=>(b.yes-b.no)-(a.yes-a.no)||b.inv.length-a.inv.length);
+    const rows=mvRank();
     if(!rows.length)el('p','','Отмеченные мышцы ни в одной сцене не описаны как участвующие.');
     rows.forEach(r=>{el('h3','mvh',r.s.t);el('p','','Участвуют '+r.inv.length+' из '+mv.marks.size+': '+r.inv.map(x=>MK[x[0]].n.toLowerCase()+' ('+x[1].join(', ')+')').join('; ')+'.');
       if(r.not.length)el('p','cap','Не описаны в этой сцене: '+r.not.map(x=>MK[x[0]].n.toLowerCase()).join(', ')+'.');
       el('p','cap','Сведения клиента: совпало – '+r.yes+', не совпало – '+r.no+', не уточнено – '+r.unk+'.');r.s.q.forEach((q,i)=>{el('p','mvq','«'+q.q+'»');mvAnswer(B,r.s.id+i,q.f,()=>mvSheet('find'))});
       const b=el('button','btn','Показать движение');b.type='button';b.addEventListener('click',()=>{$('mvSheet').hidden=true;mv.mode='act';mvScene(r.si)})})}}
+function mvRank(){return SCN.map((s,si)=>{if(s.kind||s.g==='Азбука движений')return{inv:[]};const inv=[],not=[];mv.marks.forEach(k=>{const rs=new Set();s.vars.forEach(v=>v.ph.forEach(p=>{if(p[2][k])rs.add(ROLE[p[2][k]].n.toLowerCase())}));(rs.size?inv:not).push([k,[...rs]])});
+  let yes=0,no=0,unk=0;s.q.forEach((q,i)=>{const a=mv.ans[s.id+i];if(a==='y')yes++;else if(a==='n')no++;else unk++});return{s,si,inv,not,yes,no,unk}}).filter(r=>r.inv.length).sort((a,b)=>(b.yes-b.no)-(a.yes-a.no)||b.inv.length-a.inv.length)}
+function clientText(){const L=[],C=mv.client;L.push('Карта клиента: '+(C.name||'без имени'));L.push('Дата: '+new Date().toLocaleDateString('ru-RU'));L.push('Сторона: '+(mv.side===2?'правая':'левая'));L.push('');
+  L.push('Отмеченные при осмотре мышцы:');if(mv.marks.size)mv.marks.forEach(k=>L.push('– '+MK[k].n));else L.push('– не отмечены');L.push('');
+  const A=[];SCN.forEach(s=>s.q.forEach((q,i)=>{const a=mv.ans[s.id+i];if(a)A.push('– '+q.f+': '+(a==='y'?'да':'нет'))}));L.push('Сведения со слов клиента:');L.push(...(A.length?A:['– не записаны']));L.push('');
+  const N=[];SCN.forEach(s=>[['load','нагрузка'],['dur','длительность'],['heavy','когда появляется тяжесть'],['rest','перерывы']].forEach(f=>{const v=mv.notes[s.id+f[0]];if(v)N.push('– '+s.n+', '+f[1]+': '+v)}));if(N.length){L.push('Записи по сценам:');L.push(...N);L.push('')}
+  if(mv.marks.size){L.push('Версии для проверки (действия, где отмеченные мышцы работают вместе):');mvRank().slice(0,6).forEach(r=>L.push('– '+r.s.t+': участвуют '+r.inv.length+' из '+mv.marks.size+'; совпало сведений – '+r.yes+', не совпало – '+r.no));L.push('')}
+  if(C.note){L.push('Заметки: '+C.note);L.push('')}L.push('Версии – не диагноз: по пальпации нельзя установить причину напряжения, их нужно проверять расспросом и наблюдением.');return L.join('\n')}
+function clientStore(v){try{if(v===undefined)return JSON.parse(localStorage.getItem('atlas.clients.v1')||'[]');localStorage.setItem('atlas.clients.v1',JSON.stringify(v));return true}catch(e){return v===undefined?[]:false}}
+function mvClientSheet(B,el){$('mvSheetT').textContent='Карта клиента';const C=mv.client,msg=t=>{st.textContent=t};
+  const nm=el('input','mvin');nm.placeholder='Имя или номер клиента';nm.value=C.name;nm.addEventListener('input',()=>{C.name=nm.value;pre.textContent=clientText()});
+  const nt=el('input','mvin');nt.placeholder='Заметки';nt.value=C.note;nt.addEventListener('input',()=>{C.note=nt.value;pre.textContent=clientText()});
+  const pre=el('p','mvpre',clientText());const row=el('div','mvans');const btn=(t,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=t;b.addEventListener('click',fn);row.appendChild(b)};
+  btn('Сохранить в браузере',()=>{const L=clientStore().filter(x=>x.name!==C.name);L.unshift({name:C.name||'без имени',date:new Date().toLocaleDateString('ru-RU'),side:mv.side,marks:[...mv.marks],ans:mv.ans,notes:mv.notes,note:C.note});msg(clientStore(L.slice(0,60))?'Сохранено в этом браузере.':'Браузер не дал сохранить – скопируйте текст.');list()});
+  btn('Скачать .txt',()=>{try{const u=URL.createObjectURL(new Blob([clientText()],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='Карта клиента '+(C.name||'без имени')+'.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);msg('Файл отправлен на скачивание. Если он не появился, скопируйте текст.')}catch(e){msg('Скачать не удалось – скопируйте текст.')}});
+  btn('Копировать текст',()=>{const t=clientText(),ok=()=>msg('Текст скопирован.'),fb=()=>{try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok()}catch(e){msg('Скопировать не удалось.')}};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb()});
+  const st=el('p','cap','Карта хранится только в этом браузере на этом устройстве.');const box=el('div','');
+  function list(){box.textContent='';const L=clientStore();if(!L.length)return;const h=document.createElement('h3');h.className='mvh';h.textContent='Сохранённые карты';box.appendChild(h);L.forEach((x,i)=>{const d=document.createElement('div');d.className='mvans';const sp=document.createElement('span');sp.textContent=x.name+' · '+x.date;d.appendChild(sp);
+    [['Открыть',()=>{C.name=x.name;C.note=x.note||'';mv.side=x.side||2;mv.marks=new Set(x.marks||[]);mv.ans=x.ans||{};mv.notes=x.notes||{};mvRefresh();mvSheet('client')}],['Удалить',()=>{const M2=clientStore();M2.splice(i,1);clientStore(M2);list()}]].forEach(o=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=o[0];b.addEventListener('click',o[1]);d.appendChild(b)});box.appendChild(d)})}
+  list()}
 function mvAnswer(B,id,label,after){const d=document.createElement('div');d.className='mvans';const s=document.createElement('span');s.textContent=label+':';d.appendChild(s);
   [['y','Да'],['n','Нет'],['','Не знаю']].forEach(o=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=o[1];b.setAttribute('aria-pressed',(mv.ans[id]||'')===o[0]);
     b.addEventListener('click',()=>{mv.ans[id]=o[0];if(after)after();else d.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});d.appendChild(b)});B.appendChild(d)}
 $('mvOn').addEventListener('click',()=>moveSet(!mv.on));
-$('mvCol').addEventListener('click',()=>{mv.col=mv.col==='load'?'role':'load';$('mvCol').textContent=mv.col==='load'?'Цвет: напряжение':'Цвет: роли';if(mv.on){mvLegend();mvColors();recolor();paint()}});
-SCN.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s.n+' – '+s.t.toLowerCase();$('mvScn').appendChild(o)});
+const COLN={load:'Цвет: напряжение',role:'Цвет: роли',len:'Цвет: длина мышц'};
+function mvColSet(c){mv.col=c;$('mvCol').textContent=COLN[c];if(mv.on){mvLegend();mvColors();recolor();mvCaption();paint()}}
+$('mvCol').addEventListener('click',()=>{const c=mv.col==='load'?'len':mv.col==='len'?'role':'load';mv.colU=c;mvColSet(c)});
+{const G={};SCN.forEach((s,i)=>{const g=G[s.g]||(G[s.g]=document.createElement('optgroup'));g.label=s.g;const o=document.createElement('option');o.value=i;o.textContent=s.n;g.appendChild(o)});['Работа','Быт','Ноша','Сон','Спорт','Профессии','Азбука движений','Справка'].forEach(g=>G[g]&&$('mvScn').appendChild(G[g]))}
 $('mvScn').addEventListener('change',e=>{const i=+e.target.value;if(!loaded){mv.sc=i;mv.want=true;return}if(!mv.on){mv.sc=i;moveSet(true)}else mvScene(i)});
 $('mvTop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='mvOn'||b.id==='mvCol')return;if(!mv.on)moveSet(true);if(b.dataset.m){mv.mode=b.dataset.m;mv.cmp=false;mv.play=mv.mode==='act';if(sel.size)select(-1);mvRefresh();mvCam()}else if(b.dataset.s){mv.side=+b.dataset.s;mvRefresh();mvCam()}});
 $('mvPlay').addEventListener('click',()=>{if(!mv.on)moveSet(true);else{mv.play=!mv.play;mvUI()}});
 $('mvT').addEventListener('input',()=>{if(!mv.on)return;mv.play=false;mv.u=Math.min(.999,$('mvT').value/1000);mvTick(0);mvUI();dirty=true});
 $('mvSpeed').addEventListener('click',()=>{mv.speed=mv.speed===1?.5:mv.speed===.5?.25:1;mvUI()});
 $('mvInfo').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(!mv.on)moveSet(true);mvSheet(b.dataset.k)}});
-$('mvFind').addEventListener('click',()=>mvSheet('find'));$('mvClear').addEventListener('click',()=>{mv.marks.clear();mvRefresh()});
+$('mvFind').addEventListener('click',()=>mvSheet('find'));$('mvCard').addEventListener('click',()=>mvSheet('client'));$('mvPalp').addEventListener('click',()=>mvSheet('palp'));$('mvClear').addEventListener('click',()=>{mv.marks.clear();mvRefresh()});
 $('mvSheetClose').addEventListener('click',()=>{$('mvSheet').hidden=true});
 
-window.__atlas={THREE,SCN,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
+window.__atlas={THREE,SCN,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
 })();
