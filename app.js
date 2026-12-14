@@ -169,7 +169,7 @@ function applyShift(){const w=stage.clientWidth,h=stage.clientHeight;if(Math.abs
 function fitDist(r,rh){layoutFree();const t=Math.tan(camera.fov*Math.PI/360);return Math.max(r/t*freeK,(rh||r)/(t*camera.aspect))*1.06}
 function bodyDist(){const e=S1(spread),dE=fitDist(M.ext[1]*.5*(1+e*.85),M.ext[0]*.52*(1+e*1.7));if(spread<=.6)return dE;
   if(flatDirty)computeFlat();return dE+(fitDist(flat.h*.55,flat.w*.52)-dE)*S2(spread)}
-function refit(){if(!M||anim)return;const R=REGIONS[region],dir=camera.position.clone().sub(controls.target);
+function refit(){if(!M||anim||stage.dataset.mv==='1')return;const R=REGIONS[region],dir=camera.position.clone().sub(controls.target);
   if(region===0||(R&&R.body)||(R&&(R.eye||R.brain)&&spread>.6)){if(R&&(R.eye||R.brain)){controls.target.copy(HOME);dir.set(0,0,1)}camera.position.copy(controls.target).add(dir.setLength(bodyDist()));dirty=true}
   else if(R&&R.brain){const t=brainTarget();controls.target.copy(t);camera.position.copy(t).add(dir.setLength(fitDist(.12*(1+1.05*S1(spread)))));dirty=true}
   else if(R&&R.eye){const t=eyeTarget();controls.target.copy(t);camera.position.copy(t).add(dir.setLength(fitDist(.034+.055*S1(spread))));dirty=true}}
@@ -1036,6 +1036,8 @@ const PALP={
 SCN.forEach(sc=>sc.vars.forEach(V=>V.ph.forEach(p=>{const L={},R={};for(const k in p[2]){const v=p[2][k];R[k]=v[0];L[k]=v.length>1?+v.slice(1):LV[v[0]]}p[2]=R;p[4]=L})));
 const mkSt=()=>({bones:Array.from({length:11},()=>new THREE.Matrix4()),pr:new THREE.Vector2(),tr:new THREE.Vector4(0,0,.95,1.3),leg:new THREE.Vector4(),nk:new THREE.Vector4(),root:new THREE.Matrix4(),hand:new THREE.Vector3(),hand2:new THREE.Vector3()});
 const mv={on:false,mode:'act',side:2,sc:0,v:0,cmp:false,u:0,play:false,speed:1,phase:[-1,-1],colA:new Map(),colB:new Map(),marks:new Set(),ans:{},notes:{},seat:false,col:'load',colU:'load',f:1,f2:1,lq:-1,cv:0,gapsOn:false,free:{el:60,pl:60,ir:0,fx:40,ce:0,cp:0,nf:0,np:0,nt:0,ny:0,fwd:0,lean:0,sit:false,both:false},client:{name:'',note:''},ctx:{},st:[mkSt(),mkSt(),mkSt()]};
+mv.mk={1:new Set(),2:new Set()};Object.defineProperty(mv,'marks',{get(){return mv.mk[mv.side]},set(v){mv.mk[mv.side]=v}});
+const SIDEN={1:'левая',2:'правая'},mkTotal=()=>mv.mk[1].size+mv.mk[2].size;
 const colDataB=new Uint8Array(NT),tColB=new THREE.DataTexture(colDataB,TW,TW,THREE.RGBAFormat,THREE.UnsignedByteType);
 const sideOf=p=>p.c[0]>0?1:2;
 const mkCache=new Map();
@@ -1143,7 +1145,7 @@ function freeLevels(S){const sd=mv.side,ot=3-sd,R=M.rig[sd],F=mv.free,out=[],cl=
   const tf=Math.sin(Math.max(0,F.fwd)*D2R)*1.7+(F.sit?.16:.08);add('erL',tf,0);add('erT',.8*tf,0);if(Math.abs(F.lean)>3)add('trunk',Math.abs(F.lean)/22,0);
   return out}
 function mvCaption(){const sc=SCN[mv.sc],C=$('legcap');C.textContent='';const st=document.createElement('strong');
-  if(mv.mode==='mus'){st.textContent='От мышцы к действию. ';C.append(st,mv.marks.size?'Отмечено мышц: '+mv.marks.size+'. Нажмите «Показать версии».'+(mv.last&&mv.marks.has(mv.last)&&PALP[mv.last]?' '+MK[mv.last].n+': '+PALP[mv.last]:''):'Нажимайте на мышцы на модели – отмеченные подсветятся зелёным.');return}
+  if(mv.mode==='mus'){st.textContent='От мышцы к действию. ';C.append(st,mkTotal()?'Отмечено: справа – '+mv.mk[2].size+', слева – '+mv.mk[1].size+'. Версии строятся для стороны, выбранной кнопкой.'+(mv.last&&mv.marks.has(mv.last)&&PALP[mv.last]?' '+MK[mv.last].n+': '+PALP[mv.last]:''):'Нажимайте на мышцы на модели с любой стороны – отмеченные подсветятся зелёным.');return}
   const V=curVar(),ph=V.ph[mv.phase[0]]||V.ph[0];
   if(mv.cmp&&(mv.cv!==0||mv.col==='len'||!Object.keys(sc.vars[mv.v].diff||{}).length)){const VB=sc.vars[mv.v];st.textContent='Слева: '+V.n.toLowerCase()+'. Справа: '+VB.n.toLowerCase()+'. ';C.append(st,mv.col==='len'?'Оба варианта показаны в режиме «Длина мышц».':'Оба варианта показаны по условной шкале напряжения. Измеренные различия описаны только относительно первого варианта сцены.');return}
   if(mv.cmp){const VB=sc.vars[mv.v],pb=VB.ph[mv.phase[1]]||VB.ph[0];st.textContent='Слева: '+V.n.toLowerCase()+'. Справа: '+VB.n.toLowerCase()+'. ';const D=VB.diff||{},no=Object.keys(D).length&&Object.values(D).every(d=>d[0]==='nd');C.append(st,pb[3]+(no?' Измерений для этой пары нет: мышцы справа отмечены «нет данных», порядок по нагрузке не строится.':' Цвет справа – изменение относительно левого варианта.'))}
@@ -1168,13 +1170,13 @@ function mvUI(){const sc=SCN[mv.sc],box=$('mvScenes');box.textContent='';$('mvSc
   $('cmpLab').hidden=!(mv.on&&mv.mode==='act'&&mv.cmp);if(mv.cmp){const s=$('cmpLab').children;s[0].textContent=sc.vars[mv.cv].n;s[1].textContent=sc.vars[mv.v].n}
   const pb=$('mvPh'),V=curVar();pb.textContent='';V.ph.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=p[0];b.setAttribute('aria-pressed',i===mv.phase[0]);
     b.addEventListener('click',()=>{const a=i?V.ph[i-1][1]:0;mv.play=false;mv.u=Math.min(.999,a+(p[1]-a)*(i===0?0:i===V.ph.length-1?.5:.85));$('mvT').value=Math.round(mv.u*1000);mvTick(0);mvUI();dirty=true});pb.appendChild(b)});
-  const mk=$('mvMarks');mk.textContent='';[...mv.marks].forEach(k=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=MK[k].n+' ×';b.addEventListener('click',()=>{mv.marks.delete(k);mvRefresh()});mk.appendChild(b)});
-  if(!mv.marks.size){const s=document.createElement('span');s.className='cap';s.textContent='Пока ничего не отмечено';mk.appendChild(s)}}
+  const mk=$('mvMarks');mk.textContent='';[2,1].forEach(sd=>[...mv.mk[sd]].forEach(k=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=MK[k].n+(MK[k].both?'':sd===2?' · прав.':' · лев.')+' ×';b.addEventListener('click',()=>{mv.mk[sd].delete(k);if(MK[k].both)mv.mk[3-sd].delete(k);mvRefresh()});if(!(MK[k].both&&sd===1&&mv.mk[2].has(k)))mk.appendChild(b)}));
+  if(!mkTotal()){const s=document.createElement('span');s.className='cap';s.textContent='Пока ничего не отмечено';mk.appendChild(s)}}
 function mvRest(){const S=mv.st[0];S.bones.forEach(m=>m.identity());S.pr.set(0,0);S.tr.set(0,0,.95,1.3);S.leg.set(0,0,0,0);S.nk.set(0,0,0,0);U.uBone.value=S.bones;U.uPr.value.set(0,0);U.uTr.value.copy(S.tr);U.uLeg.value.set(0,0,0,0);U.uNk.value.set(0,0,0,0);U.uRoot.value.identity();S.root.identity();U.tCol.value=tCol;for(const k in props)props[k].visible=false}
 function mvRefresh(){if(!mv.on)return;const sc=SCN[mv.sc],gaps=mv.mode==='act'&&sc.kind==='gaps';if(mv.v>=sc.vars.length)mv.v=0;if(mv.cv>=sc.vars.length||mv.cv===mv.v)mv.cv=0;if(sc.kind||sc.vars.length<2)mv.cmp=false;
   if(gaps!==mv.gapsOn){mv.gapsOn=gaps;LAYERS.forEach(l=>setLayer(l,gaps?['muscle','bone','nerves','art','ven'].includes(l.id):(l.id==='muscle'||l.id==='bone')))}
   U.uMove.value=mv.mode==='act'&&!gaps?1:0;mv.phase=[-1,-1];if(mv.mode==='act'&&!gaps)mvPrep();else{mv.seat=false;mvRest()}mvTick(0,true);
-  marks.clear();if(mv.mode==='mus')mv.marks.forEach(k=>mkParts(k,mv.side).forEach(i=>marks.set(i,179)));
+  marks.clear();if(mv.mode==='mus')[1,2].forEach(sd=>mv.mk[sd].forEach(k=>mkParts(k,sd).forEach(i=>marks.set(i,179))));
   tourHide.clear();if(mv.mode==='act'){const V=sc.vars[mv.v],ot=3-mv.side,rs=[[sc.hide,0],[sc.hideO,ot],[V.hide,0],[V.hideO,ot]];parts.forEach((p,i)=>{if(p.layer.id!=='muscle')return;for(const r of rs)if(r[0]&&r[0].test(p.en)&&(!r[1]||sideOf(p)===r[1])){tourHide.add(i);break}})}
   if(gaps){const V=sc.vars[mv.v];mv.gapIds=[];parts.forEach((p,i)=>{if(p.loaded&&V.rx.test(p.en)&&!tourHide.has(i)&&(sideOf(p)===mv.side||Math.abs(p.c[0])<.02)){marks.set(i,179);mv.gapIds.push(i)}})}
   mvUI();mvLegend();legendKind='move';$('legend').hidden=false;$('legcap').hidden=false;hint.hidden=true;hintDone=true;mvCaption();recolor();paint()}
@@ -1184,10 +1186,10 @@ function mvCam(){const R=M.rig[mv.side],sx=mv.side===1?1:-1,act=mv.mode==='act',
   const c=act?(sc.vars[mv.v].cam||sc.cam):{y:-.08,z:.05,r:.46,rh:.36,az:.45},k=mv.cmp&&act?(c.cmp||1.9):1;
   const t=c.loc?new THREE.Vector3(c.loc[0],c.loc[1],c.loc[2]).applyMatrix4(mv.st[0].root):new THREE.Vector3(R.gh[0]*.85,R.gh[1]+c.y,c.z);
   flyTo(t,fitDist(c.r,c.rh*k),sx*c.az,c.pol||1.45)}
-function mvQuiet(){if(!mv.on)return;mv.on=false;mv.cmp=false;mv.play=false;mv.seat=false;U.uMove.value=0;mvRest();
+function mvQuiet(){if(!mv.on)return;mv.on=false;stage.dataset.mv='';mv.cmp=false;mv.play=false;mv.seat=false;U.uMove.value=0;mvRest();
   mv.colA.clear();mv.colB.clear();marks.clear();tourHide.clear();mv.gapsOn=false;$('cmpLab').hidden=true;$('mvOn').setAttribute('aria-pressed',false);$('mvOn').textContent='Включить режим';LAYERS.forEach(l=>setLayer(l,l.id!=='skin'));legendShow(null);recolor();dirty=true}
 function moveSet(on){if(!loaded){mv.want=!!on;return}if(!M.rig||!M.rig[1])return;if(!on){if(mv.on){mvQuiet();resetAll()}return}
-  resetAll();mkProps();mv.on=true;LAYERS.forEach(l=>setLayer(l,l.id==='muscle'||l.id==='bone'));$('mvOn').setAttribute('aria-pressed',true);$('mvOn').textContent='Выключить режим';mv.u=0;mv.play=mv.mode==='act';mvRefresh();mvCam()}
+  resetAll();mkProps();mv.on=true;stage.dataset.mv='1';LAYERS.forEach(l=>setLayer(l,l.id==='muscle'||l.id==='bone'));$('mvOn').setAttribute('aria-pressed',true);$('mvOn').textContent='Выключить режим';mv.u=0;mv.play=mv.mode==='act';mvRefresh();mvCam()}
 function mvTick(dt,force){if(!mv.on||mv.mode!=='act'||mv.gapsOn)return;const sc=SCN[mv.sc];if(mv.play&&dt>0){mv.u+=dt*mv.speed/sc.dur;if(mv.u>=1)mv.u-=1;$('mvT').value=Math.round(mv.u*1000);dirty=true}
   const p0=mvState(0,mv.cmp?mv.cv:mv.v,mv.u),p1=mv.cmp?mvState(1,mv.v,mv.u):-1;if(mv.cmp)mv.f2=phaseF(sc.vars[mv.v],p1,mv.u);if(sc.kind==='free'&&force){mv.phase=[0,-1];mvColors();recolor();if(primary>=0&&!$('card').hidden)showCard();mvApply(0);return}
   mv.f=phaseF(curVar(),p0,mv.u);const q=Math.round(mv.f*20);
@@ -1203,13 +1205,13 @@ function draw(){if(mv.on&&mv.mode==='act'&&mv.cmp)renderCompare();else renderer.
 function moveNote(i){if(!mv.on||mv.mode!=='act'||mv.gapsOn)return'';const k=keyOfPart(i),sc=SCN[mv.sc],V=curVar();if(sc.kind==='free'){let s='';if(k){const a=freeLevels(mv.st[0]).find(x=>x[0]===k);s='Оценка нагрузки по силе тяжести: '+(a?lvName(a[2]):'минимальная')+'. '}if(parts[i].ends)s+='Длина в этой позе: '+lenName(lenRatio(i,mv.st[0]))+' (по геометрии модели). ';return s}if(!k||(!MK[k].both&&!V.both&&sideOf(parts[i])!==mv.side))return'';const ph=V.ph[mv.phase[0]]||V.ph[0],r=ph[2][k]||'N';
   let s='В фазе «'+ph[0].toLowerCase()+'»: '+ROLE[r].n.toLowerCase()+(r!=='N'?', напряжение '+lvName(lvAt(V,mv.cmp?mv.cv:mv.v,k))+' (условная оценка)':'')+'. ';if(parts[i].ends)s+='Длина в этой позе: '+lenName(lenRatio(i,mv.st[0]))+' (по геометрии модели). ';const D=sc.vars[mv.v].diff;if(mv.v>0&&D){const d=D[k];s+='Вариант «'+sc.vars[mv.v].n.toLowerCase()+'» относительно первого: '+(d?DIFF[d[0]].n.toLowerCase()+'. '+d[1]:'нет данных.')+' '}return s}
 function mvMark(id){const k=id>=0?keyOfPart(id):null;if(!k){$('legcap').textContent='Для этой структуры в прототипе нет сценариев: пока описаны мышцы плечевого пояса, шеи, руки и разгибатели спины.';return}
-  if(mv.marks.has(k))mv.marks.delete(k);else{mv.marks.add(k);mv.last=k}if(!MK[k].both)mv.side=sideOf(parts[id]);mvRefresh()}
+  if(MK[k].both){const on=mv.mk[1].has(k)||mv.mk[2].has(k);[1,2].forEach(sd=>on?mv.mk[sd].delete(k):mv.mk[sd].add(k));if(!on)mv.last=k}else{mv.side=sideOf(parts[id]);if(mv.marks.has(k))mv.marks.delete(k);else{mv.marks.add(k);mv.last=k}}mvRefresh()}
 /* листы с подробностями */
 function mvSheet(kind){const sc=SCN[mv.sc],B=$('mvBody');B.textContent='';$('mvSheet').hidden=false;
   const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;B.appendChild(e);return e};
   const srcLine=ids=>{ids.forEach(n=>{const p=el('p','mvsrc');p.append('['+n+'] ');const a=document.createElement('a');a.href=SRC[n].u;a.target='_blank';a.rel='noopener';a.textContent=SRC[n].t;p.append(a,SRC[n].chk===true?' – сверено с публикацией.':SRC[n].chk?' – '+SRC[n].chk+'.':' – из задания, с публикацией не сверял.')})};
   const showBtn=(k,sd)=>{const b=el('button','btn','Показать на модели');b.type='button';b.addEventListener('click',()=>{$('mvSheet').hidden=true;const ids=mkParts(k,sd);if(ids.length){isolated=false;selectSet(ids,ids[0],MK[k].n)}})};
-  if(kind==='palp'){$('mvSheetT').textContent='Как найти мышцу руками';let ks=[];if(mv.mode==='mus')ks=[...mv.marks];else if(!sc.kind){const V=curVar(),ph=V.ph[Math.max(0,mv.phase[0])];ks=Object.keys(ph[2])}if(!ks.length)ks=Object.keys(PALP);
+  if(kind==='palp'){$('mvSheetT').textContent='Как найти мышцу руками';let ks=[];if(mv.mode==='mus')ks=[...new Set([...mv.mk[2],...mv.mk[1]])];else if(!sc.kind){const V=curVar(),ph=V.ph[Math.max(0,mv.phase[0])];ks=Object.keys(ph[2])}if(!ks.length)ks=Object.keys(PALP);
     el('p','cap',mv.mode==='mus'?'Отмеченные мышцы':ks.length===Object.keys(PALP).length?'Все мышцы, описанные в атласе':'Мышцы текущей фазы: '+sc.t.toLowerCase());
     ks.filter(k=>PALP[k]).forEach(k=>{el('h3','mvh',MK[k].n);el('p','',PALP[k]);showBtn(k,MK[k].both?0:mv.side)});el('p','cap','Ориентиры – по общей анатомии. Глубокие мышцы прощупываются только через лежащие сверху.');return}
   if(kind==='client'){mvClientSheet(B,el);return}
@@ -1234,7 +1236,8 @@ function mvSheet(kind){const sc=SCN[mv.sc],B=$('mvBody');B.textContent='';$('mvS
     el('p','cap','Записи хранятся только до закрытия страницы. Скорость утомления мышц атлас не вычисляет.')}
   else if(kind==='src'){$('mvSheetT').textContent='Источники и ограничения';el('p','',sc.lim);srcLine([...new Set([...sc.src,1])].sort((a,b)=>a-b));el('p','cap','Ощущение напряжения при пальпации – исходное наблюдение. По нему нельзя достоверно восстановить действие или назвать мышцу, которая «не справилась». [1] Позы модели приближённые: показывают положение, а не точные углы в суставах. Цвет мышц – условная шкала напряжения, а не измеренная активность. Режим «Длина мышц» считает расстояние между концами мышцы в позе модели относительно положения стоя: это геометрия модели, а не измерение у клиента; для мышц, огибающих сустав, оценка грубая.')}
   else{$('mvSheetT').textContent='Версии для проверки';el('p','cap','По одной пальпации первопричину определить нельзя [1]. Ниже – действия, в которых отмеченные мышцы работают вместе. Это версии, а не вывод.');
-    if(!mv.marks.size){el('p','','Сначала отметьте одну или несколько мышц на модели.');return}
+    if(!mv.marks.size){el('p','',mkTotal()?'Для этой стороны ('+SIDEN[mv.side]+') мышцы не отмечены. Переключите сторону кнопкой «Правая рука» или «Левая рука».':'Сначала отметьте одну или несколько мышц на модели.');return}
+    el('p','cap','Сторона: '+SIDEN[mv.side]+'.'+(mv.mk[3-mv.side].size?' Для другой стороны отмечено мышц: '+mv.mk[3-mv.side].size+' – переключите сторону, чтобы увидеть её версии.':''));
     const rows=mvRank();
     if(!rows.length)el('p','','Отмеченные мышцы ни в одной сцене не описаны как участвующие.');
     rows.forEach(r=>{el('h3','mvh',r.s.t);el('p','','Участвуют '+r.inv.length+' из '+mv.marks.size+': '+r.inv.map(x=>MK[x[0]].n.toLowerCase()+' ('+x[1].join(', ')+')').join('; ')+'.');
@@ -1243,23 +1246,25 @@ function mvSheet(kind){const sc=SCN[mv.sc],B=$('mvBody');B.textContent='';$('mvS
       const b=el('button','btn','Показать движение');b.type='button';b.addEventListener('click',()=>{$('mvSheet').hidden=true;mv.mode='act';mvScene(r.si)})})}}
 function mvRank(){return SCN.map((s,si)=>{if(s.kind||s.g==='Азбука движений')return{inv:[]};const inv=[],not=[];mv.marks.forEach(k=>{const rs=new Set();s.vars.forEach(v=>v.ph.forEach(p=>{if(p[2][k])rs.add(ROLE[p[2][k]].n.toLowerCase())}));(rs.size?inv:not).push([k,[...rs]])});
   let yes=0,no=0,unk=0;s.q.forEach((q,i)=>{const a=mv.ans[s.id+i];if(a==='y')yes++;else if(a==='n')no++;else unk++});return{s,si,inv,not,yes,no,unk}}).filter(r=>r.inv.length).sort((a,b)=>(b.yes-b.no)-(a.yes-a.no)||b.inv.length-a.inv.length)}
-function clientText(){const L=[],C=mv.client;L.push('Карта клиента: '+(C.name||'без имени'));L.push('Дата: '+new Date().toLocaleDateString('ru-RU'));L.push('Сторона: '+(mv.side===2?'правая':'левая'));L.push('');
-  L.push('Отмеченные при осмотре мышцы:');if(mv.marks.size)mv.marks.forEach(k=>L.push('– '+MK[k].n));else L.push('– не отмечены');L.push('');
+function clientText(){const L=[],C=mv.client;L.push('Карта клиента: '+(C.name||'без имени'));L.push('Дата: '+new Date().toLocaleDateString('ru-RU'));L.push('');
+  const nm=k=>MK[k].n,R2=[...mv.mk[2]],L1=[...mv.mk[1]],bo=R2.filter(k=>mv.mk[1].has(k)),oR=R2.filter(k=>!mv.mk[1].has(k)),oL=L1.filter(k=>!mv.mk[2].has(k));
+  L.push('Отмеченные при осмотре мышцы');L.push('Правая сторона:');L.push(...(R2.length?R2.map(k=>'– '+nm(k)):['– не отмечены']));L.push('Левая сторона:');L.push(...(L1.length?L1.map(k=>'– '+nm(k)):['– не отмечены']));
+  if(R2.length||L1.length){L.push('Сравнение сторон:');if(bo.length)L.push('– с обеих сторон: '+bo.map(nm).join(', ').toLowerCase());if(oR.length)L.push('– только справа: '+oR.map(nm).join(', ').toLowerCase());if(oL.length)L.push('– только слева: '+oL.map(nm).join(', ').toLowerCase());if(!oR.length&&!oL.length)L.push('– отметки справа и слева совпадают')}L.push('');
   const A=[];SCN.forEach(s=>s.q.forEach((q,i)=>{const a=mv.ans[s.id+i];if(a)A.push('– '+q.f+': '+(a==='y'?'да':'нет'))}));L.push('Сведения со слов клиента:');L.push(...(A.length?A:['– не записаны']));L.push('');
   const N=[];SCN.forEach(s=>[['load','нагрузка'],['dur','длительность'],['heavy','когда появляется тяжесть'],['rest','перерывы']].forEach(f=>{const v=mv.notes[s.id+f[0]];if(v)N.push('– '+s.n+', '+f[1]+': '+v)}));if(N.length){L.push('Записи по сценам:');L.push(...N);L.push('')}
-  if(mv.marks.size){L.push('Версии для проверки (действия, где отмеченные мышцы работают вместе):');mvRank().slice(0,6).forEach(r=>L.push('– '+r.s.t+': участвуют '+r.inv.length+' из '+mv.marks.size+'; совпало сведений – '+r.yes+', не совпало – '+r.no));L.push('')}
+  {const sd0=mv.side;[2,1].forEach(sd=>{if(!mv.mk[sd].size)return;mv.side=sd;L.push('Версии для проверки – '+SIDEN[sd]+' сторона (действия, где отмеченные мышцы работают вместе):');mvRank().slice(0,6).forEach(r=>L.push('– '+r.s.t+': участвуют '+r.inv.length+' из '+mv.marks.size+'; совпало сведений – '+r.yes+', не совпало – '+r.no));L.push('')});mv.side=sd0}
   if(C.note){L.push('Заметки: '+C.note);L.push('')}L.push('Версии – не диагноз: по пальпации нельзя установить причину напряжения, их нужно проверять расспросом и наблюдением.');return L.join('\n')}
 function clientStore(v){try{if(v===undefined)return JSON.parse(localStorage.getItem('atlas.clients.v1')||'[]');localStorage.setItem('atlas.clients.v1',JSON.stringify(v));return true}catch(e){return v===undefined?[]:false}}
 function mvClientSheet(B,el){$('mvSheetT').textContent='Карта клиента';const C=mv.client,msg=t=>{st.textContent=t};
   const nm=el('input','mvin');nm.placeholder='Имя или номер клиента';nm.value=C.name;nm.addEventListener('input',()=>{C.name=nm.value;pre.textContent=clientText()});
   const nt=el('input','mvin');nt.placeholder='Заметки';nt.value=C.note;nt.addEventListener('input',()=>{C.note=nt.value;pre.textContent=clientText()});
   const pre=el('p','mvpre',clientText());const row=el('div','mvans');const btn=(t,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=t;b.addEventListener('click',fn);row.appendChild(b)};
-  btn('Сохранить в браузере',()=>{const L=clientStore().filter(x=>x.name!==C.name);L.unshift({name:C.name||'без имени',date:new Date().toLocaleDateString('ru-RU'),side:mv.side,marks:[...mv.marks],ans:mv.ans,notes:mv.notes,note:C.note});msg(clientStore(L.slice(0,60))?'Сохранено в этом браузере.':'Браузер не дал сохранить – скопируйте текст.');list()});
+  btn('Сохранить в браузере',()=>{const L=clientStore().filter(x=>x.name!==C.name);L.unshift({name:C.name||'без имени',date:new Date().toLocaleDateString('ru-RU'),side:mv.side,marks:{1:[...mv.mk[1]],2:[...mv.mk[2]]},ans:mv.ans,notes:mv.notes,note:C.note});msg(clientStore(L.slice(0,60))?'Сохранено в этом браузере.':'Браузер не дал сохранить – скопируйте текст.');list()});
   btn('Скачать .txt',()=>{try{const u=URL.createObjectURL(new Blob([clientText()],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='Карта клиента '+(C.name||'без имени')+'.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);msg('Файл отправлен на скачивание. Если он не появился, скопируйте текст.')}catch(e){msg('Скачать не удалось – скопируйте текст.')}});
   btn('Копировать текст',()=>{const t=clientText(),ok=()=>msg('Текст скопирован.'),fb=()=>{try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok()}catch(e){msg('Скопировать не удалось.')}};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb()});
   const st=el('p','cap','Карта хранится только в этом браузере на этом устройстве.');const box=el('div','');
   function list(){box.textContent='';const L=clientStore();if(!L.length)return;const h=document.createElement('h3');h.className='mvh';h.textContent='Сохранённые карты';box.appendChild(h);L.forEach((x,i)=>{const d=document.createElement('div');d.className='mvans';const sp=document.createElement('span');sp.textContent=x.name+' · '+x.date;d.appendChild(sp);
-    [['Открыть',()=>{C.name=x.name;C.note=x.note||'';mv.side=x.side||2;mv.marks=new Set(x.marks||[]);mv.ans=x.ans||{};mv.notes=x.notes||{};mvRefresh();mvSheet('client')}],['Удалить',()=>{const M2=clientStore();M2.splice(i,1);clientStore(M2);list()}]].forEach(o=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=o[0];b.addEventListener('click',o[1]);d.appendChild(b)});box.appendChild(d)})}
+    [['Открыть',()=>{C.name=x.name;C.note=x.note||'';mv.side=x.side||2;if(Array.isArray(x.marks)){mv.mk={1:new Set(),2:new Set()};mv.mk[mv.side]=new Set(x.marks)}else mv.mk={1:new Set((x.marks||{})[1]||[]),2:new Set((x.marks||{})[2]||[])};mv.ans=x.ans||{};mv.notes=x.notes||{};mvRefresh();mvSheet('client')}],['Удалить',()=>{const M2=clientStore();M2.splice(i,1);clientStore(M2);list()}]].forEach(o=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=o[0];b.addEventListener('click',o[1]);d.appendChild(b)});box.appendChild(d)})}
   list()}
 function mvAnswer(B,id,label,after){const d=document.createElement('div');d.className='mvans';const s=document.createElement('span');s.textContent=label+':';d.appendChild(s);
   [['y','Да'],['n','Нет'],['','Не знаю']].forEach(o=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=o[1];b.setAttribute('aria-pressed',(mv.ans[id]||'')===o[0]);
@@ -1275,7 +1280,7 @@ $('mvPlay').addEventListener('click',()=>{if(!mv.on)moveSet(true);else{mv.play=!
 $('mvT').addEventListener('input',()=>{if(!mv.on)return;mv.play=false;mv.u=Math.min(.999,$('mvT').value/1000);mvTick(0);mvUI();dirty=true});
 $('mvSpeed').addEventListener('click',()=>{mv.speed=mv.speed===1?.5:mv.speed===.5?.25:1;mvUI()});
 $('mvInfo').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(!mv.on)moveSet(true);mvSheet(b.dataset.k)}});
-$('mvFind').addEventListener('click',()=>mvSheet('find'));$('mvCard').addEventListener('click',()=>mvSheet('client'));$('mvPalp').addEventListener('click',()=>mvSheet('palp'));$('mvClear').addEventListener('click',()=>{mv.marks.clear();mvRefresh()});
+$('mvFind').addEventListener('click',()=>mvSheet('find'));$('mvCard').addEventListener('click',()=>mvSheet('client'));$('mvPalp').addEventListener('click',()=>mvSheet('palp'));$('mvClear').addEventListener('click',()=>{mv.mk[1].clear();mv.mk[2].clear();mvRefresh()});
 $('mvSheetClose').addEventListener('click',()=>{$('mvSheet').hidden=true});
 
 window.__atlas={THREE,SCN,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
