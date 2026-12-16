@@ -2736,15 +2736,46 @@ function abcSheet(el,srcLine){const sc=SCN[mv.sc],m=FMV[sc.abc],V=curVar(),pi=Ma
   if(X.length){const h=el('h3','mvh','Растянуты – антагонисты и соседние мышцы');h.style.setProperty('--c','rgb('+strCol(.6).map(Math.round).join(',')+')');X.forEach(a=>row(a[0],'растянута '+stName(a[1])+(ph[2][a[0]]?' · при этом работает':'')));el('p','cap','Степень растяжения – оценка по положению сустава в конце движения. Если растянутая мышца укорочена или болезненна, она может ограничивать это движение – это версия для проверки, не вывод.')}
   if(m.comp)el('p','cap','Чем обычно подменяют (версия для проверки, не вывод): '+m.comp);
   el('p','cap','Остальные мышцы серые: их участие в этом движении минимально или не описано.');if(sc.src.length)srcLine(sc.src)}
-/* ===== Стол: вторая рука лежит на столе или на бедре. Поза второй руки подгоняется под столешницу для каждого варианта;
-   если корпус по ходу движения наклоняется, рука подстраивается так, чтобы кисть оставалась на столе ===== */
-function deskOther(c,S){const sc=c.sc,ot=3-mv.side;sc.vars.forEach(V=>{if(!V.K||V.both||V.nodesk)return;const W=workPose(V),R0=V.K[0][1],
-    fit=B=>{S.bones.forEach(m=>m.identity());S.pr.set(0,0);bodyState(S,B);const O={};for(const k of ARMK)O[k]=k in W?W[k]:(k==='pr'?PR0:0);
-      /* предплечье на опоре: чуть ниже и дальше точки, где рабочая кисть держит мышь */
-      const t=new THREE.Vector3(-c.H0.x*.92,c.H0.y-.012+(V.dy||0),c.H0.z+.02);reach(ot,O,t,S,['el','fx']);reach(ot,O,t,S,['el','fx','pl']);return O};
-    V._oD=[fit(R0),fit(W)];V._oF=[R0.fwd||0,W.fwd||0];
-    if(!V._oH){V._oH=1;V.K.forEach(q=>{const h0=q[2];q[2]=(P,e)=>{if(h0)h0(P,e);if(mv.oArm==='lap'||!V._oD)return;const a=V._oD,f=V._oF,t=f[1]!==f[0]?Math.max(0,Math.min(1,((P.fwd||0)-f[0])/(f[1]-f[0]))):1;for(const k of ARMK)P.o[k]=a[0][k]+(a[1][k]-a[0][k])*t}});
-      const p0=V.ph[0],t0=p0[3];Object.defineProperty(p0,3,{get(){return mv.oArm==='lap'?t0:'Модель сидит: рабочая рука на бедре, вторая лежит на столе.'}})}})}
+/* ===== Вторая рука в сидячих сценах: варианты положения. Поза второй руки подгоняется под опору для каждого варианта сцены;
+   если вариант наклоняет корпус, рабочая рука подгоняется заново, чтобы кисть осталась на своём месте ===== */
+const OLAB={desk:'на столе',lap:'на бедре',phone:'телефон у уха',head:'подпирает голову',elbow:'опора на локоть',two:'тоже держит телефон',cup:'поддерживает локоть',low:'внизу руля'},
+ OTXT={desk:'',lap:'',phone:' Вторая рука держит телефон у уха – её плечо в статике.',head:' Вторая рука подпирает голову – вес уходит в локоть.',elbow:' Корпус опирается на локоть второй руки.',two:' Телефон держат обе руки.',cup:' Вторая рука поддерживает локоть.',low:' Вторая рука лежит внизу руля.'},
+ OT0={desk:'Модель сидит: рабочая рука на бедре, вторая лежит на столе.',phone:'Вторая рука держит телефон у уха: дельтовидная, сгибатели локтя и верхняя часть трапециевидной этой стороны работают в статике всё время разговора.',head:'Вторая рука подпирает голову: вес головы и часть веса корпуса уходят в локоть, надплечье этой стороны выталкивается вверх, шея наклонена. Это версия по позе, измерений нет.',elbow:'Корпус опирается на локоть второй руки: вес уходит в локоть, надплечье этой стороны выталкивается вверх, корпус наклонён вбок. Это версия по позе, измерений нет.',low:'Водитель сидит: рабочая рука на бедре, вторая лежит на нижней части руля.'},
+ /* мышцы второй стороны: удерживают положение. Уровень задан так, чтобы после поправки сцены он был низким или умеренным */
+ OROL={phone:{bic:.6,brach:.6,delA:.55,delM:.55,supra:.55,trapU:.6,wflex:.4,infra:.35,tmin:.35,subsc:.35},head:{serr:.6,trapL:.5,pecMin:.5,lat:.4,tri:.3,wflex:.3},elbow:{serr:.7,trapL:.6,pecMin:.6,lat:.5,tri:.35,delA:.3},cup:{bic:.6,brach:.6,delA:.35,wflex:.35},low:{wflex:.4,bic:.35,delA:.3}},
+ OBODY={head:{fwd:10,lean:6,nt:-10,nf:4},elbow:{fwd:9,lean:9}},
+ OARM={desk:{modes:['desk','lap','phone','head','elbow'],def:'desk',ok:V=>!V.both&&!V.nodesk},phone:{modes:['lap','two','cup'],def:'lap',ok:V=>!V.both},drive:{modes:['lap','low'],def:'lap',ok:V=>!V.both&&!V.door}};
+function oMode(sc){const A=OARM[sc.id];if(!A)return null;const m=(mv.oA||(mv.oA={}))[sc.id];return A.modes.includes(m)?m:A.def}
+function oArmNext(){const sc=SCN[mv.sc],A=OARM[sc.id];if(!A)return;const m=oMode(sc);mv.oA[sc.id]=A.modes[(A.modes.indexOf(m)+1)%A.modes.length];oArmRoles(sc);mvRefresh()}
+/* роли мышц второй стороны записываются в фазы сцены и убираются при смене варианта */
+function oArmRoles(sc){const A=OARM[sc.id],m=oMode(sc);sc.vars.forEach(V=>{if(!V.K||!A.ok(V))return;(V._oK||[]).forEach(a=>{delete V.ph[a[0]][2][a[1]];delete V.ph[a[0]][4][a[1]]});V._oK=[];
+    let R=OROL[m];if(m==='two'){R={};const w=V.ph[2]||V.ph[1];for(const k in w[2])if(!MK[k].both&&!MK[k].opp&&!MK[k].alt)R[k]=w[4][k]}
+    if(!R)return;const dyn=m==='two'||m==='cup';V.ph.forEach((p,i)=>{if(dyn&&(i===0||i===V.ph.length-1))return;for(const k in R){const o=MKO(k);if(p[2][o])continue;p[2][o]='T';p[4][o]=R[k];V._oK.push([i,o])}})})}
+function oArmPrep(c,S){const sc=c.sc,A=OARM[sc.id],sd=mv.side,ot=3-sd,so=-c.sg,E=c.eyeR,R=M.rig[sd],arm=B=>{const O={};for(const k of ARMK)O[k]=k in B?B[k]:(k==='pr'?PR0:0);return O},
+    body=B=>{S.bones.forEach(m=>m.identity());S.pr.set(0,0);bodyState(S,B)},rc=(O,t,k,b,p)=>reach(ot,O,t,S,k,b,p);
+  sc.vars.forEach(V=>{if(!V.K||!A.ok(V))return;const W=workPose(V),R0=V.K[0][1],dy=V.dy||0,D=V._oM={};
+    /* кисть и локоть рабочей руки в рабочей позе – опора для вариантов «вместе» и «поддерживает локоть» */
+    body(W);setPose(sd,W,S.bones,S.pr,S.hd);const hS=posePoint(sd,5,R.hand,S),eS=posePoint(sd,3,R.el,S);
+    for(const m of A.modes){if(m==='lap')continue;const B=OBODY[m]||null,add=P=>{if(!B)return P;const Q={...P};for(const k in B)Q[k]=(Q[k]||0)+B[k];return Q},
+        fit=P=>{const Q=add(P);body(Q);let O;
+          if(m==='desk'){O=arm(W);const t=new THREE.Vector3(-c.H0.x*.92,c.H0.y-.012+dy,c.H0.z+.02);rc(O,t,['el','fx']);rc(O,t,['el','fx','pl'])}
+          else if(m==='phone'){O=arm(E_HAND);const ear=neckPoint([so*.074,E[1]-.012,E[2]-.088],S),t=ear.add(_v.set(so*.045,-.03,.035));rc(O,t,['fx','ir','pl']);rc(O,t,['el','fx','ir','pl'])}
+          else if(m==='head'){O=arm({ce:8,su:8,el:40,pl:62,fx:126,pr:70,ir:18,wf:-25,fc:35});const el=new THREE.Vector3(so*.2,c.deskY+dy+.035,c.deskZ+.1),jaw=neckPoint([so*.062,E[1]-.1,E[2]-.03],S);for(let i=0;i<3;i++){rc(O,el,['el','pl','ce'],3,'el');rc(O,jaw,['fx','ir'])}}
+          else if(m==='elbow'){O=arm({ce:12,su:6,el:44,pl:78,fx:96,pr:150,ir:32});const el=new THREE.Vector3(so*.225,c.deskY+dy+.032,c.deskZ+.07),h=new THREE.Vector3(so*.07,c.deskY+dy+.05,c.deskZ+.27);for(let i=0;i<3;i++){rc(O,el,['el','pl','ce'],3,'el');rc(O,h,['fx','ir'])}}
+          else if(m==='two'){O=arm(W);const t=new THREE.Vector3(-hS.x,hS.y,hS.z);rc(O,t,['el','fx','pl']);rc(O,t,['el','fx','pl','ir'])}
+          else if(m==='cup'){O=arm({ce:0,su:0,el:20,pl:118,fx:94,pr:165,ir:38,fc:30});const t=new THREE.Vector3(eS.x-so*.01,eS.y-.04,eS.z+.01);rc(O,t,['el','pl','fx']);rc(O,t,['el','pl','fx','ir'])}
+          else if(m==='low'){O=arm(W);O.fc=40;const p=c.rim(150,0),t=new THREE.Vector3(-p.x,p.y,p.z);rc(O,t,['el','fx','pl']);rc(O,t,['el','fx','pl','ir'])}
+          return O};
+      const d=D[m]={o:[fit(R0),fit(W)],f:[R0.fwd||0,W.fwd||0],B,dyn:m==='two'||m==='cup',dR:null,dW:null};
+      /* корпус наклонён – рабочая рука подгоняется заново и в покое, и в работе */
+      if(B){const Rs=arm(R0),Ws=arm(W);body(add(R0));if(c.lapT)reach(sd,Rs,c.lapT,S,['el','fx']);body(add(W));/* поправка малая: меняются только подъём плеча и локоть, чтобы рука не перескочила в другую позу */(V.solve||[]).forEach(s=>reach(sd,Ws,s.t(c),S,s.p==='el'?s.k:s.k.filter(k=>k==='el'||k==='fx'),s.b,s.p));d.dR={};d.dW={};for(const k of ARMK){d.dR[k]=Rs[k]-(k in R0?R0[k]:(k==='pr'?PR0:0));d.dW[k]=Ws[k]-(k in W?W[k]:(k==='pr'?PR0:0))}}}
+    if(!V._oH){V._oH=1;V.K.forEach((q,i)=>{const h0=q[2],nx=V.K[Math.min(i+1,V.K.length-1)];q[2]=(P,e)=>{if(h0)h0(P,e);const m=oMode(sc),d=V._oM&&V._oM[m];if(!d)return;const Wp=workPose(V),ta=q[1]===Wp?1:0,tb=nx[1]===Wp?1:0,ts=ta+(tb-ta)*e;
+          if(d.dyn){for(const k of ARMK)P.o[k]+=(d.o[1][k]-P.o[k])*ts}
+          else{const f=d.f,t=f[1]!==f[0]?Math.max(0,Math.min(1,((P.fwd||0)-f[0])/(f[1]-f[0]))):1;for(const k of ARMK)P.o[k]=d.o[0][k]+(d.o[1][k]-d.o[0][k])*t}
+          if(d.B){for(const k in d.B)P[k]=(P[k]||0)+d.B[k];for(const k of ARMK)P[k]+=d.dR[k]*(1-ts)+d.dW[k]*ts}}});
+      const p0=V.ph[0],t0=p0[3];Object.defineProperty(p0,3,{get(){return OT0[oMode(sc)]||t0}});
+      const wi=V.ph.length>2?V.ph.length-2:V.ph.length-1,pw=V.ph[wi],tw=pw[3];Object.defineProperty(pw,3,{get(){return tw+(OTXT[oMode(sc)]||'')}})}});
+  oArmRoles(sc)}
 /*MOVE6-END*/
 /* прямая мышца живота лежит под апоневрозами косых мышц: там, где у неё есть роль, апоневрозы скрываются */
 SCN.forEach(sc=>sc.vars.forEach(V=>{if(V.ph.some(p=>p[2]&&p[2].recAbd))V.hide=new RegExp((V.hide?V.hide.source+'|':'')+'^Aponeurosis of (external|internal) abdominal oblique')}));
@@ -2841,7 +2872,7 @@ function mvPrep(){/* опорные точки сцены и подгонка п
     if(sc.id==='shelf'&&vi===1){let lo=0,hi=22;for(let it=0;it<14;it++){const l=(lo+hi)/2;W.lean=l;applyPose(S,{...W,o:P0},V);if(S.hand.y<c.H0.y)lo=l;else hi=l}}
     if(vi===0){applyPose(S,{...W,o:W.sym?W:(W.o||P0)},V);c.H0=S.hand.clone();c.elb0=posePoint(mv.side,3,R.el,S);c.deskY=c.H0.y-.045;c.deskZ=R.gh[2]+.2}});
   if(sc.prep)sc.prep(c,S);
-  if(!sc.kind)handPass(sc,c,S);if(sc.id==='desk')deskOther(c,S);
+  if(!sc.kind)handPass(sc,c,S);if(OARM[sc.id])oArmPrep(c,S);
   if(seat){const h=-(leg0.hip)*D2R,k=leg0.knee*D2R;S.leg.set(h,k,h,k);c.floorY=Math.min(legPoint(mv.side,[R.kn[0],M.min[1],R.kn[2]+.08],S).y,legPoint(mv.side,[R.ank[0],M.min[1],R.ank[2]-.045],S).y);c.footZ=legPoint(mv.side,[R.kn[0],M.min[1],R.kn[2]+.08],S).z;c.seatY=R.hip[1]-.1}}
 /* реквизит */
 const props={},propG=new THREE.Group();propG.matrixAutoUpdate=false;scene.add(propG);const WORLD_PROPS={bed:1,pillow:1,bar:1,bench:1,pfloor:1,water:1,wA:1,wB:1,wC:1,wD:1,wE:1,wF:1,wR:1,wS:1};
@@ -2892,6 +2923,7 @@ function mvProps0(S){for(const k in props)props[k].visible=false;if(!(mv.on&&mv.
   if(id==='swim')show('water',0,1.05,.2).scale.set(1.6,.01,3.0);
   if(id==='drive')show('wheel',c.wheelC.x,c.wheelC.y,c.wheelC.z+(V.dz||0));
   if(id==='phone')palmProp(show('phone',0,0,0),S,mv.side,.045);
+  if(id==='desk'&&oMode(sc)==='phone'&&OARM.desk.ok(V)){const ear=neckPoint([-c.sg*.074,c.eyeR[1]-.012,c.eyeR[2]-.088],S),p=show('phone',ear.x-c.sg*.02,ear.y-.04,ear.z+.022);p.rotation.order='ZXY';p.rotation.set(-.4,Math.PI/2,S.nk.y)}
   if(id==='ear'){const ear=neckPoint([c.sg*.074,c.eyeR[1]-.012,c.eyeR[2]-.088],S),p=show('phone',ear.x+c.sg*.02,ear.y-.04,ear.z+.022);p.rotation.order='ZXY';p.rotation.set(-.4,Math.PI/2,S.nk.y)}
   if(id==='over'){const a=palmFrame(mv.side,S),b=palmFrame(3-mv.side,S),m=a.c.clone().addScaledVector(a.n,.026).add(b.c.clone().addScaledVector(b.n,.026)).multiplyScalar(.5),d=b.c.clone().sub(a.c),p=show('stick',m.x,m.y,m.z);p.scale.y=d.length()+.24;p.quaternion.setFromUnitVectors(_py,d.normalize());if(V.ceil)show('ceil',0,Math.max(S.hand.y,S.hand2.y)+.12,S.hand.z+.05)}
   if(id==='bag'&&V.bag){const ac=posePoint(mv.side,2,R.ac,S),w=sm((mv.u-.12)/.26),by=R.hip[1]+.02;show('bag',ac.x+c.sg*.075,by,ac.z+.02).material.opacity=.9*w;const st=show('strap',ac.x-c.sg*.005,(ac.y+.012+by+.1)/2,ac.z+.01);st.scale.set(.62,(ac.y+.012-by-.1)/.2,1);st.material.opacity=.9*w}
@@ -2927,8 +2959,8 @@ function mvLegend(){const L=$('legend');L.textContent='';L.dataset.k='move';cons
   else{if(SCN[mv.sc].kind==='free')for(const k of['A','S','T'])chip(FR_ROLE[k],ROLE[k].c,()=>mvSheet('roles'));else for(const k in ROLE)chip(ROLE[k].n,ROLE[k].c,()=>mvSheet('roles'));if(stHas())chip('Растянута',STRX,()=>mvSheet('roles'))}}
 function mvUI(){const sc=SCN[mv.sc],box=$('mvScenes');box.textContent='';$('mvScn').value=mv.sc;const kind=sc.kind||'';/* в конструкторе список сцен уже, чтобы переключатели помещались в строку */$('mvScn').style.maxWidth=kind==='free'?'34vw':'';
   /* стол: куда положить вторую руку. Кнопка стоит сразу за списком сцен, вне ряда вариантов */
-  {let ob=$('mvOArm');if(!ob){ob=document.createElement('button');ob.type='button';ob.className='btn';ob.id='mvOArm';ob.addEventListener('click',()=>{mv.oArm=mv.oArm==='lap'?'desk':'lap';mvRefresh()});$('mvScn').after(ob)}
-   const V0=sc.vars[mv.v],show=sc.id==='desk'&&V0&&!V0.both&&!V0.nodesk;ob.style.display=show?'':'none';ob.textContent='Вторая рука: '+(mv.oArm==='lap'?'на бедре':'на столе');if(show)$('mvScn').style.maxWidth='36vw'}
+  {let ob=$('mvOArm');if(!ob){ob=document.createElement('button');ob.type='button';ob.className='btn';ob.id='mvOArm';ob.addEventListener('click',oArmNext);$('mvScn').after(ob)}
+   const V0=sc.vars[mv.v],A=OARM[sc.id],show=!!(A&&V0&&V0.K&&A.ok(V0));ob.style.display=show?'':'none';if(show){ob.textContent='Вторая рука: '+OLAB[oMode(sc)];$('mvScn').style.maxWidth='30vw'}}
   const add=(t,on,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(cls||'');b.textContent=t;b.setAttribute('aria-pressed',on);b.addEventListener('click',fn);box.appendChild(b)};
   if(kind==='free'){add('Сидя',mv.free.sit,()=>{mv.free.sit=!mv.free.sit;mvRefresh();mvCam()});add('Обе руки',mv.free.both,()=>{mv.free.both=!mv.free.both;mvRefresh()});add('Обе ноги',mv.free.legs,()=>{mv.free.legs=!mv.free.legs;mvRefresh();mvCam()});add('Сбросить',false,()=>{mv.freeUndo=null;Object.assign(mv.free,{el:0,pl:60,ir:0,fx:0,ce:0,cp:0,nf:0,np:0,nt:0,ny:0,fwd:0,lean:0,hg:0,pt:0,tw:0,pr:90,wf:0,wd:0,fc:0,hip:0,knee:0,hab:0,hro:0,ank:0,br:0,bb:0});mvRefresh()})}
   else{sc.vars.forEach((v,i)=>add(v.n,i===mv.v,()=>{const c=mv.cmp,k=sc.vars[mv.v].cam;mv.v=i;if(mv.cmp&&i===mv.cv){if(i===0)mv.cmp=false;else mv.cv=0}mvRefresh();if(c!==mv.cmp||k!==v.cam||kind)mvCam()}));
@@ -3059,5 +3091,5 @@ $('mvInfo').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('mvFind').addEventListener('click',()=>mvSheet('find'));$('mvCard').addEventListener('click',()=>mvSheet('client'));$('mvPalp').addEventListener('click',()=>mvSheet('palp'));$('mvClear').addEventListener('click',()=>{mv.mk[1].clear();mv.mk[2].clear();mvRefresh()});
 $('mvSheetClose').addEventListener('click',()=>{$('mvSheet').hidden=true});
 
-window.__atlas={get M(){return M},mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
+window.__atlas={get M(){return M},oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
 })();
