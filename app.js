@@ -2736,6 +2736,15 @@ function abcSheet(el,srcLine){const sc=SCN[mv.sc],m=FMV[sc.abc],V=curVar(),pi=Ma
   if(X.length){const h=el('h3','mvh','Растянуты – антагонисты и соседние мышцы');h.style.setProperty('--c','rgb('+strCol(.6).map(Math.round).join(',')+')');X.forEach(a=>row(a[0],'растянута '+stName(a[1])+(ph[2][a[0]]?' · при этом работает':'')));el('p','cap','Степень растяжения – оценка по положению сустава в конце движения. Если растянутая мышца укорочена или болезненна, она может ограничивать это движение – это версия для проверки, не вывод.')}
   if(m.comp)el('p','cap','Чем обычно подменяют (версия для проверки, не вывод): '+m.comp);
   el('p','cap','Остальные мышцы серые: их участие в этом движении минимально или не описано.');if(sc.src.length)srcLine(sc.src)}
+/* ===== Стол: вторая рука лежит на столе или на бедре. Поза второй руки подгоняется под столешницу для каждого варианта;
+   если корпус по ходу движения наклоняется, рука подстраивается так, чтобы кисть оставалась на столе ===== */
+function deskOther(c,S){const sc=c.sc,ot=3-mv.side;sc.vars.forEach(V=>{if(!V.K||V.both||V.nodesk)return;const W=workPose(V),R0=V.K[0][1],
+    fit=B=>{S.bones.forEach(m=>m.identity());S.pr.set(0,0);bodyState(S,B);const O={};for(const k of ARMK)O[k]=k in W?W[k]:(k==='pr'?PR0:0);
+      /* предплечье на опоре: чуть ниже и дальше точки, где рабочая кисть держит мышь */
+      const t=new THREE.Vector3(-c.H0.x*.92,c.H0.y-.012+(V.dy||0),c.H0.z+.02);reach(ot,O,t,S,['el','fx']);reach(ot,O,t,S,['el','fx','pl']);return O};
+    V._oD=[fit(R0),fit(W)];V._oF=[R0.fwd||0,W.fwd||0];
+    if(!V._oH){V._oH=1;V.K.forEach(q=>{const h0=q[2];q[2]=(P,e)=>{if(h0)h0(P,e);if(mv.oArm==='lap'||!V._oD)return;const a=V._oD,f=V._oF,t=f[1]!==f[0]?Math.max(0,Math.min(1,((P.fwd||0)-f[0])/(f[1]-f[0]))):1;for(const k of ARMK)P.o[k]=a[0][k]+(a[1][k]-a[0][k])*t}});
+      const p0=V.ph[0],t0=p0[3];Object.defineProperty(p0,3,{get(){return mv.oArm==='lap'?t0:'Модель сидит: рабочая рука на бедре, вторая лежит на столе.'}})}})}
 /*MOVE6-END*/
 /* прямая мышца живота лежит под апоневрозами косых мышц: там, где у неё есть роль, апоневрозы скрываются */
 SCN.forEach(sc=>sc.vars.forEach(V=>{if(V.ph.some(p=>p[2]&&p[2].recAbd))V.hide=new RegExp((V.hide?V.hide.source+'|':'')+'^Aponeurosis of (external|internal) abdominal oblique')}));
@@ -2832,7 +2841,7 @@ function mvPrep(){/* опорные точки сцены и подгонка п
     if(sc.id==='shelf'&&vi===1){let lo=0,hi=22;for(let it=0;it<14;it++){const l=(lo+hi)/2;W.lean=l;applyPose(S,{...W,o:P0},V);if(S.hand.y<c.H0.y)lo=l;else hi=l}}
     if(vi===0){applyPose(S,{...W,o:W.sym?W:(W.o||P0)},V);c.H0=S.hand.clone();c.elb0=posePoint(mv.side,3,R.el,S);c.deskY=c.H0.y-.045;c.deskZ=R.gh[2]+.2}});
   if(sc.prep)sc.prep(c,S);
-  if(!sc.kind)handPass(sc,c,S);
+  if(!sc.kind)handPass(sc,c,S);if(sc.id==='desk')deskOther(c,S);
   if(seat){const h=-(leg0.hip)*D2R,k=leg0.knee*D2R;S.leg.set(h,k,h,k);c.floorY=Math.min(legPoint(mv.side,[R.kn[0],M.min[1],R.kn[2]+.08],S).y,legPoint(mv.side,[R.ank[0],M.min[1],R.ank[2]-.045],S).y);c.footZ=legPoint(mv.side,[R.kn[0],M.min[1],R.kn[2]+.08],S).z;c.seatY=R.hip[1]-.1}}
 /* реквизит */
 const props={},propG=new THREE.Group();propG.matrixAutoUpdate=false;scene.add(propG);const WORLD_PROPS={bed:1,pillow:1,bar:1,bench:1,pfloor:1,water:1,wA:1,wB:1,wC:1,wD:1,wE:1,wF:1,wR:1,wS:1};
@@ -2917,6 +2926,9 @@ function mvLegend(){const L=$('legend');L.textContent='';L.dataset.k='move';cons
   else if(mv.col==='load'){const sh=stHas();/* с растянутыми мышцами подписи короче, чтобы вся шкала помещалась в одну строку */[[sh?'Низкое':'Напряжение низкое',.2],['умеренное',.45],['высокое',.7],[sh?'макс.':'максимальное',1]].forEach(l=>chip(l[0],heat(l[1]).map(Math.round),()=>mvSheet('roles')));if(sh)chip('Растянута',strCol(.7).map(Math.round),()=>mvSheet('roles'))}
   else{if(SCN[mv.sc].kind==='free')for(const k of['A','S','T'])chip(FR_ROLE[k],ROLE[k].c,()=>mvSheet('roles'));else for(const k in ROLE)chip(ROLE[k].n,ROLE[k].c,()=>mvSheet('roles'));if(stHas())chip('Растянута',STRX,()=>mvSheet('roles'))}}
 function mvUI(){const sc=SCN[mv.sc],box=$('mvScenes');box.textContent='';$('mvScn').value=mv.sc;const kind=sc.kind||'';/* в конструкторе список сцен уже, чтобы переключатели помещались в строку */$('mvScn').style.maxWidth=kind==='free'?'34vw':'';
+  /* стол: куда положить вторую руку. Кнопка стоит сразу за списком сцен, вне ряда вариантов */
+  {let ob=$('mvOArm');if(!ob){ob=document.createElement('button');ob.type='button';ob.className='btn';ob.id='mvOArm';ob.addEventListener('click',()=>{mv.oArm=mv.oArm==='lap'?'desk':'lap';mvRefresh()});$('mvScn').after(ob)}
+   const V0=sc.vars[mv.v],show=sc.id==='desk'&&V0&&!V0.both&&!V0.nodesk;ob.style.display=show?'':'none';ob.textContent='Вторая рука: '+(mv.oArm==='lap'?'на бедре':'на столе');if(show)$('mvScn').style.maxWidth='36vw'}
   const add=(t,on,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(cls||'');b.textContent=t;b.setAttribute('aria-pressed',on);b.addEventListener('click',fn);box.appendChild(b)};
   if(kind==='free'){add('Сидя',mv.free.sit,()=>{mv.free.sit=!mv.free.sit;mvRefresh();mvCam()});add('Обе руки',mv.free.both,()=>{mv.free.both=!mv.free.both;mvRefresh()});add('Обе ноги',mv.free.legs,()=>{mv.free.legs=!mv.free.legs;mvRefresh();mvCam()});add('Сбросить',false,()=>{mv.freeUndo=null;Object.assign(mv.free,{el:0,pl:60,ir:0,fx:0,ce:0,cp:0,nf:0,np:0,nt:0,ny:0,fwd:0,lean:0,hg:0,pt:0,tw:0,pr:90,wf:0,wd:0,fc:0,hip:0,knee:0,hab:0,hro:0,ank:0,br:0,bb:0});mvRefresh()})}
   else{sc.vars.forEach((v,i)=>add(v.n,i===mv.v,()=>{const c=mv.cmp,k=sc.vars[mv.v].cam;mv.v=i;if(mv.cmp&&i===mv.cv){if(i===0)mv.cmp=false;else mv.cv=0}mvRefresh();if(c!==mv.cmp||k!==v.cam||kind)mvCam()}));
