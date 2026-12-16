@@ -2501,18 +2501,39 @@ const FMV={
  br_out:{j:'Дыхание',n:'усиленный выдох',s:'b',r:{trAbd:'A',icI:'A.9',obl:'A.8',recAbd:'S.6'},how:'Спокойный выдох пассивный. Усиленный делают мышцы живота – они поднимают диафрагму – и внутренние межрёберные, которые опускают рёбра ['+S_DTR+'].',src:[S_DTR]}
 };
 const FM_ORD=Object.keys(FMV);
+/* Антагонисты: какие мышцы удлиняются в конечном положении каждого движения и насколько (1 – сильнее всего).
+   По анатомии: мышцы противоположного действия и соседние с ними. Пометки те же, что у ролей: @x – другая сторона, @b – обе */
+const FMX={sh_flex:{lat:.8,tmaj:.75,tri:.5,delP:.45,pecMaj:.4,pecMin:.4,rhom:.35,lev:.3},sh_abd:{lat:.8,tmaj:.75,pecMaj:.65,pecMin:.4,rhom:.35,tri:.35,lev:.3,cbr:.3},sh_ext:{delA:.75,pecMaj:.6,cbr:.55,bic:.5,serr:.25},sh_add:{delM:.25,supra:.3},
+  sh_hadd:{delP:.85,infra:.6,tmin:.6,rhom:.6,trapM:.55,trapL:.3,lat:.3},sh_habd:{pecMaj:.9,delA:.7,cbr:.5,pecMin:.5,serr:.4,bic:.35,subsc:.3},sh_er:{subsc:.85,pecMaj:.7,tmaj:.55,lat:.5,delA:.4},sh_ir:{infra:.85,tmin:.75,delP:.5,supra:.25},
+  sc_elev:{trapL:.7,pecMin:.45,lat:.35,serr:.25},sc_prot:{rhom:.85,trapM:.8,trapL:.45},sc_retr:{serr:.75,pecMin:.7,pecMaj:.5,delA:.2},
+  el_flex:{tri:.75},fa_pron:{supi:.7,bic:.5},fa_sup:{pron:.8},wr_ext:{wflex:.8},wr_flex:{wext:.8},wr_rad:{wext:.35,wflex:.35},wr_uln:{thL:.55,wext:.35,wflex:.3},grip:{wext:.6},
+  nk_ext:{nkExt:.75,semisp:.7,splen:.65,subocc:.6,trapU:.45,lev:.45},nk_flex:{hyo:.65,scm:.6,longC:.6,scal:.5},nk_prot:{longC:.5,hyo:.4},nk_side:{scal:.75,trapU:.65,lev:.65,scm:.55,splen:.45},nk_rot:{scm:.6,'splen@x':.6,'lev@x':.5,trapU:.4,'subocc@x':.4,semisp:.3},
+  tr_ext:{erL:.8,erT:.7,lumbD:.6,ql:.4,lat:.3},hp_hinge:{ham:.9,gmax:.6,addH:.45,pir:.3,calf:.25},tr_flex:{recAbd:.8,obl:.6,ilio:.55,rf:.3},tr_side:{ql:.8,obl:.7,trunk:.7,erL:.5,lat:.5,tfl:.25},tr_rot:{obl:.55,erT:.35,lumbD:.3,ql:.25},
+  pv_ant:{recAbd:.6,ham:.6,gmax:.5,obl:.4},pv_post:{erL:.6,ilio:.6,lumbD:.5,rf:.5,ql:.3,tfl:.3},
+  hp_flex:{gmax:.7,ham:.6,pir:.4,rotH:.3,addH:.3},hp_ext:{ilio:.9,rf:.7,tfl:.5,addH:.45,pes:.4},hp_abd:{addH:.9,pes:.55},hp_add:{gmed:.7,tfl:.7,gmin:.6,pir:.4,gmax:.3},hp_er:{gmin:.7,tfl:.7,gmed:.5,addH:.3},hp_ir:{pir:.85,rotH:.8,gmax:.5,pes:.3},
+  kn_ext:{ham:.7,bfem:.7,calf:.4,pes:.4,pop:.3},kn_flex:{rf:.9,quad:.75,vmo:.75},an_df:{calf:.9,tibP:.5,toeF:.5,per:.4},an_pf:{tibA:.9,toeE:.7},
+  br_chest:{icI:.5,recAbd:.35,obl:.35},br_belly:{trAbd:.6,recAbd:.5,obl:.5},br_out:{diaph:.7,icE:.5}};
+/* текст «растянуты» собирается из той же таблицы, чтобы подпись и цвет не расходились */
+for(const k of FM_ORD){const x=FMV[k].x=FMX[k]||{};FMV[k].st=Object.keys(x).sort((a,b)=>x[b]-x[a]).map(q=>MK[q.split('@')[0]].n.toLowerCase()).join(', ')}
+const STRC=[[0,112,112,118],[.12,112,140,160],[.35,120,196,226],[.65,56,170,244],[1,52,104,250]],STRX=[44,198,188],
+  strCol=x=>{if(x<.12)return MVGRAY;for(let i=1;i<STRC.length;i++)if(x<=STRC[i][0]){const a=STRC[i-1],b=STRC[i],t=(x-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t]}return STRC[STRC.length-1].slice(1)},stName=x=>x<.35?'слегка':x<.65?'заметно':'сильно';
+/* растяжение в сцене: в фазах оно записано шестым полем и меняется вместе с движением */
+function stAt(V,k,pi,f){const i=Math.max(0,pi==null?mv.phase[0]:pi),b=(V.ph[i][5]||{})[k]||0,a=i?(V.ph[i-1][5]||{})[k]||0:b;return a+(b-a)*(f==null?mv.f:f)}
+function stHas(){const sc=SCN[mv.sc];return sc.kind==='free'||!!sc.abc}
+function stOver(cb){const sc=SCN[mv.sc];if(sc.kind==='free'){freeModel().sm.forEach((a,j)=>cb(j,a[2]));return}const V=curVar(),i=Math.max(0,mv.phase[0]),ph=V.ph[i];if(!ph)return;const ks=new Set(Object.keys(ph[5]||{}));if(i)Object.keys(V.ph[i-1][5]||{}).forEach(k=>ks.add(k));if(!ks.size)return;
+  const sd=V.both?0:mv.side,best=new Map();ks.forEach(k=>{const x=stAt(V,k);if(x<=0)return;mkParts(k,sd).forEach(j=>{if((best.get(j)||0)<x)best.set(j,x)})});best.forEach((x,j)=>cb(j,x))}
 /* направление руки отсчитывается от свободно висящего положения: при наклоне корпуса рука с ползунком «0» висит по отвесу, а не прижата к корпусу.
    Чем выше поднята рука, тем меньше поправка – над головой рука идёт по линии корпуса. Возвращает подъём и плоскость относительно корпуса */
-function frArm(F,sx,e,plS){const sxS=mv.side===1?1:-1,th=((F.fwd||0)+(F.hg||0))*D2R,a=(F.lean||0)*D2R*sxS,tz=(F.tw||0)*D2R*sxS,er=e*D2R,pr=plS*D2R;
+function frArm(F,sx,e,plS,sxS0){const sxS=sxS0||(mv.side===1?1:-1),th=((F.fwd||0)+(F.hg||0))*D2R,a=(F.lean||0)*D2R*sxS,tz=(F.tw||0)*D2R*sxS,er=e*D2R,pr=plS*D2R;
   let gx=-Math.cos(th)*Math.sin(a),gy=-Math.cos(th)*Math.cos(a),gz=Math.sin(th);{const x=gx*Math.cos(tz)-gz*Math.sin(tz),z=gx*Math.sin(tz)+gz*Math.cos(tz);gx=x;gz=z}
-  if(gx*sx<0)gx=0;/* к корпусу рука не падает – она на него опирается */{const L=Math.hypot(gx,gy,gz)||1;gx/=L;gy/=L;gz/=L}
+  if(gx*sx<0)gx*=-.45;/* к корпусу рука не падает – она на него опирается; небольшой отступ, чтобы локоть не входил в бок */{const L=Math.hypot(gx,gy,gz)||1;gx/=L;gy/=L;gz/=L}
   let d=[sx*Math.sin(er)*Math.cos(pr),-Math.cos(er),Math.sin(er)*Math.sin(pr)];const sn=Math.hypot(gz,gx),g=Math.atan2(sn,-gy)*(e>=0?Math.cos(er/2)**2:1);
   if(sn>1e-5&&Math.abs(g)>1e-5){const n=[-gz/sn,0,gx/sn],c=Math.cos(g),si=Math.sin(g),dt=n[0]*d[0]+n[2]*d[2],cr=[n[1]*d[2]-n[2]*d[1],n[2]*d[0]-n[0]*d[2],n[0]*d[1]-n[1]*d[0]];d=d.map((v,k)=>v*c+cr[k]*si+n[k]*dt*(1-c))}
   let el=Math.acos(Math.max(-1,Math.min(1,-d[1])))/D2R,pl=el<.5?plS:Math.atan2(d[2],sx*d[0])/D2R;const f=Math.sin(pl*D2R);el=Math.min(el,f<0?178+118*f:178)+(F._del||0);
   const k=THREE.MathUtils.smoothstep(Math.cos((pl-45)*D2R),-.6,.2),/* лопатка поворачивается только на ту часть подъёма, которую задал ползунок: у свободно висящей руки она не работает */su=Math.max(0,Math.min(55,e/3,el/3))*k;return{el,pl,su,f,a:Math.cos(pl*D2R)}}
-function freePoseOf(F){const kn=F.sit?Math.max(0,Math.min(150,86+(F.knee||0))):Math.max(0,Math.min(150,F.knee||0)),hp=F.sit?Math.min(125,86+Math.max(0,F.hip||0)):Math.min(125,F.hip||0),sx=mv.side===1?1:-1,A=frArm(F,sx,F.el||0,F.pl),
-  P={ce:F.ce,cp:F.cp,su:A.su,el:A.el-A.su,pl:A.pl,ir:F.ir,fx:F.fx,pr:F.pr,wf:F.wf,wd:F.wd,fc:F.fc,nf:F.nf,np:F.np,nt:F.nt,ny:F.ny,fwd:F.fwd,lean:F.lean,hg:F.hg,pt:F.pt,tw:F.tw,hip:hp,knee:kn,ank:F.ank||0,hipO:F.sit?86:0,kneeO:F.sit?86:0,ankO:0,hab:F.hab||0,habO:0,hro:F.hro||0,hroO:0,br:F.br||0,bb:F.bb||0,ty0:.95,ty1:1.3};
-  if(F.both){const B=frArm({...F,_del:0},-sx,F.el||0,F.pl);P.o={...P,su:B.su,el:B.el-B.su,pl:B.pl}}else if(F.sit)P.o=LAP;else{const B=frArm({...F,_del:0},-sx,0,60);P.o={...P0,su:0,el:B.el,pl:B.pl}}return P}
+function freePoseOf(F,sd0){const kn=F.sit?Math.max(0,Math.min(150,86+(F.knee||0))):Math.max(0,Math.min(150,F.knee||0)),hp=F.sit?Math.min(125,86+Math.max(0,F.hip||0)):Math.min(125,F.hip||0),sx=(sd0||mv.side)===1?1:-1,A=frArm(F,sx,F.el||0,F.pl,sx),/* ползунки бедра анатомические: отведение и поворот считаются от оси бедра. В модели же оси привязаны к тазу, поэтому при согнутом бедре они пересчитываются */hphi=Math.max(0,Math.min(90,hp))*D2R,hc=Math.cos(hphi),hs=Math.sin(hphi),
+  P={ce:F.ce,cp:F.cp,su:A.su,el:A.el-A.su,pl:A.pl,ir:F.ir,fx:F.fx,pr:F.pr,wf:F.wf,wd:F.wd,fc:F.fc,nf:F.nf,np:F.np,nt:F.nt,ny:F.ny,fwd:F.fwd,lean:F.lean,hg:F.hg,pt:F.pt,tw:F.tw,hip:hp,knee:kn,ank:F.ank||0,hipO:F.sit?86:0,kneeO:F.sit?86:0,ankO:0,hab:(F.hab||0)*hc-(F.hro||0)*hs,habO:0,hro:(F.hab||0)*hs+(F.hro||0)*hc,hroO:0,br:F.br||0,bb:F.bb||0,ty0:.95,ty1:1.3};
+  if(F.both){const B=frArm({...F,_del:0},-sx,F.el||0,F.pl,sx);P.o={...P,su:B.su,el:B.el-B.su,pl:B.pl}}else if(F.sit)P.o=LAP;else{const B=frArm({...F,_del:0},-sx,0,60,sx);P.o={...P0,su:0,el:B.el,pl:B.pl}}return P}
 let _frS=null;const _frC={k:'',r:null},_frRef={},FR_Z={el:0,pl:60,ir:0,fx:0,ce:0,cp:0,nf:0,np:0,nt:0,ny:0,fwd:0,lean:0,hg:0,pt:0,tw:0,pr:90,wf:0,wd:0,fc:0,hip:0,knee:0,hab:0,hro:0,ank:0,br:0,bb:0,sit:false,both:false};
 function freeModel(){const F=mv.free,sd=mv.side,ot=3-sd,key=sd+JSON.stringify(F);if(_frC.k===key)return _frC.r;const S=_frS||(_frS=mkSt()),cl=x=>Math.max(0,Math.min(1,x));
   /* потенциальная энергия частей тела: производная по углу сустава – момент силы тяжести, который должны уравновесить мышцы */
@@ -2534,7 +2555,7 @@ function freeModel(){const F=mv.free,sd=mv.side,ot=3-sd,key=sd+JSON.stringify(F)
   /* плечо: момент считается по настоящему углу между рукой и корпусом; подъём надплечья сам по себе руку не нагружает */
   let _frDbg=null;{const Fs={...F,ce:0},gR=gr('ir','arm',4,Fs)/Rf.F0*fxS,q=en(Fs).sh,e=Math.acos(Math.max(-1,Math.min(1,-q.hu))),ph=Math.atan2(q.hf,q.ho),se=Math.sin(e),ce=Math.cos(e),sp=Math.sin(ph),cp=Math.cos(ph),A0=Rf.A0,
       aEl=(q.o*ce*cp+q.u*se+q.f*ce*sp)/A0,aPl=(-q.o*sp+q.f*cp)/A0,t=THREE.MathUtils.smoothstep(e/D2R,18,45),fF=Math.max(0,sp)**2,fB=Math.max(0,-sp)**2,cA=Math.abs(ph)>Math.PI/2?0:cp*cp,w=(fF+fB+cA)||1,
-      /* рука у корпуса опирается на него: держать её мышцами не нужно */nearB=cl(eT*Math.abs(AR.a)/8),up=Math.max(0,aEl),dn=Math.max(0,-aEl),over=eT>90&&fB<.3&&aEl>-.05?(eT-90)/75*.35:0,fade=cl((70+pT)/30),
+      /* рука у корпуса опирается на него: держать её мышцами не нужно */nearB=cl(Math.abs(F.el||0)/8),up=Math.max(0,aEl),dn=Math.max(0,-aEl),over=eT>90&&fB<.3&&aEl>-.05?(eT-90)/75*.35:0,fade=cl((70+pT)/30),
       mix=(L,H)=>dz((1-t)*L/A0+t*H);_frDbg={e:e/D2R,ph:ph/D2R,aEl,aPl,o:q.o/A0,u:q.u/A0,f:q.f/A0,hr:q.hr};
     put('sh_flex',mix(Math.max(0,q.f),(up*fF+dn*fB)/w));put('sh_flex',over*fF/w);put('sh_abd',mix(Math.max(0,q.o)*nearB,up*cA/w));put('sh_abd',over*cA/w);put('sh_ext',mix(Math.max(0,-q.f),(dn*fF+up*fB)/w)+fB*Math.min(1,eT/50)*.2);put('sh_add',mix(Math.max(0,-q.o),dn*cA/w));
     put('sh_hadd',dz(t*Math.max(0,aPl))+(pT>95&&eT>30?(pT-95)/25*.32*sE:0));put('sh_habd',dz(t*Math.max(0,-aPl))+(pT<-2&&eT>30?Math.min(25,-pT)/20*.38*sE*fade:0));
@@ -2557,7 +2578,7 @@ function freeModel(){const F=mv.free,sd=mv.side,ot=3-sd,key=sd+JSON.stringify(F)
   /* нога: стоя нога считается оторванной от пола, если бедро, колено или отведение не в нуле; сидя бедро лежит на сиденье, пока его не подняли */
   {const hp=F.hip||0,kn=F.knee||0,hb=F.hab||0,hr=(F.hro||0)*Rf.erSign,lifted=F.sit?hp>1:(Math.abs(hp)>2||kn>3||Math.abs(hb)>2),kneeFree=F.sit?(hp>1||kn<-10):lifted,knA=F.sit?86+kn:Math.max(0,kn);
     if(lifted){const gHf=gr('hip','leg')/Rf.L0,gHa=gr('hab','leg')/Rf.L0,gHr=gr('hro','leg')/Rf.K0*Rf.erSign;put('hp_flex',Math.max(0,gHf));put('hp_ext',Math.max(0,-gHf)+(hp<-2&&!F.sit?-hp/20*.25:0));put('hp_abd',Math.max(0,gHa));put('hp_add',Math.max(0,-gHa));put('hp_er',Math.max(0,gHr));put('hp_ir',Math.max(0,-gHr));put('an_hold',.2)}
-    else if(F.sit){put('hp_abd',hb>5?hb/50*.35:0);put('hp_add',hb<-5?-hb/25*.35:0)}
+    else if(F.sit){put('hp_abd',hb>5?hb/50*.35:0);put('hp_add',hb<-5?-hb/25*.35:0);/* сидя бедро лежит на сиденье, но голень при повороте бедра поднимается против силы тяжести */const gHr=gr('hro','leg')/Rf.K0*Rf.erSign;put('hp_er',Math.max(0,gHr));put('hp_ir',Math.max(0,-gHr))}
     put('hp_er',hr>8?(hr-8)/37*.5:0);put('hp_ir',hr<-8?(-hr-8)/37*.5:0);
     if(kneeFree){const gK=gr('knee','shank')/Rf.K0;put('kn_flex',Math.max(0,gK)*cl(knA/10));put('kn_ext',Math.max(0,-gK))}
     const an=F.ank||0;put('an_df',an<-2?-an/25*.5:0);put('an_pf',an>2?an/45*.6:0);
@@ -2580,7 +2601,20 @@ function freeModel(){const F=mv.free,sd=mv.side,ot=3-sd,key=sd+JSON.stringify(F)
   items.sort((a,b)=>b.d-a.d);const list=[...acc.values()].map(o=>[o.k,o.sd,cl(o.lv),o.role,o.id]).sort((a,b)=>b[2]-a[2]);
   /* цвет по частям: если одна часть входит в две группы, берётся большая нагрузка */
   const pm=new Map();for(const a of list){const K=MK[a[0]];if(!K)continue;const ids=mkParts(K.both?MKS(a[0]):a[0],a[1]);for(const j of ids){const o=pm.get(j);if(!o||a[2]>o[2])pm.set(j,a)}}
-  _frC.k=key;_frC.r={d,items,list,pm,Rf,AR,dbg:_frDbg};return _frC.r}
+  /* что растянуто: насколько сустав уведён в сторону движения × доля мышцы-антагониста */
+  const sm=new Map(),sl=[];{const hp=F.hip||0,kn=F.knee||0,hb=F.hab||0,hr=(F.hro||0)*Rf.erSign,an=F.ank||0,knA=F.sit?86+kn:Math.max(0,kn),hA=F.sit?86+Math.max(0,hp):hp,fF=Math.max(0,AR.f)**2,fB=Math.max(0,-AR.f)**2,cA=Math.abs(pT)>90?0:AR.a*AR.a,w=(fF+fB+cA)||1,scp=F.cp*Rf.cpSign,
+      q={sh_flex:cl(eT/165)*fF/w,sh_abd:cl(eT/165)*cA/w,sh_ext:cl(eT/55)*fB/w,sh_hadd:eT>25?cl((pT-90)/32)*sE:0,sh_habd:eT>25?cl((5-pT)/25)*sE*cl((70+pT)/30):0,sh_er:cl(-F.ir/60),sh_ir:cl(F.ir/80),sc_elev:cl(F.ce/25),sc_prot:cl(scp/15),sc_retr:cl(-scp/15),
+        el_flex:cl((F.fx||0)/145),fa_pron:cl((F.pr-90)/90),fa_sup:cl((90-F.pr)/90),wr_ext:cl(-F.wf/70),wr_flex:cl(F.wf/80),wr_rad:cl(-F.wd/20),wr_uln:cl(F.wd/35),grip:cl(F.fc/100),
+        nk_ext:cl(F.nf/45),nk_flex:cl(-F.nf/20),nk_prot:cl(F.np/6),nk_side:cl(Math.abs(F.nt)/30),nk_rot:cl(Math.abs(F.ny)/70),tr_ext:cl(F.fwd/45),hp_hinge:cl(F.hg/(F.sit?60:90))*(1-.6*cl((F.sit?0:knA)/90)),tr_flex:cl(-F.fwd/25),tr_side:cl(Math.abs(F.lean)/25),tr_rot:cl(Math.abs(F.tw)/45),pv_ant:cl(F.pt/20),pv_post:cl(-F.pt/20),
+        hp_flex:cl(hA/120),hp_ext:F.sit?0:cl(-hp/20),hp_abd:cl(hb/50),hp_add:cl(-hb/25),hp_er:cl(hr/45),hp_ir:cl(-hr/45),kn_flex:cl(knA/140),an_df:cl(-an/25),an_pf:cl(an/45),br_chest:cl(F.br/100),br_belly:cl(F.bb/100),br_out:cl(Math.max(-F.br,-F.bb)/60)},
+      sT={nk_side:nkSide,nk_rot:nkRot,tr_side:trSide},acs=new Map();
+    for(const id in q){const qv=q[id];if(qv<.08)continue;const m=FMV[id],s0=m.s==='a'?arm:m.s==='l'?sd:m.s==='o'?ot:m.s==='h'?sT[id]:0;
+      for(const kk in m.x){const at=kk.indexOf('@'),k=at<0?kk:kk.slice(0,at),fl=at<0?'':kk.slice(at+1);let wv=m.x[kk];
+        /* двусуставные мышцы: задняя группа бедра натянута сильнее при прямом колене, прямая мышца бедра – при разогнутом бедре */
+        if(id==='hp_flex'&&k==='ham')wv=Math.min(1,wv*(1.5-1.05*cl(knA/90)));if(id==='kn_flex'&&k==='rf')wv*=1-.6*cl(hA/90);
+        const x=cl(qv*wv);if(x<.1)continue;const sdK=fl==='b'?0:fl==='x'?(s0?3-s0:0):s0;for(const qs of(sdK?[sdK]:[1,2])){const ck=k+'|'+qs,o=acs.get(ck);if(!o||o[2]<x)acs.set(ck,[k,qs,x,id])}}}
+    acs.forEach(a=>{sl.push(a);const K=MK[a[0]];if(!K)return;for(const j of mkParts(K.both?MKS(a[0]):a[0],a[1])){const o=sm.get(j);if(!o||o[2]<a[2])sm.set(j,a)}});sl.sort((a,b)=>b[2]-a[2])}
+  _frC.k=key;_frC.r={d,items,list,pm,Rf,AR,sm,sl,dbg:_frDbg};return _frC.r}
 function freeLevels(){return freeModel().list}
 /* в неподвижной позе мышца не «создаёт движение», а держит положение: свои названия ролей */const FR_ROLE={A:'Главная: держит положение',S:'Помогает',T:'Стабилизирует'},FR_SIDE=s=>s===1?' · слева':s===2?' · справа':'',FR_QUIET=/^(sc_hang|stand|an_hold)$/;
 function freeCaption(){const R=freeModel(),all=R.items.filter(x=>!FR_QUIET.test(x.id)&&x.d>.12&&!(x.id==='tr_ext'&&x.d<.26)&&!(x.id==='nk_ext'&&x.d<.22));if(!all.length)return'Спокойная поза: работают только мышцы осанки. Двигайте ползунки – цвет покажет, какие мышцы держат новое положение.';
@@ -2592,17 +2626,107 @@ function freeComp(id){const F=mv.free,cp=FMV[id].cp;if(!cp)return;const base=mv.
 function freeSheet(el,srcLine){const R=freeModel(),F=mv.free;$('mvSheetT').textContent='Работа мышц в этой позе';
   el('p','cap','Для каждого сустава: какие мышцы держат положение, кто помогает, кто стабилизирует, что при этом растянуто и чем движение обычно подменяют. Напряжение – оценка по силе тяжести и положению сустава для '+(F.sit?'положения сидя без опоры спиной':'положения стоя')+'.');
   if(mv.freeUndo){const b=el('button','btn','Вернуть позу до подмены');b.type='button';b.addEventListener('click',()=>{Object.assign(mv.free,mv.freeUndo);mv.freeUndo=null;mvRefresh();mvSheet('roles')})}
-  const its=R.items.filter(x=>x.d>.1);if(!its.length){el('p','','В этой позе заметной работы мышц нет.');return}
+  const stSec=()=>{const L=R.sl.filter(a=>a[2]>=.15);if(!L.length)return;const h=el('h3','','Растянуты в этой позе');h.style.marginTop='16px';el('p','cap','Антагонисты: мышцы противоположного действия и соседние с ними. Степень – оценка по положению сустава относительно стойки, не измерение.');
+    const seen=new Set();L.forEach(a=>{const both=L.some(b=>b[0]===a[0]&&b[1]!==a[1]&&Math.abs(b[2]-a[2])<.02),id=a[0]+(both?'':a[1]);if(seen.has(id))return;seen.add(id);const act=R.list.find(b=>b[0]===a[0]&&b[1]===a[1]&&b[2]>=.12),b=el('button','mvrow');b.type='button';const t=document.createElement('span');t.textContent=MK[a[0]].n+(both?'':FR_SIDE(a[1]));const sm2=document.createElement('small');sm2.textContent='Растянута '+stName(a[2])+' · '+FMV[a[3]].n+(act?' · при этом работает':'');b.append(t,sm2);
+      b.addEventListener('click',()=>{$('mvSheet').hidden=true;const K=MK[a[0]],ids=mkParts(K.both&&!both?MKS(a[0]):a[0],both?0:a[1]);if(ids.length){isolated=false;selectSet(ids,ids[0],K.n)}})})};
+  const its=R.items.filter(x=>x.d>.1);if(!its.length){el('p','','В этой позе заметной работы мышц нет.');stSec();return}
   its.forEach(it=>{const h=el('h3','',it.j+': '+it.n+(it.side&&/^(nk_side|tr_side)$/.test(it.id)?' – держит '+(it.side===1?'левая':'правая')+' сторона':it.id==='nk_rot'?(it.side===1?' влево':' вправо'):''));h.style.marginTop='16px';
     el('p','cap',(it.grav?'Против силы тяжести':'Удержание положения')+' · напряжение '+lvName(it.d*.82));if(it.how)el('p','',it.how);
     it.rows.forEach(r=>{const b=el('button','mvrow');b.type='button';const t=document.createElement('span');t.textContent=MK[r[0]].n+FR_SIDE(r[3]);const s=document.createElement('small');s.textContent=FR_ROLE[r[1]]+' · напряжение '+lvName(r[2]);b.append(t,s);
       b.addEventListener('click',()=>{$('mvSheet').hidden=true;const K=MK[r[0]],ids=mkParts(K.both&&r[3]?MKS(r[0]):r[0],r[3]);if(ids.length){isolated=false;selectSet(ids,ids[0],K.n)}})});
     if(it.st)el('p','cap','Растянуто в этом положении: '+it.st+'.');
     if(it.comp){el('p','cap','Чем обычно подменяют (версия для проверки, не вывод): '+it.comp);if(it.cp){const b=el('button','btn','Показать подмену на модели');b.type='button';b.addEventListener('click',()=>{$('mvSheet').hidden=true;freeComp(it.id)})}}
-    if(it.src.length)srcLine(it.src.filter(n=>n>0))})}
+    if(it.src.length)srcLine(it.src.filter(n=>n>0))});stSec()}
 {const fs=SCN.find(a=>a.id==='free');if(fs){fs.src=[S_ACK,S_ACK2,S_PHA,S_LUD,S_NEU,S_FRX,S_FAL,S_DTR].filter(n=>n>0);
   fs.lim='В конструкторе цвет – оценка, а не измерение. Она складывается из двух частей: момент силы тяжести в каждом суставе (чем дальше рука, голова, корпус или нога вынесены от опоры, тем выше уровень) и удержание сустава в крайнем положении там, где сила тяжести не мешает – повороты, кисть, лопатка, дыхание. Уровень – доля от наибольшего момента силы тяжести в этом суставе, а не процент от максимальной силы мышцы. Рука отсчитывается от свободно висящего положения: при наклоне корпуса она висит по отвесу, а не прижата к нему. Роли мышц – по анатомии и плечам сил из источников ниже. Опора (стол, спинка), груз в руке, скорость и привычка в расчёт не входят. Компенсации – известные закономерности мышечного тестирования; это версии для проверки, а не вывод о конкретном человеке.';
   fs.vars[0].ph[0][3]='Двигайте ползунки, чтобы повторить позу клиента.'}}
+/* ===== Азбука движений по всем суставам. Каждая сцена собрана из библиотеки движений конструктора (FMV): те же роли, антагонисты, подмены и источники.
+   Уровни напряжения внутри сцены – распределение работы между мышцами в этом движении без груза: у главной мышцы максимальный. ===== */
+const ABC_G=['Азбука: плечо','Азбука: лопатка','Азбука: локоть и кисть','Азбука: шея','Азбука: корпус и таз','Азбука: бедро','Азбука: колено и стопа','Азбука: дыхание'],
+  ABC_LIM='Азбука показывает движение без груза. Уровень напряжения – распределение работы между мышцами внутри этого движения: у главной мышцы он максимальный, у помощников и стабилизаторов ниже. Это не процент от максимальной силы. Растянутые мышцы – антагонисты движения и соседние с ними; степень оценена по положению сустава, не измерена. Роли – по функциональной анатомии; там, где указан источник, сверены с публикацией. Проверку выполнил ИИ-ассистент по литературе, практикующий специалист по биомеханике её не подтверждал.';
+function abKeys(kk,sel,both){const at=kk.indexOf('@'),k=at<0?kk:kk.slice(0,at),fl=at<0?'':kk.slice(at+1),K=MK[k];if(!K)return[];if(both)return[k];const w=fl==='b'?'b':fl==='x'?(sel==='s'?'o':sel==='o'?'s':'b'):sel;return w==='b'?(K.both?[k]:[k,MKO(k)]):w==='s'?[K.both?MKS(k):k]:[MKO(k)]}
+function abMake(e){const m=FMV[e.fm],Z={...FR_Z,...(e.F0||{}),sit:!!e.sit,both:!!e.both},R=freePoseOf(Z,2),W=freePoseOf({...Z,...e.F1},2),both=!!e.both,
+    sel=m.s==='o'?'o':m.s==='h'?(e.hs||'o'):m.s==='b'?'b':'s',wOf=v=>v.length>1?+v.slice(1):(v[0]==='A'?1:v[0]==='S'?.6:.45),
+    put=(map,kk,s,r,w)=>{for(const k of abKeys(kk,s,both)){const c=map[k];if(!c||c[1]<w)map[k]=[r,w]}},
+    fromFm=(map,fm,s,sc,force)=>{const r=FMV[fm].r;for(const kk in r)put(map,kk,s,force||r[kk][0],wOf(r[kk])*sc)},
+    xMap=(src,s,sc)=>{const o={};for(const kk in src)for(const k of abKeys(kk,s,both)){const v=Math.min(1,src[kk]*(sc||1));if((o[k]||0)<v)o[k]=v}return o},
+    str=map=>Object.fromEntries(Object.entries(map).map(([k,v])=>[k,v[0]+Math.max(.1,Math.min(1,v[1])).toFixed(2)]));
+  /* фон: мышцы, которые держат исходное положение или опорную ногу */
+  const B={};for(const kk in(e.base||{}))put(B,kk,'s','T',wOf(e.base[kk]));(e.add||[]).forEach(a=>fromFm(B,a[0],a[1],a[2],'T'));
+  const Mv={...B};fromFm(Mv,e.fm,sel,1,null);if(e.ecc)for(const k in Mv)if(Mv[k][0]==='A'||Mv[k][0]==='S')Mv[k]=['C',Mv[k][1]];
+  const H=Object.fromEntries(Object.entries(Mv).map(([k,v])=>[k,['T',v[1]]])),Rt={...B};
+  if(e.ret)for(const kk in e.ret)put(Rt,kk,'s',e.ret[kk][0],wOf(e.ret[kk]));else if(e.ecc)fromFm(Rt,e.fm,sel,.9,null);else if(e.grav)fromFm(Rt,e.fm,sel,.6,'C');else{const x=m.x;for(const kk in x)if(x[kk]>=.45)put(Rt,kk,sel,'A',x[kk]*.6)}
+  const X1={...xMap(m.x,sel),...xMap(e.x1||{},'s')},X0=xMap(e.x0||{},'s'),S0={};for(const kk in(e.base0||e.base||{}))put(S0,kk,'s','T',wOf((e.base0||e.base)[kk]));(e.add||[]).forEach(a=>fromFm(S0,a[0],a[1],a[2]*.6,'T'));
+  const tMove=(e.txt?e.txt+' ':'')+m.how,stN=Object.keys(m.x).sort((a,b)=>m.x[b]-m.x[a]).map(q=>MK[q.split('@')[0]].n.toLowerCase()),tHold='Конечное положение удерживают те же мышцы.'+(stN.length?' Растянуты: '+stN.slice(0,e.ecc?3:4).join(', ')+(stN.length>(e.ecc?3:4)?' и другие':'')+(e.ecc?' – они же и работают.':'.'):''),
+    tRet=e.ecc?'Возврат: те же мышцы сокращаются и поднимают вес обратно против силы тяжести.':e.grav?'Возврат: те же мышцы уступают силе тяжести и тормозят движение, растянутые антагонисты возвращаются к обычной длине.':'Возврат: растянутые антагонисты сокращаются и возвращают сустав, мышцы движения расслабляются.';
+  return{id:e.id,abc:e.fm,g:e.g,n:e.n,t:e.t,dur:e.dur||6,ld:.97,src:(m.src||[]).filter(n=>n>0),q:[],lim:ABC_LIM,cam:e.cam,seat:e.sit?1:0,hide:e.hide,vars:[{n:'Движение',both,K:kf(R,W,.1,.45,.6),ph:[
+    ['Исходное положение',.1,str(S0),e.t0||'Исходное положение.',null,X0],[e.ecc?'Движение под контролем':'Движение',.45,str(Mv),tMove,null,X1],['Удержание',.6,str(H),tHold,null,X1],['Возврат',1,str(Rt),tRet,null,X0]]}]}}
+{const G=ABC_G,CA={y:-.02,z:.05,r:.55,rh:.52,az:.6},CAB={y:-.02,z:0,r:.55,rh:.52,az:2.5},CE={y:-.2,z:.12,r:.46,rh:.4,az:1.0},CN={loc:[0,1.52,.02],r:.36,rh:.4,az:.7,pol:1.4},CNB={loc:[0,1.5,0],r:.38,rh:.42,az:2.5,pol:1.4},
+   CT={loc:[0,1.0,.08],r:.5,rh:.92,az:1.25,pol:1.42},CTB={loc:[0,1.05,0],r:.5,rh:.9,az:2.6,pol:1.42},CTF={loc:[0,1.1,.05],r:.5,rh:.72,az:.25,pol:1.42},CL={loc:[0,.8,.15],r:.55,rh:.9,az:1.25,pol:1.42},CLB={loc:[0,.8,0],r:.5,rh:.9,az:2.7,pol:1.42},
+   CLF={loc:[0,.8,.05],r:.5,rh:.9,az:.35,pol:1.42},CK={loc:[0,.5,.15],r:.7,rh:.7,az:1.3,pol:1.42},CS={loc:[0,.62,.2],r:.75,rh:.75,az:1.0,pol:1.4},CB={loc:[0,1.2,.05],r:.5,rh:.55,az:.5,pol:1.42},
+   EL={bic:'T.35',brach:'T.4'},UP={delM:'T.45',supra:'T.4',trapU:'T.35'},ST=[['st_leg','o',.6]];
+ const L=[
+  {id:'a_flex',fm:'sh_flex',g:G[0],n:'Сгибание плеча',t:'Поднять руку вперёд и вверх',F1:{el:150,pl:85},grav:1,cam:{...CA,y:.12,rh:.62}},
+  {id:'a_abd',fm:'sh_abd',g:G[0],n:'Отведение плеча',t:'Поднять руку в сторону и вверх',F1:{el:150,pl:5},grav:1,cam:{...CA,y:.12,r:.62,rh:.62,az:.35}},
+  {id:'a_ext',fm:'sh_ext',g:G[0],n:'Разгибание плеча',t:'Отвести руку назад',F1:{el:-45,pl:90},grav:1,cam:{...CAB,az:2.2}},
+  {id:'a_add',fm:'sh_add',g:G[0],n:'Приведение плеча',t:'Прижать руку к корпусу против сопротивления',F0:{el:80,pl:5},F1:{el:0},base0:{delM:'T.6',supra:'T.5',trapU:'T.35',serr:'T.3'},x0:{lat:.4,tmaj:.38,pecMaj:.33},ret:{delM:'A.6',supra:'A.5',serr:'S.3',trapU:'S.3'},cam:{...CA,r:.75,az:.35},
+    t0:'Рука отведена в сторону: её держат средняя часть дельтовидной и надостная, приводящие мышцы растянуты.',txt:'Стоя без сопротивления руку опускает сила тяжести, а отводящие мышцы тормозят движение. Приводящие включаются, когда руку тянут вниз против сопротивления – подтягивание, тяга блока, прижатие локтя к корпусу. Здесь показан этот случай.'},
+  {id:'a_hadd',fm:'sh_hadd',g:G[0],n:'Горизонтальное приведение',t:'Привести поднятую руку к груди',F0:{el:90,pl:0},F1:{el:90,pl:118},base:UP,x0:{pecMaj:.35,lat:.4,tmaj:.4},x1:{lat:.3},cam:{...CA,r:.75,az:.5},t0:'Рука отведена в сторону на уровне плеча: её держат средняя часть дельтовидной и надостная.'},
+  {id:'a_habd',fm:'sh_habd',g:G[0],n:'Горизонтальное отведение',t:'Отвести поднятую руку назад',F0:{el:90,pl:85},F1:{el:90,pl:-18},base:UP,base0:{delA:'T.5',supra:'T.4',trapU:'T.35'},x0:{delP:.3,lat:.4,tmaj:.4},x1:{lat:.35,tmaj:.35},cam:{...CAB,r:.75,az:2.7},t0:'Рука вытянута вперёд на уровне плеча: её держит передняя часть дельтовидной.'},
+  {id:'a_er',fm:'sh_er',g:G[0],n:'Наружная ротация плеча',t:'Повернуть плечо наружу при согнутом локте',F0:{fx:90},F1:{fx:90,ir:-55},base:EL,cam:{...CA,az:.2},t0:'Локоть согнут под прямым углом и прижат к корпусу: предплечье держат сгибатели локтя.'},
+  {id:'a_ir',fm:'sh_ir',g:G[0],n:'Внутренняя ротация плеча',t:'Повернуть плечо внутрь при согнутом локте',F0:{fx:90,ir:-30,el:8,pl:84},F1:{fx:90,ir:52,el:8,pl:84},base:EL,x0:{subsc:.4,pecMaj:.35},cam:{...CA,az:.2},t0:'Локоть согнут, предплечье слегка отведено наружу.'},
+  {id:'a_shrug',fm:'sc_elev',g:G[1],n:'Подъём надплечий',t:'Поднять плечи к ушам',F1:{ce:25},both:1,grav:1,cam:{loc:[0,1.42,0],r:.5,rh:.45,az:2.9,pol:1.4}},
+  {id:'a_retr',fm:'sc_retr',g:G[1],n:'Сведение лопаток',t:'Свести лопатки к позвоночнику',F1:{cp:-15},both:1,cam:{loc:[0,1.35,0],r:.5,rh:.45,az:2.9,pol:1.4}},
+  {id:'a_prot',fm:'sc_prot',g:G[1],n:'Разведение лопаток',t:'Вывести плечи вперёд',F1:{cp:15},both:1,cam:{loc:[0,1.35,0],r:.5,rh:.45,az:.9,pol:1.4}},
+  {id:'a_elb',fm:'el_flex',g:G[2],n:'Сгибание локтя',t:'Согнуть руку в локте',F1:{fx:140},grav:1,cam:CE},
+  {id:'a_elbx',fm:'el_ext',g:G[2],n:'Разгибание локтя',t:'Выпрямить руку над головой',F0:{el:165,pl:85,fx:130},F1:{el:165,pl:85,fx:0},grav:1,base:{delA:'T.4',supra:'T.3',serr:'T.35',trapU:'T.3',trapL:'T.3'},x0:{tri:.85,lat:.7,tmaj:.6},x1:{lat:.7,tmaj:.6,bic:.2,brach:.2},cam:{...CA,y:.18,r:.5,rh:.6,az:1.1},
+    t0:'Рука поднята, локоть согнут за головой: трёхглавая растянута, руку наверху держат дельтовидная и мышцы лопатки.'},
+  {id:'a_pron',fm:'fa_pron',g:G[2],n:'Пронация предплечья',t:'Повернуть ладонь вниз',F0:{fx:90},F1:{fx:90,pr:178},base:EL,cam:CE},
+  {id:'a_sup',fm:'fa_sup',g:G[2],n:'Супинация предплечья',t:'Повернуть ладонь вверх',F0:{fx:90},F1:{fx:90,pr:2},base:{brach:'T.4'},cam:CE},
+  {id:'a_wext',fm:'wr_ext',g:G[2],n:'Разгибание кисти',t:'Поднять кисть тыльной стороной вверх',F0:{fx:90,pr:170},F1:{fx:90,pr:170,wf:-65},grav:1,base:{...EL,pron:'T.3'},cam:CE},
+  {id:'a_wflex',fm:'wr_flex',g:G[2],n:'Сгибание кисти',t:'Согнуть кисть ладонью вверх',F0:{fx:90,pr:10},F1:{fx:90,pr:10,wf:75},grav:1,base:{...EL,supi:'T.3'},cam:CE},
+  {id:'a_wrad',fm:'wr_rad',g:G[2],n:'Отведение кисти к большому пальцу',t:'Поднять кисть ребром вверх',F0:{fx:90},F1:{fx:90,wd:-20},grav:1,base:EL,cam:CE},
+  {id:'a_wuln',fm:'wr_uln',g:G[2],n:'Отведение кисти к мизинцу',t:'Опустить кисть в сторону мизинца',F0:{fx:90},F1:{fx:90,wd:35},base:EL,cam:CE},
+  {id:'a_grip',fm:'grip',g:G[2],n:'Сжатие кисти',t:'Сжать кисть в кулак',F0:{fx:90},F1:{fx:90,fc:100},base:EL,cam:CE},
+  {id:'a_nflex',fm:'nk_ext',g:G[3],n:'Наклон головы вперёд',t:'Опустить голову к груди',F1:{nf:45},both:1,ecc:1,cam:{...CNB,az:2.1},txt:'Голову вниз ведёт сила тяжести, поэтому работают не сгибатели, а разгибатели шеи: они растягиваются и тормозят движение.'},
+  {id:'a_next',fm:'nk_flex',g:G[3],n:'Разгибание шеи',t:'Отвести голову назад',F1:{nf:-20},both:1,ecc:1,cam:{...CN,az:.9},txt:'Когда голова пошла назад, её тянет сила тяжести: движение тормозят сгибатели шеи, они при этом растягиваются.'},
+  {id:'a_nprot',fm:'nk_prot',g:G[3],n:'Выдвижение головы вперёд',t:'Выдвинуть подбородок вперёд',F1:{np:6},both:1,cam:{...CN,az:1.3}},
+  {id:'a_nside',fm:'nk_side',g:G[3],n:'Наклон головы к плечу',t:'Наклонить голову к плечу',F1:{nt:25},ecc:1,hs:'o',cam:{...CN,az:-.15},txt:'Голову вбок ведёт сила тяжести: её держат и тормозят мышцы противоположной стороны шеи, они же растягиваются.'},
+  {id:'a_nrot',fm:'nk_rot',g:G[3],n:'Поворот головы',t:'Повернуть голову в сторону',F1:{ny:65},hs:'s',cam:{...CN,az:.1}},
+  {id:'a_tflex',fm:'tr_ext',g:G[4],n:'Сгибание корпуса',t:'Наклониться вперёд, округляя спину',F1:{fwd:45},both:1,ecc:1,add:[['hp_hinge','b',.35]],cam:{...CT,loc:[0,.95,.25],r:.62,az:2.0},txt:'Корпус вперёд ведёт сила тяжести: разгибатели спины растягиваются и тормозят наклон.'},
+  {id:'a_hinge',fm:'hp_hinge',g:G[4],n:'Наклон от бёдер',t:'Наклониться вперёд с прямой спиной',F1:{hg:80},both:1,ecc:1,add:[['tr_ext','b',.85]],cam:{...CT,loc:[0,.9,.3],r:.72,az:2.0},txt:'Наклон идёт в тазобедренных суставах: ягодичные и задняя группа бедра растягиваются и тормозят движение, разгибатели спины держат её прямой.'},
+  {id:'a_text',fm:'tr_flex',g:G[4],n:'Разгибание корпуса',t:'Прогнуться назад стоя',F1:{fwd:-25},both:1,ecc:1,cam:{...CT,az:.9},txt:'Движение начинают разгибатели спины, дальше корпус назад тянет сила тяжести: его тормозят мышцы живота, они при этом растягиваются.'},
+  {id:'a_tside',fm:'tr_side',g:G[4],n:'Наклон корпуса вбок',t:'Наклониться в сторону',F1:{lean:-22},ecc:1,hs:'o',cam:CTF,txt:'Корпус вбок ведёт сила тяжести: его держат и тормозят мышцы противоположной стороны, они же растягиваются.'},
+  {id:'a_trot',fm:'tr_rot',g:G[4],n:'Поворот корпуса',t:'Повернуть корпус в сторону',F1:{tw:42},cam:CTF},
+  {id:'a_pant',fm:'pv_ant',g:G[4],n:'Наклон таза вперёд',t:'Увеличить прогиб в пояснице',F1:{pt:18},both:1,cam:{...CT,loc:[0,.95,.05],r:.6,rh:.65}},
+  {id:'a_ppost',fm:'pv_post',g:G[4],n:'Наклон таза назад',t:'Подкрутить таз и уплощить поясницу',F1:{pt:-18},both:1,cam:{...CT,loc:[0,.95,.05],r:.6,rh:.65}},
+  {id:'a_hflex',fm:'hp_flex',g:G[5],n:'Сгибание бедра',t:'Поднять колено вперёд',F1:{hip:95,knee:95},grav:1,add:ST,cam:CL},
+  {id:'a_hext',fm:'hp_ext',g:G[5],n:'Разгибание бедра',t:'Отвести прямую ногу назад',F1:{hip:-20},grav:1,add:ST,cam:{...CLB,az:2.1}},
+  {id:'a_habdh',fm:'hp_abd',g:G[5],n:'Отведение бедра',t:'Отвести ногу в сторону',F1:{hab:42},grav:1,add:ST,cam:CLB},
+  {id:'a_haddh',fm:'hp_add',g:G[5],n:'Приведение бедра',t:'Завести ногу перед опорной',F0:{hip:18},F1:{hip:18,hab:-22},grav:1,add:ST,base:{ilio:'T.35',rf:'T.3'},cam:CLF},
+  {id:'a_her',fm:'hp_er',g:G[5],n:'Наружная ротация бедра',t:'Сидя повернуть бедро наружу: стопа идёт внутрь',sit:1,F0:{hab:22},F1:{hab:22,hro:28},grav:1,hide:/gluteus maximus$/i,cam:{loc:[0,.72,.1],r:.6,rh:.7,az:2.35,pol:1.35},t0:'Исходное положение сидя. Большая ягодичная скрыта, чтобы были видны глубокие вращатели бедра.'},
+  {id:'a_hir',fm:'hp_ir',g:G[5],n:'Внутренняя ротация бедра',t:'Сидя повернуть бедро внутрь: стопа идёт наружу',sit:1,F1:{hro:-35},grav:1,hide:/gluteus maximus$/i,cam:{loc:[0,.72,.1],r:.6,rh:.7,az:2.35,pol:1.35},t0:'Исходное положение сидя. Большая ягодичная скрыта, чтобы были видны глубокие вращатели бедра.'},
+  {id:'a_one',fm:'st_leg',g:G[5],n:'Опора на одну ногу',t:'Перенести вес на одну ногу',F1:{hip:35,knee:45},add:[['hp_flex','s',.5]],cam:{...CLB,az:2.9}},
+  {id:'a_kext',fm:'kn_ext',g:G[6],n:'Разгибание колена',t:'Сидя выпрямить ногу в колене',sit:1,F1:{knee:-82},grav:1,cam:CS},
+  {id:'a_kflex',fm:'kn_flex',g:G[6],n:'Сгибание колена',t:'Стоя согнуть ногу, пятка к ягодице',F1:{knee:110},grav:1,add:ST,cam:{...CK,loc:[0,.6,0],r:.8,rh:.85,az:2.0}},
+  {id:'a_adf',fm:'an_df',g:G[6],n:'Тыльное сгибание стопы',t:'Потянуть носок на себя',sit:1,F0:{knee:-45},F1:{knee:-45,ank:-22},grav:1,base:{quad:'T.5',rf:'T.4'},cam:CK},
+  {id:'a_apf',fm:'an_pf',g:G[6],n:'Подошвенное сгибание стопы',t:'Потянуть носок от себя',sit:1,F0:{knee:-45},F1:{knee:-45,ank:38},base:{quad:'T.5',rf:'T.4'},cam:CK},
+  {id:'a_brc',fm:'br_chest',g:G[7],n:'Вдох грудью',t:'Глубоко вдохнуть грудью',F1:{br:90},both:1,hide:/pectoralis major$/,cam:CB,t0:'Исходное положение. Большая грудная скрыта, чтобы были видны межрёберные и малая грудная.'},
+  {id:'a_brb',fm:'br_belly',g:G[7],n:'Вдох животом',t:'Вдохнуть животом',F1:{bb:90},both:1,cam:CB},
+  {id:'a_bro',fm:'br_out',g:G[7],n:'Усиленный выдох',t:'Резко и полностью выдохнуть',F1:{br:-55,bb:-45},both:1,cam:CB}];
+ for(let i=SCN.length-1;i>=0;i--)if(SCN[i].g==='Азбука движений')SCN.splice(i,1);
+ const at=SCN.findIndex(s=>s.kind==='free');SCN.splice(at<0?SCN.length:at,0,...L.map(abMake))}
+/* лист азбуки: мышцы по уровням напряжения, антагонисты, подмены */
+function abcSheet(el,srcLine){const sc=SCN[mv.sc],m=FMV[sc.abc],V=curVar(),pi=Math.max(0,mv.phase[0]),ph=V.ph[pi]||V.ph[0],sd=V.both?0:mv.side;$('mvSheetT').textContent=sc.n+': '+ph[0].toLowerCase();
+  el('p','cap',sc.t+' · '+(V.both?'обе стороны':(mv.side===2?'правая':'левая')+' сторона')+'. Уровень – распределение работы между мышцами в этом движении без груза, не процент от силы.');el('p','',ph[3]);
+  const row=(k,sub)=>{const b=el('button','mvrow');b.type='button';const t=document.createElement('span');t.textContent=MK[k].n;const s=document.createElement('small');s.textContent=sub;b.append(t,s);b.addEventListener('click',()=>{$('mvSheet').hidden=true;const ids=mkParts(k,sd);if(ids.length){isolated=false;selectSet(ids,ids[0],MK[k].n);$('cFact').textContent=moveNote(ids[0])}})};
+  const L=Object.keys(ph[2]).map(k=>[k,lvEnd(V,mv.v,pi,k)]).sort((a,b)=>b[1]-a[1]),RN={A:'создаёт движение',S:'помогает',T:'удерживает положение',C:'тормозит движение, удлиняясь'};
+  for(const g of[[.8,9,'Напряжение максимальное',1],[.55,.8,'Напряжение высокое',.7],[.3,.55,'Напряжение умеренное',.45],[0,.3,'Напряжение низкое',.2]]){const ks=L.filter(a=>a[1]>=g[0]&&a[1]<g[1]);if(!ks.length)continue;const h=el('h3','mvh',g[2]);h.style.setProperty('--c','rgb('+heat(g[3]).map(Math.round).join(',')+')');ks.forEach(a=>row(a[0],RN[ph[2][a[0]]]+(ph[5]&&ph[5][a[0]]>=.15?' · работает в удлинённом положении':'')))}
+  if(!L.length)el('p','cap','В этой фазе заметной работы мышц нет.');
+  const X=Object.entries(ph[5]||{}).filter(a=>a[1]>=.15).sort((a,b)=>b[1]-a[1]);
+  if(X.length){const h=el('h3','mvh','Растянуты – антагонисты и соседние мышцы');h.style.setProperty('--c','rgb('+strCol(.6).map(Math.round).join(',')+')');X.forEach(a=>row(a[0],'растянута '+stName(a[1])+(ph[2][a[0]]?' · при этом работает':'')));el('p','cap','Степень растяжения – оценка по положению сустава в конце движения. Если растянутая мышца укорочена или болезненна, она может ограничивать это движение – это версия для проверки, не вывод.')}
+  if(m.comp)el('p','cap','Чем обычно подменяют (версия для проверки, не вывод): '+m.comp);
+  el('p','cap','Остальные мышцы серые: их участие в этом движении минимально или не описано.');if(sc.src.length)srcLine(sc.src)}
 /*MOVE6-END*/
 /* прямая мышца живота лежит под апоневрозами косых мышц: там, где у неё есть роль, апоневрозы скрываются */
 SCN.forEach(sc=>sc.vars.forEach(V=>{if(V.ph.some(p=>p[2]&&p[2].recAbd))V.hide=new RegExp((V.hide?V.hide.source+'|':'')+'^Aponeurosis of (external|internal) abdominal oblique')}));
@@ -2618,8 +2742,8 @@ function mkParts(k,sd){const K=MK[k];if(K.opp&&sd)sd=3-sd;const ck=k+(K.both?0:s
 function curVar(){const sc=SCN[mv.sc];return sc.vars[mv.cmp?mv.cv:mv.v]}
 const seatOf=sc=>sc.kind==='free'?(mv.free.sit?1:0):(sc.seat||0);
 function freePose(){return freePoseOf(mv.free)}
-function keyOfPart(i){const p=parts[i];if(!p||p.layer.id!=='muscle')return null;let first=null;const V=mv.on&&mv.mode==='act'?curVar():null,ph=V?(V.ph[mv.phase[0]]||V.ph[0])[2]:null,D=V?SCN[mv.sc].vars[mv.v].diff:null;
-  const os=!!(V&&!V.both&&sideOf(p)!==mv.side);let hit=null;for(const k in MK){const K=MK[k];if(!K.rx.test(p.en))continue;if(!first&&!K.opp&&!K.alt)first=k;if((ph&&ph[k])||(D&&D[k])){if(K.both||!!K.opp===os)return k;if(!hit&&!K.opp)hit=k}}return hit||first}
+function keyOfPart(i){const p=parts[i];if(!p||p.layer.id!=='muscle')return null;let first=null;const V=mv.on&&mv.mode==='act'?curVar():null,ph=V?(V.ph[mv.phase[0]]||V.ph[0])[2]:null,X=V?(V.ph[mv.phase[0]]||V.ph[0])[5]:null,D=V?SCN[mv.sc].vars[mv.v].diff:null;
+  const os=!!(V&&!V.both&&sideOf(p)!==mv.side);let hit=null;for(const k in MK){const K=MK[k];if(!K.rx.test(p.en))continue;if(!first&&!K.opp&&!K.alt)first=k;if((ph&&ph[k])||(D&&D[k])||(X&&X[k])){if(K.both||!!K.opp===os)return k;if(!hit&&!K.opp)hit=k}}return hit||first}
 const ARMK=['ce','cp','su','el','pl','ir','fx','pr','wf','wd','fc'],BODK=['lean','fwd','hip','knee','nf','nt','np','ny','tw','hg','pt','ank','flat','yaw','toe','hab','hro','kv','fev','br','bb','up','roll'],LEGO=['hipO','kneeO','ankO','flatO','toeO','habO','hroO','kvO','fevO'];
 const PR0=90;/* поворот предплечья по умолчанию: ладонь к бедру */
 function lerpArm(A,B,e,P){for(const f of ARMK){const d=f==='pr'?PR0:0,x=A[f]==null?d:A[f],y=B[f]==null?d:B[f];P[f]=x+(y-x)*e}if(!A.el&&!A.fx)P.pl=B.pl||0;if(!B.el&&!B.fx)P.pl=A.pl||0;return P}
@@ -2760,10 +2884,12 @@ function lvAt(V,vi,k,pi,f){const i=Math.max(0,pi==null?mv.phase[0]:pi),b=lvEnd(V
 function phaseF(V,i,u){if(!V.K)return 1;const a=i?V.ph[i-1][1]:0,b=V.ph[i][1];if(!V._mov)V._mov=V.ph.map((p,j)=>{const A=poseAt(V.K,(j?V.ph[j-1][1]:0)+1e-4),B=poseAt(V.K,p[1]);let d=0;for(const f of ARMK)d+=Math.abs(A[f]-B[f])+Math.abs(A.o[f]-B.o[f]);for(const f of BODK)d+=Math.abs(A[f]-B[f]);return d>4});
   return sm(Math.min(1,(u-a)/Math.max(1e-4,(b-a)*(V._mov[i]?1:.35))))}
 function mvColors(){mv.colA.clear();mv.colB.clear();if(!mv.on||mv.mode!=='act'||mv.gapsOn)return;const sc=SCN[mv.sc],V=curVar(),vi=mv.cmp?mv.cv:mv.v,i=Math.max(0,mv.phase[0]),ph=V.ph[i],sd=V.both?0:mv.side;
-  if(mv.col==='len'){parts.forEach((p,j)=>{if(!p.ends||!p.loaded||p.layer.id!=='muscle')return;const a=lenCol(lenRatio(j,mv.st[0]));if(a!==MVGRAY)mv.colA.set(j,a);if(mv.cmp){const b=lenCol(lenRatio(j,mv.st[1]));if(b!==MVGRAY)mv.colB.set(j,b)}});return}
-  if(sc.kind==='free'){freeModel().pm.forEach((a,j)=>mv.colA.set(j,mv.col==='role'?ROLE[a[3]].c:heat(a[2])));return}
-  if(mv.col==='load'){const ks=new Set(Object.keys(ph[2]));if(i)Object.keys(V.ph[i-1][2]).forEach(k=>ks.add(k));ks.forEach(k=>{const c=heat(lvAt(V,vi,k));mkParts(k,sd).forEach(j=>mv.colA.set(j,c))})}
-  else for(const k in ph[2])mkParts(k,sd).forEach(j=>mv.colA.set(j,ROLE[ph[2][k]].c));
+  if(mv.col==='len'){parts.forEach((p,j)=>{if(!p.ends||!p.loaded||p.layer.id!=='muscle')return;const a=lenCol(lenRatio(j,mv.st[0]));if(a!==MVGRAY)mv.colA.set(j,a);if(mv.cmp){const b=lenCol(lenRatio(j,mv.st[1]));if(b!==MVGRAY)mv.colB.set(j,b)}});
+    /* антагонисты из таблицы движений: расстояние между концами мышцы не ловит растяжение при поворотах */stOver((j,x)=>{if(x>=.12&&!mv.colA.has(j))mv.colA.set(j,lenCol(1.04+x*.18))});return}
+  if(sc.kind==='free'){const pm=freeModel().pm;pm.forEach((a,j)=>mv.colA.set(j,mv.col==='role'?ROLE[a[3]].c:heat(a[2])));stOver((j,x)=>{const a=pm.get(j);if(x>=.12&&(!a||a[2]<.12))mv.colA.set(j,mv.col==='role'?STRX:strCol(x))});return}
+  if(mv.col==='load'){const ks=new Set(Object.keys(ph[2])),tl=new Map();if(i)Object.keys(V.ph[i-1][2]).forEach(k=>ks.add(k));ks.forEach(k=>{const l=lvAt(V,vi,k),c=heat(l);mkParts(k,sd).forEach(j=>{if((tl.get(j)||0)<=l){tl.set(j,l);mv.colA.set(j,c)}})});
+    stOver((j,x)=>{if(x>=.12&&(tl.get(j)||0)<.12)mv.colA.set(j,strCol(x))})}
+  else{for(const k in ph[2])mkParts(k,sd).forEach(j=>mv.colA.set(j,ROLE[ph[2][k]].c));stOver((j,x)=>{if(x>=.12&&!mv.colA.has(j))mv.colA.set(j,STRX)})}
   if(mv.cmp){const VB=sc.vars[mv.v],D=VB.diff||{},sb=VB.both?0:mv.side;
     if(mv.cv===0&&Object.keys(D).length)for(const k in D)mkParts(k,sb).forEach(j=>mv.colB.set(j,DIFF[D[k][0]].c));
     else{const pi=Math.max(0,mv.phase[1]),pb=VB.ph[pi],ks=new Set(Object.keys(pb[2]));if(pi)Object.keys(VB.ph[pi-1][2]).forEach(k=>ks.add(k));ks.forEach(k=>{const c=heat(lvAt(VB,mv.v,k,pi,mv.f2));mkParts(k,sb).forEach(j=>mv.colB.set(j,c))})}}}
@@ -2779,7 +2905,8 @@ function mvLegend(){const L=$('legend');L.textContent='';L.dataset.k='move';cons
   if(mv.gapsOn){chip('Отмечено в этом месте',[90,200,140],()=>mvSheet('src'));return}
   if(mv.cmp&&mv.col!=='len'&&mv.cv===0&&Object.keys(SCN[mv.sc].vars[mv.v].diff||{}).length){const D=SCN[mv.sc].vars[mv.v].diff||{},used=new Set(Object.values(D).map(d=>d[0]));for(const k in DIFF)if(used.has(k))chip(DIFF[k].n,DIFF[k].c,()=>mvSheet('roles'))}
   else if(mv.col==='len'){chip('Укорочена',LEN_S,()=>mvSheet('src'));chip('Растянута',LEN_L,()=>mvSheet('src'))}
-  else if(mv.col==='load')[['Напряжение низкое',.2],['умеренное',.45],['высокое',.7],['максимальное',1]].forEach(l=>chip(l[0],heat(l[1]).map(Math.round),()=>mvSheet('roles')));else if(SCN[mv.sc].kind==='free')for(const k of['A','S','T'])chip(FR_ROLE[k],ROLE[k].c,()=>mvSheet('roles'));else for(const k in ROLE)chip(ROLE[k].n,ROLE[k].c,()=>mvSheet('roles'))}
+  else if(mv.col==='load'){const sh=stHas();/* с растянутыми мышцами подписи короче, чтобы вся шкала помещалась в одну строку */[[sh?'Низкое':'Напряжение низкое',.2],['умеренное',.45],['высокое',.7],[sh?'макс.':'максимальное',1]].forEach(l=>chip(l[0],heat(l[1]).map(Math.round),()=>mvSheet('roles')));if(sh)chip('Растянута',strCol(.7).map(Math.round),()=>mvSheet('roles'))}
+  else{if(SCN[mv.sc].kind==='free')for(const k of['A','S','T'])chip(FR_ROLE[k],ROLE[k].c,()=>mvSheet('roles'));else for(const k in ROLE)chip(ROLE[k].n,ROLE[k].c,()=>mvSheet('roles'));if(stHas())chip('Растянута',STRX,()=>mvSheet('roles'))}}
 function mvUI(){const sc=SCN[mv.sc],box=$('mvScenes');box.textContent='';$('mvScn').value=mv.sc;const kind=sc.kind||'';
   const add=(t,on,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(cls||'');b.textContent=t;b.setAttribute('aria-pressed',on);b.addEventListener('click',fn);box.appendChild(b)};
   if(kind==='free'){add('Сидя',mv.free.sit,()=>{mv.free.sit=!mv.free.sit;mvRefresh();mvCam()});add('Обе руки',mv.free.both,()=>{mv.free.both=!mv.free.both;mvRefresh()});add('Сбросить',false,()=>{mv.freeUndo=null;Object.assign(mv.free,{el:0,pl:60,ir:0,fx:0,ce:0,cp:0,nf:0,np:0,nt:0,ny:0,fwd:0,lean:0,hg:0,pt:0,tw:0,pr:90,wf:0,wd:0,fc:0,hip:0,knee:0,hab:0,hro:0,ank:0,br:0,bb:0});mvRefresh()})}
@@ -2826,8 +2953,8 @@ function renderCompare(){const w=stage.clientWidth,h=stage.clientHeight,asp=came
   for(let k=0;k<2;k++){mvApply(k);renderer.setViewport(k*hw,0,hw,h);renderer.setScissor(k*hw,0,hw,h);renderer.render(scene,camera)}
   renderer.setViewport(0,0,w,h);renderer.setScissorTest(false);camera.aspect=asp;camera.clearViewOffset();applyShift();camera.updateProjectionMatrix();mvApply(0)}
 function draw(){if(mv.on&&mv.mode==='act'&&mv.cmp)renderCompare();else renderer.render(scene,camera)}
-function moveNote(i){if(!mv.on||mv.mode!=='act'||mv.gapsOn)return'';const k=keyOfPart(i),sc=SCN[mv.sc],V=curVar();if(sc.kind==='free'){let s='';if(k)s=freeNote(i);if(parts[i].ends)s+='Длина в этой позе: '+lenName(lenRatio(i,mv.st[0]))+' (по геометрии модели). ';return s}if(!k||(!MK[k].both&&!V.both&&sideOf(parts[i])!==mv.side))return'';const ph=V.ph[mv.phase[0]]||V.ph[0],r=ph[2][k]||'N';
-  let s='В фазе «'+ph[0].toLowerCase()+'»: '+ROLE[r].n.toLowerCase()+(r!=='N'?', напряжение '+lvName(lvAt(V,mv.cmp?mv.cv:mv.v,k))+' (условная оценка)':'')+'. ';if(parts[i].ends)s+='Длина в этой позе: '+lenName(lenRatio(i,mv.st[0]))+' (по геометрии модели). ';const D=sc.vars[mv.v].diff;if(mv.v>0&&D){const d=D[k];s+='Вариант «'+sc.vars[mv.v].n.toLowerCase()+'» относительно первого: '+(d?DIFF[d[0]].n.toLowerCase()+'. '+d[1]:'нет данных.')+' '}return s}
+function moveNote(i){if(!mv.on||mv.mode!=='act'||mv.gapsOn)return'';const k=keyOfPart(i),sc=SCN[mv.sc],V=curVar();if(sc.kind==='free'){let s='';if(k)s=freeNote(i);const sx=freeModel().sm.get(i);if(sx&&sx[2]>=.12)s+='Растянута '+stName(sx[2])+' ('+FMV[sx[3]].n+') – оценка по положению сустава. ';else if(parts[i].ends)s+='Длина в этой позе: '+lenName(lenRatio(i,mv.st[0]))+' (по геометрии модели). ';return s}if(!k||(!MK[k].both&&!V.both&&sideOf(parts[i])!==mv.side))return'';const ph=V.ph[mv.phase[0]]||V.ph[0],r=ph[2][k]||'N';
+  let s='В фазе «'+ph[0].toLowerCase()+'»: '+ROLE[r].n.toLowerCase()+(r!=='N'?', напряжение '+lvName(lvAt(V,mv.cmp?mv.cv:mv.v,k))+' (условная оценка)':'')+'. ';{const x=ph[5]&&ph[5][k]?stAt(V,k):0;if(x>=.12)s+='Растянута '+stName(x)+': это антагонист движения'+(r!=='N'?' и одновременно работает в удлинённом положении':'')+' (оценка по положению сустава). ';else if(parts[i].ends)s+='Длина в этой позе: '+lenName(lenRatio(i,mv.st[0]))+' (по геометрии модели). '}const D=sc.vars[mv.v].diff;if(mv.v>0&&D){const d=D[k];s+='Вариант «'+sc.vars[mv.v].n.toLowerCase()+'» относительно первого: '+(d?DIFF[d[0]].n.toLowerCase()+'. '+d[1]:'нет данных.')+' '}return s}
 function mvMark(id){const k=id>=0?keyOfPart(id):null;if(!k){$('legcap').textContent='Для этой структуры в прототипе нет сценариев: пока описаны мышцы плечевого пояса, шеи, руки и разгибатели спины.';return}
   if(MK[k].both){const on=mv.mk[1].has(k)||mv.mk[2].has(k);[1,2].forEach(sd=>on?mv.mk[sd].delete(k):mv.mk[sd].add(k));if(!on)mv.last=k}else{mv.side=sideOf(parts[id]);if(mv.marks.has(k))mv.marks.delete(k);else{mv.marks.add(k);mv.last=k}}mvRefresh()}
 /* листы с подробностями */
@@ -2843,6 +2970,7 @@ function mvSheet(kind){const sc=SCN[mv.sc],B=$('mvBody');B.textContent='';$('mvS
   if(kind==='geo'){geoSheet(B,el);return}
   if(sc.kind==='gaps'&&kind!=='src')kind='src';
   if(sc.kind==='free'&&kind==='roles'){freeSheet(el,srcLine);return}
+  if(sc.abc&&kind==='roles'){abcSheet(el,srcLine);return}
   if(kind==='roles'){const V=curVar(),ph=V.ph[mv.phase[0]]||V.ph[0];$('mvSheetT').textContent='Мышцы: '+ph[0].toLowerCase();el('p','cap',sc.t+' · '+sc.vars[mv.v].n+' · '+(sc.vars[mv.v].both?'обе стороны':(mv.side===2?'правая':'левая')+' рука'));
     const D=mv.v>0?sc.vars[mv.v].diff:null,seen=new Set();
     const row=(k)=>{seen.add(k);const b=el('button','mvrow');b.type='button';const t=document.createElement('span');t.textContent=MK[k].n+(ph[2][k]?' · напряжение '+lvName(lvEnd(V,mv.cmp?mv.cv:mv.v,Math.max(0,mv.phase[0]),k)):'');b.appendChild(t);if(D){const d=D[k],s=document.createElement('small');s.textContent=d?DIFF[d[0]].n+(d[1]?'. '+d[1]:''):'Нет данных';b.appendChild(s)}
@@ -2870,7 +2998,7 @@ function mvSheet(kind){const sc=SCN[mv.sc],B=$('mvBody');B.textContent='';$('mvS
       el('p','cap','Сведения клиента: совпало – '+r.yes+', не совпало – '+r.no+', не уточнено – '+r.unk+'.');r.s.q.forEach((q,i)=>{el('p','mvq','«'+q.q+'»');mvAnswer(B,r.s.id+i,q.f,()=>mvSheet('find'))});
       const b=el('button','btn','Показать движение');b.type='button';b.addEventListener('click',()=>{$('mvSheet').hidden=true;mv.mode='act';mvScene(r.si)})});stretchFind(B,el)}}
 const _alias={};function aliasKeys(k){if(_alias[k])return _alias[k];const mine=new Set();parts.forEach((p,i)=>{if(p.layer.id==='muscle'&&MK[k].rx.test(p.en))mine.add(i)});const out=[k];for(const q in MK){if(q===k)continue;const rx=MK[q].rx;for(const i of mine)if(rx.test(parts[i].en)){out.push(q);break}}return _alias[k]=out}
-function mvRank(){return SCN.map((s,si)=>{if(s.kind||s.nofind||s.g==='Азбука движений')return{inv:[]};const inv=[],not=[];mv.marks.forEach(k=>{const rs=new Set(),ak=aliasKeys(k);s.vars.forEach(v=>v.ph.forEach(p=>ak.forEach(a=>{if(p[2][a])rs.add(ROLE[p[2][a]].n.toLowerCase())})));(rs.size?inv:not).push([k,[...rs]])});
+function mvRank(){return SCN.map((s,si)=>{if(s.kind||s.nofind||/^Азбука/.test(s.g))return{inv:[]};const inv=[],not=[];mv.marks.forEach(k=>{const rs=new Set(),ak=aliasKeys(k);s.vars.forEach(v=>v.ph.forEach(p=>ak.forEach(a=>{if(p[2][a])rs.add(ROLE[p[2][a]].n.toLowerCase())})));(rs.size?inv:not).push([k,[...rs]])});
   let yes=0,no=0,unk=0;s.q.forEach((q,i)=>{const a=mv.ans[s.id+i];if(a==='y')yes++;else if(a==='n')no++;else unk++});return{s,si,inv,not,yes,no,unk}}).filter(r=>r.inv.length).sort((a,b)=>(b.yes-b.no)-(a.yes-a.no)||b.inv.length-a.inv.length)}
 function clientText(){const L=[],C=mv.client;L.push('Карта клиента: '+(C.name||'без имени'));L.push('Дата: '+new Date().toLocaleDateString('ru-RU'));L.push('');
   const nm=k=>MK[k].n,R2=[...mv.mk[2]],L1=[...mv.mk[1]],bo=R2.filter(k=>mv.mk[1].has(k)),oR=R2.filter(k=>!mv.mk[1].has(k)),oL=L1.filter(k=>!mv.mk[2].has(k));
@@ -2899,7 +3027,7 @@ $('mvOn').addEventListener('click',()=>moveSet(!mv.on));
 const COLN={load:'Цвет: напряжение',role:'Цвет: роли',len:'Цвет: длина мышц'};
 function mvColSet(c){mv.col=c;$('mvCol').textContent=COLN[c];if(mv.on){mvLegend();mvColors();recolor();mvCaption();paint()}}
 $('mvCol').addEventListener('click',()=>{const c=mv.col==='load'?'len':mv.col==='len'?'role':'load';mv.colU=c;mvColSet(c)});
-{const G={};SCN.forEach((s,i)=>{const g=G[s.g]||(G[s.g]=document.createElement('optgroup'));g.label=s.g;const o=document.createElement('option');o.value=i;o.textContent=s.n;g.appendChild(o)});['Работа','Быт','Ноша','Шея','Дыхание и грудной отдел','Поясница: быт','Поясница: упражнения','Таз и бедро','Колено','Голень и стопа','Ходьба и бег','Предплечье и кисть','Сон','Спорт','Профессии','Клиент на столе','Растяжка','Тесты движения','Азбука движений','Справка'].forEach(g=>G[g]&&$('mvScn').appendChild(G[g]));for(const g in G)if(!G[g].parentNode)$('mvScn').appendChild(G[g])}
+{const G={};SCN.forEach((s,i)=>{const g=G[s.g]||(G[s.g]=document.createElement('optgroup'));g.label=s.g;const o=document.createElement('option');o.value=i;o.textContent=s.n;g.appendChild(o)});['Работа','Быт','Ноша','Шея','Дыхание и грудной отдел','Поясница: быт','Поясница: упражнения','Таз и бедро','Колено','Голень и стопа','Ходьба и бег','Предплечье и кисть','Сон','Спорт','Профессии','Клиент на столе','Растяжка','Тесты движения',...ABC_G,'Справка'].forEach(g=>G[g]&&$('mvScn').appendChild(G[g]));for(const g in G)if(!G[g].parentNode)$('mvScn').appendChild(G[g])}
 $('mvScn').addEventListener('change',e=>{const i=+e.target.value;if(!loaded){mv.sc=i;mv.want=true;return}if(!mv.on){mv.sc=i;moveSet(true)}else mvScene(i)});
 $('mvTop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='mvOn'||b.id==='mvCol')return;if(!mv.on)moveSet(true);if(b.dataset.m){mv.mode=b.dataset.m;mv.cmp=false;mv.play=mv.mode==='act';if(sel.size)select(-1);mvRefresh();mvCam()}else if(b.dataset.s){mv.side=+b.dataset.s;mvRefresh();mvCam()}});
 $('mvPlay').addEventListener('click',()=>{if(!mv.on)moveSet(true);else{mv.play=!mv.play;mvUI()}});
@@ -2910,5 +3038,5 @@ $('mvInfo').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('mvFind').addEventListener('click',()=>mvSheet('find'));$('mvCard').addEventListener('click',()=>mvSheet('client'));$('mvPalp').addEventListener('click',()=>mvSheet('palp'));$('mvClear').addEventListener('click',()=>{mv.mk[1].clear();mv.mk[2].clear();mvRefresh()});
 $('mvSheetClose').addEventListener('click',()=>{$('mvSheet').hidden=true});
 
-window.__atlas={get M(){return M},freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
+window.__atlas={get M(){return M},mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
 })();
