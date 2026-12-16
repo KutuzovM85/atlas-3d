@@ -292,7 +292,8 @@ function buildRegions(){const H=M.ext[1];
    {name:'Глаз',eye:true,t:()=>eyeTarget(),r:.034,az:.75,only:['sens','muscle','conn','nerves','art','ven','brain'],focus:p=>p.eo>0&&(p.side===1||(p.side===0&&p.c[0]>-.004))},
    {name:'Сердце',t:()=>U.uHeart.value.clone(),r:.105,only:['heart','art','ven'],focus:p=>!(p.layer.id==='art'||p.layer.id==='ven')||HEARTV.test(p.en)},
    {name:'Лимфа',t:()=>HOME.clone(),body:true,only:['lymph','bone'],dim:true,lymph:true},
-   {name:'Нервы',t:()=>HOME.clone(),body:true,only:['nerves','brain','bone'],dim:true,nerve:true},
+   /* головной мозг в области «Нервы» скрыт: здесь периферические нервы; спинной мозг оставлен – от него отходят спинномозговые нервы */
+   {name:'Нервы',t:()=>HOME.clone(),body:true,only:['nerves','brain','bone'],dim:true,nerve:true,focus:p=>p.layer.id!=='brain'||/spinal cord/i.test(p.en)},
    {name:'Железы',t:()=>new THREE.Vector3(0,H*.72,0),r:.5,only:['endo','dig','uro','lymph','sens','bone'],dim:true,focus:p=>p.layer.id==='bone'||p.gland>0},
    {name:'Грудная клетка',t:()=>avg(/body of sternum/i)||new THREE.Vector3(0,H*.76,0),r:.24,zero:'z'},
    {name:'Живот и таз',t:()=>avg(/lumbar vertebra|sacrum/i)||new THREE.Vector3(0,H*.6,0),r:.24,zero:'z'},
@@ -386,6 +387,7 @@ function showCard(){const card=$('card');if(primary<0||quiz){card.hidden=true;hi
   $('cSys').textContent=p.layer.name+(p.depth&&!multi?' · '+DEPTH[p.depth]:'')+(p.host>=0&&!multi?(p.kind===1?' · начало':' · прикрепление'):'')+(p.gland&&!multi?' · '+GLANDS[p.gland]:'')+(p.lobe&&!multi?' · '+BRAIN[p.lobe].n.toLowerCase():'')+(multi?' · выбрано структур: '+sel.size:'');$('cName').textContent=multi&&p.gname?p.gname:title(p);
   $('cLat').textContent=multi?'':[p.la,p.ru?p.en:''].filter(Boolean).join(' · ');
   $('cFact').textContent=p.host>=0&&!multi?(p.kind===1?'Здесь мышца начинается. ':'Здесь мышца прикрепляется. ')+'Кость: '+title(parts[p.host])+'.':p.fact?M.facts[p.fact-1]:p.lobe?BRAIN[p.lobe].n+'. '+BRAIN[p.lobe].d:p.layer.d;
+  if(!multi&&p.gland&&/liver|Hepatovenous/i.test(p.en))$('cFact').textContent='Печень – самая крупная железа тела: вырабатывает жёлчь и выводит её по протокам в кишку, а в кровь выделяет белки и гормоны. '+$('cFact').textContent;
   if(!multi){const mn=moveNote(primary);if(mn)$('cFact').textContent=mn+$('cFact').textContent}
   const g=$('cGrp');g.textContent='';if(p.groups.length){g.append('Входит в:');p.groups.filter(gi=>groups[gi][1]).forEach(gi=>{const G=groups[gi],b=document.createElement('button');b.type='button';
     b.textContent=gTitle(G)+' · '+G[3].length;b.addEventListener('click',()=>selectGroup(gi,primary));g.appendChild(b)})}
