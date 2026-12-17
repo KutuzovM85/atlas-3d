@@ -178,7 +178,7 @@ function paint(){let n=0;const iso=isolated&&sel.size>0;
   tCol.needsUpdate=true;if(mv.on){for(let i=0;i<parts.length;i++)colDataB[i*4+3]=colData[i*4+3];tColB.needsUpdate=true}
   const need=new Set();if(iso)sel.forEach(i=>need.add(parts[i].sysId));
   for(const s in meshes)meshes[s].visible=iso?need.has(s):layerOfSys[s].on;if(glassMesh&&meshes.sensory)glassMesh.visible=meshes.sensory.visible;
-  $('count').textContent=parts.length?n:'–';dirty=true;labelsStale=true;flatDirty=true}
+  $('count').textContent=parts.length?n:'–';dirty=true;labelsStale=true;flatDirty=true;if(typeof hideHist!=='undefined')unhideUI()}
 
 /* ---------- камера ---------- */
 let anim=null,region=0;
@@ -415,7 +415,13 @@ function selectGroup(gi,keep){const G=groups[gi];sel.clear();G[3].forEach(i=>{if
 function zoomTo(ids){const b=new THREE.Box3();ids.forEach(i=>{const c=partPos(i),r=parts[i].r*.6;b.expandByPoint(c.clone().addScalar(r));b.expandByPoint(c.clone().addScalar(-r))});
   const s=new THREE.Sphere();b.getBoundingSphere(s);markRegion(-1);flyTo(s.center,fitDist(Math.max(s.radius,.02)*1.45))}
 $('bIso').addEventListener('click',()=>{isolated=!isolated;if(!isolated)bloodV=false;showCard();paint()});
-$('bHide').addEventListener('click',()=>{sel.forEach(i=>hidden.add(i));isolated=false;select(-1)});
+/* скрытое возвращается по шагам: каждое нажатие «Скрыть» – отдельный шаг */
+var hideHist=[];
+function unhideUI(){for(let k=hideHist.length-1;k>=0;k--){hideHist[k].ids=hideHist[k].ids.filter(i=>hidden.has(i));if(!hideHist[k].ids.length)hideHist.splice(k,1)}
+  const n=hideHist.length,b=$('bUnhide');b.hidden=!n;$('bUnhideAll').hidden=n<2;if(n){const h=hideHist[n-1];b.textContent='↶ Вернуть';$('bUnhideAll').textContent='Все '+n;b.title='Вернуть: '+h.n;b.setAttribute('aria-label','Вернуть последнее скрытое: '+h.n+(n>1?'. Всего шагов: '+n:''))}}
+$('bHide').addEventListener('click',()=>{const ids=[...sel].filter(i=>!hidden.has(i));if(ids.length)hideHist.push({ids,n:$('cName').textContent||'элемент'});sel.forEach(i=>hidden.add(i));isolated=false;select(-1)});
+$('bUnhide').addEventListener('click',()=>{const h=hideHist.pop();if(!h)return;h.ids.forEach(i=>hidden.delete(i));isolated=false;if(h.ids.length===1)select(h.ids[0]);else selectSet(h.ids,h.ids[0],h.n);paint()});
+$('bUnhideAll').addEventListener('click',()=>{hideHist.forEach(h=>h.ids.forEach(i=>hidden.delete(i)));hideHist.length=0;select(-1);paint()});
 $('bZoom').addEventListener('click',()=>{if(sel.size)zoomTo([...sel])});
 $('bClose').addEventListener('click',()=>select(-1));
 
@@ -3451,5 +3457,5 @@ $('mvInfo').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('mvFind').addEventListener('click',()=>mvSheet('find'));$('mvCard').addEventListener('click',()=>mvSheet('client'));$('mvPalp').addEventListener('click',()=>mvSheet('palp'));$('mvClear').addEventListener('click',()=>{mv.mk[1].clear();mv.mk[2].clear();mvRefresh()});
 $('mvSheetClose').addEventListener('click',()=>{$('mvSheet').hidden=true});
 
-window.__atlas={get M(){return M},applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
+window.__atlas={get M(){return M},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
 })();

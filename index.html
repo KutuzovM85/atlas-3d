@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Атлас тела 3D</title>
-<meta name="description" content="Интерактивный 3D-атлас тела человека: около 3900 структур, мышцы в семи слоях, брюшная стенка по слоям, кровоснабжение органов, нервы, железы, глаз в цвете, мозг с цветными долями, раскладка на плоскости.">
+<meta name="claude:search" content="Интерактивный 3D-атлас тела человека: около 3900 структур – скелет, мышцы в семи слоях с местами креплений, брюшная стенка по слоям (косые, прямая, поперечная мышцы с апоневрозами), суставы и связки, органы с кровоснабжением, сердце, сосуды, лимфатическая система, мозг, нервы, железы, глаз в цвете (оболочки, радужка, хрусталик, сетчатка с сосудами и жёлтым пятном), ухо, кожа – с русскими и латинскими названиями. Модель вращается, раздвигается на части и раскладывается на плоскости (exploded view), режется плоскостью среза, подписывается выносками; есть поиск, группы структур, тренировка с вопросами, сохранённые виды, режим для съёмки ролика и вопросы ИИ-помощнику. Тёмный интерфейс в духе анатомических приложений.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -37,7 +37,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .head h1{font:500 12px/1.2 var(--f-display);margin:0;letter-spacing:.02em;white-space:nowrap}
 .head p{margin:2px 0 0;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .head .acts{display:flex;gap:6px;pointer-events:auto}
-.head .acts button{border:1px solid var(--line);background:rgba(20,27,37,.85);border-radius:999px;padding:5px 12px;font-size:13px;white-space:nowrap}
+.head .acts button{border:1px solid var(--line);background:rgba(20,27,37,.85);border-radius:999px;padding:5px 10px;font-size:13px;white-space:nowrap}
 .hint{position:absolute;left:16px;right:16px;bottom:6px;text-align:center;color:var(--muted);font-size:12px;pointer-events:none}
 #legend{position:absolute;left:0;right:0;top:44px;display:flex;gap:4px;padding:0 10px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
 #legend::-webkit-scrollbar{display:none}
@@ -97,7 +97,7 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
   <div id="bar"></div>
   <div class="head">
     <div><h1>Атлас тела</h1><p>Структур на экране: <span id="count">–</span></p></div>
-    <div class="acts"><button type="button" id="bAsk" hidden aria-label="Спросить ИИ-помощника">ИИ</button><button type="button" id="bFind">Поиск</button></div>
+    <div class="acts"><button type="button" id="bAsk" hidden aria-label="Спросить ИИ-помощника">ИИ</button><button type="button" id="bUnhide" hidden aria-label="Вернуть последнее скрытое">↶ Вернуть</button><button type="button" id="bUnhideAll" hidden aria-label="Вернуть всё скрытое">Все</button><button type="button" id="bFind">Поиск</button></div>
   </div>
   <div id="labels"></div>
   <div id="legend" hidden aria-label="Легенда области"></div>
@@ -273,8 +273,8 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
   </nav>
 </footer>
 
-<script src="lib/three.min.js"></script>
-<script src="lib/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
