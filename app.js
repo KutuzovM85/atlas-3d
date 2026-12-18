@@ -1615,13 +1615,13 @@ SCN.push(
  {id:'x_bridge',g:'Поясница: упражнения',n:'Ягодичный мост',t:'Делать ягодичный мост',dur:5,ld:.8,lie:1,src:[24],lim:LX_LIM+' Мост входил в измерения активности мышц в упражнениях [24]; уровни здесь – условная шкала.',cam:{loc:[0,.95,.1],r:.95,rh:.6,az:.9,pol:1.2,cmp:1.5},rootFn:bridgeRoot,
   pf:(S,c,show,V)=>pfMat(show,-.6),
   q:[{q:'Вы делаете ягодичный мост? Где чувствуете работу – в ягодицах, в задней поверхности бедра или в пояснице?',f:'В ягодичном мосте работает поясница, а не ягодицы'}],
-  vars:(()=>{const R={hip:46,knee:104,flat:1,ank:90,...SIDE0},ph=o=>{const e=o||{},m=r=>({...r,...(e.add||{})});return[
+  vars:(()=>{const NFB=30,R={hip:46,knee:104,flat:1,ank:90,...SIDE0},ph=o=>{const e=o||{},m=r=>({...r,...(e.add||{})});return[
      ['Лёжа на спине',.1,{},'Лежит на спине, колени согнуты, стопы на полу.'],['Подъём таза',.32,m({gmax:'A',ham:'A.7',erL:'S.6',lumbD:'S.5',addH:'S.4',quad:'S.3',...X_BR}),e.upT||'Таз поднимают ягодичные, им помогают мышцы задней поверхности бедра. Мышцы живота и спины удерживают корпус прямым.'],
      ['Верхняя точка',.85,m({gmax:'T1',ham:'T.7',erL:'T.6',lumbD:'T.5',addH:'T.4',quad:'T.3',...X_BR}),e.topT||'Плечи, таз и колени на одной линии: вес удерживают ягодичные.'],['Опускание',1,m({gmax:'C.6',ham:'C.5'}),'Таз опускается на пол.']]};
-    return[{n:'Правильно',both:1,K:absK(R,{hip:4,knee:84,flat:1,ank:90,...SIDE0}),ph:ph()},
-     {n:'Ошибка: переразгиб поясницы',both:1,K:absK(R,{hip:14,knee:90,flat:1,ank:90,fwd:-22,ty0:1.0,ty1:1.3,pt:10,...SIDE0}),diff:{erL:['hyp','Таз поднят выше прямой линии за счёт прогиба в пояснице.'],lumbD:['hyp',''],gmax:['hypd','Тазобедренные суставы не доразогнуты: ягодичные работают меньше.'],recAbd:['hypd','']},
+    return[{n:'Правильно',both:1,K:absK(R,{hip:4,knee:84,flat:1,ank:90,nf:NFB,...SIDE0}),ph:ph()},
+     {n:'Ошибка: переразгиб поясницы',both:1,K:absK(R,{hip:14,knee:90,flat:1,ank:90,fwd:-22,ty0:1.0,ty1:1.3,pt:10,nf:NFB+8,...SIDE0}),diff:{erL:['hyp','Таз поднят выше прямой линии за счёт прогиба в пояснице.'],lumbD:['hyp',''],gmax:['hypd','Тазобедренные суставы не доразогнуты: ягодичные работают меньше.'],recAbd:['hypd','']},
       ph:ph({add:{erL:'T.9',gmax:'T.6',recAbd:'T.2'},topT:'Ошибка: вместо разгибания в тазобедренных суставах прогибается поясница. Рёбра раскрыты, мышцы живота расслаблены, работу ягодичных забирают разгибатели спины.',upT:'Таз идёт вверх, поясница прогибается.'})},
-     {n:'Ошибка: стопы далеко от таза',both:1,K:absK({hip:34,knee:68,flat:1,ank:90,...SIDE0},{hip:-4,knee:48,flat:1,ank:90,...SIDE0}),diff:{ham:['hyp','Колени согнуты мало: мост удерживают мышцы задней поверхности бедра, нередко до судороги.'],gmax:['hypd',''],calf:['hyp','']},
+     {n:'Ошибка: стопы далеко от таза',both:1,K:absK({hip:34,knee:68,flat:1,ank:90,...SIDE0},{hip:-4,knee:48,flat:1,ank:90,nf:NFB,...SIDE0}),diff:{ham:['hyp','Колени согнуты мало: мост удерживают мышцы задней поверхности бедра, нередко до судороги.'],gmax:['hypd',''],calf:['hyp','']},
       ph:ph({add:{ham:'T1',gmax:'T.6',calf:'T.4'},topT:'Ошибка: стопы стоят далеко, колени почти прямые. Основную работу берут мышцы задней поверхности бедра, ягодичные участвуют меньше.'})}]})()},
  /* ---------- птица-собака ---------- */
  {id:'x_bird',g:'Поясница: упражнения',n:'«Птица-собака»',t:'Поднимать противоположные руку и ногу на четвереньках',dur:5,ld:.7,lie:1,src:[24,27],lim:LX_LIM,hide:HB,cam:{loc:[0,.75,.2],r:1.0,rh:.7,az:2.2,pol:1.25,cmp:1.5},rootFn:kneeRoot,
@@ -2268,7 +2268,7 @@ SCN.push(
   vars:[
    TB('На животе, голова набок',{...PR_A,ank:58},'Руки вдоль тела, голова повёрнута. Шея скручена на весь сеанс: с одной стороны мышцы укорочены, с другой растянуты. Поясница в лёгком прогибе, стопы вытянуты – икроножные укорочены.',{rootFn:proneRoot2}),
    TB('На животе, валик под голеностопы',{...PR_A,ny:0,knee:20,ank:30},'Лицо в прорези стола – шея ровная. Валик под голеностопами сгибает колени: задняя поверхность бедра и икроножные расслаблены и укорочены, с ними удобнее работать.',{rootFn:proneRoot2,bol:'ank',diff:{}}),
-   TB('На животе, подушка под живот',{...PR_A,ny:0,fwd:14,ty0:.98,ty1:1.3,knee:20,ank:30},'Подушка под животом убирает прогиб: поясничные разгибатели и квадратные мышцы удлиняются, суставы поясницы разгружаются.',{rootFn:proneRoot2,bol:'ank',pil:'belly',diff:{}}),
+   TB('На животе, подушка под живот',{...PR_A,ny:0,fwd:14,ty0:.98,ty1:1.3,nf:-16,knee:20,ank:30},'Подушка под животом убирает прогиб: поясничные разгибатели и квадратные мышцы удлиняются, суставы поясницы разгружаются.',{rootFn:proneRoot2,bol:'ank',pil:'belly',diff:{}}),
    TB('На животе, руки под головой',{...PR_B,ank:58},'Руки подняты и согнуты у головы: широчайшие и большие грудные растянуты, верхние трапеции укорочены. Доступ к межлопаточной области хуже – лопатки развёрнуты.',{rootFn:proneRoot2,diff:{}}),
    TB('На спине, ровно',{el:4,pl:20,fx:6,pr:60,sym:true},'Ноги прямые: сгибатели бедра натянуты и тянут поясницу в прогиб, поэтому под поясницей остаётся просвет.',{rootFn:supLie,diff:{}}),
    TB('На спине, валик под колени',{el:4,pl:20,fx:6,pr:60,hip:24,knee:42,ank:12,sym:true},'Валик сгибает бёдра и колени: подвздошно-поясничные расслаблены, поясница ложится на стол, мышцы живота мягче.',{rootFn:supLie,bol:'kn',diff:{}}),
@@ -2813,11 +2813,20 @@ function abMake(e){const m=FMV[e.fm],Z={...FR_Z,...(e.F0||{}),sit:!!e.sit,both:!
 function abcSheet(el,srcLine){const sc=SCN[mv.sc],m=FMV[sc.abc]||{},V=curVar(),pi=Math.max(0,mv.phase[0]),ph=V.ph[pi]||V.ph[0],sd=V.both?0:mv.side;$('mvSheetT').textContent=sc.n+': '+ph[0].toLowerCase();
   el('p','cap',sc.t+' · '+(V.both?'обе стороны':(mv.side===2?'правая':'левая')+' сторона')+'. '+(sc.abc?'Уровень – распределение работы между мышцами в этом движении без груза, не процент от силы.':(sc.sideNote==null?'Сторона опоры или груза – выбранная. ':sc.sideNote)+'Уровень – условная оценка по позе, не процент от силы.'));el('p','',ph[3]);
   const row=(k,sub)=>{const b=el('button','mvrow');b.type='button';const t=document.createElement('span');t.textContent=MK[k].n;const s=document.createElement('small');s.textContent=sub;b.append(t,s);b.addEventListener('click',()=>{$('mvSheet').hidden=true;const ids=mkParts(k,sd);if(ids.length){isolated=false;selectSet(ids,ids[0],MK[k].n);$('cFact').textContent=moveNote(ids[0])}})};
-  const L=Object.keys(ph[2]).map(k=>[k,lvEnd(V,mv.v,pi,k)]).sort((a,b)=>b[1]-a[1]),RN={A:'создаёт движение',S:'помогает',T:'удерживает положение',C:'тормозит движение, удлиняясь'};
-  for(const g of[[.8,9,'Напряжение максимальное',1],[.55,.8,'Напряжение высокое',.7],[.3,.55,'Напряжение умеренное',.45],[0,.3,'Напряжение низкое',.2]]){const ks=L.filter(a=>a[1]>=g[0]&&a[1]<g[1]);if(!ks.length)continue;const h=el('h3','mvh',g[2]);h.style.setProperty('--c','rgb('+heat(g[3]).map(Math.round).join(',')+')');ks.forEach(a=>row(a[0],RN[ph[2][a[0]]]+(ph[5]&&ph[5][a[0]]>=.15?' · работает в удлинённом положении':'')))}
-  if(!L.length)el('p','cap','В этой фазе заметной работы мышц нет.');
-  const X=Object.entries(ph[5]||{}).filter(a=>a[1]>=.15).sort((a,b)=>b[1]-a[1]);
-  if(X.length){const h=el('h3','mvh','Растянуты – антагонисты и соседние мышцы');h.style.setProperty('--c','rgb('+strCol(.6).map(Math.round).join(',')+')');X.forEach(a=>row(a[0],'растянута '+stName(a[1])+(ph[2][a[0]]?' · при этом работает':'')));el('p','cap','Степень растяжения – оценка по положению сустава в конце движения. Если растянутая мышца укорочена или болезненна, она может ограничивать это движение – это версия для проверки, не вывод.')}
+  const L0=Object.keys(ph[2]).map(k=>[k,lvEnd(V,mv.v,pi,k)]).sort((a,b)=>b[1]-a[1]),RN={A:'создаёт движение',S:'помогает',T:'удерживает положение',C:'тормозит движение, удлиняясь'},
+   X0=Object.entries(ph[5]||{}).filter(a=>a[1]>=.15).sort((a,b)=>b[1]-a[1]),AL=sc.armLab&&!V.both?sc.armLab:null,isO=k=>/_o$/.test(k);
+  /* сцены с двумя руками в разных ролях (тест Эпли): отдельный список для каждой руки и кнопка «выделить на модели» */
+  const AK=k=>/^(trap|lev|rhom|serr|del|supra|infra|tmin|tmaj|subsc|pecMaj|pecMin|lat|cbr|bic|brach|tri|wext|wflex)/.test(k),
+   grp=AL?[[AL[0]+' – '+(mv.side===2?'правая':'левая'),k=>AK(k)&&!isO(k)],[AL[1]+' – '+(mv.side===2?'левая':'правая'),k=>AK(k)&&isO(k)],['Корпус',k=>!AK(k),1]]:[[null,()=>true]];
+  for(const G of grp){const L=L0.filter(a=>G[1](a[0])),X=X0.filter(a=>G[1](a[0]));
+   if(G[2]&&!L0.some(a=>G[1](a[0]))&&!X0.some(a=>G[1](a[0])))continue;
+   if(G[0]){el('h2','mvh2',G[0]);const ks=[...new Set([...L,...X].map(a=>a[0]))],ids=[...new Set(ks.flatMap(k=>mkParts(k,sd)))];
+    if(ids.length){const b=el('button','mvarm',G[2]?'Выделить на модели':'Выделить мышцы этой руки на модели');b.type='button';b.addEventListener('click',()=>{$('mvSheet').hidden=true;isolated=false;selectSet(ids,ids[0],G[0])})}}
+   const row2=(k,sub)=>{if(!G[0]||G[2])return row(k,sub);const n0=MK[k].n;MK[k].n=n0.replace(/ – другая сторона$/,'');try{row(k,sub)}finally{MK[k].n=n0}};
+   for(const g of[[.8,9,'Напряжение максимальное',1],[.55,.8,'Напряжение высокое',.7],[.3,.55,'Напряжение умеренное',.45],[0,.3,'Напряжение низкое',.2]]){const ks=L.filter(a=>a[1]>=g[0]&&a[1]<g[1]);if(!ks.length)continue;const h=el('h3','mvh',g[2]);h.style.setProperty('--c','rgb('+heat(g[3]).map(Math.round).join(',')+')');ks.forEach(a=>row2(a[0],RN[ph[2][a[0]]]+(ph[5]&&ph[5][a[0]]>=.15?' · работает в удлинённом положении':'')))}
+   if(!L.length)el('p','cap',G[0]?'Заметной работы мышц этой руки нет.':'В этой фазе заметной работы мышц нет.');
+   if(X.length){const h=el('h3','mvh',G[0]?'Растянуты':'Растянуты – антагонисты и соседние мышцы');h.style.setProperty('--c','rgb('+strCol(.6).map(Math.round).join(',')+')');X.forEach(a=>row2(a[0],'растянута '+stName(a[1])+(ph[2][a[0]]?' · при этом работает':'')))}}
+  if(X0.length)el('p','cap','Степень растяжения – оценка по положению сустава в конце движения. Если растянутая мышца укорочена или болезненна, она может ограничивать это движение – это версия для проверки, не вывод.');
   if(m.comp)el('p','cap','Чем обычно подменяют (версия для проверки, не вывод): '+m.comp);
   el('p','cap','Остальные мышцы серые: их участие в этом движении минимально или не описано.');if(sc.src.length)srcLine(sc.src)}
 /* ===== Вторая рука в сидячих сценах: варианты положения. Поза второй руки подгоняется под опору для каждого варианта сцены;
@@ -3023,7 +3032,7 @@ const S_TE0=SRC.length;SRC.push(
  {t:'Ichikawa и соавт., 2024, J Phys Ther Sci 36(3). Поворот грудного отдела: сравнение клинических тестов с МРТ.',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC10904216',chk:'сверено по резюме публикации'},
  {t:'StatPearls: признак Тренделенбурга (NBK555987).',u:'https://www.ncbi.nlm.nih.gov/books/NBK555987/',chk:'сверено по тексту страницы'});
 const T_MCL=S_TE0,T_TAT=S_TE0+1,T_LUD=S_TE0+2,T_LOH=S_TE0+3,T_LEW=S_TE0+4,T_CRM=S_TE0+5,T_DOM=S_TE0+6,T_HAR=S_TE0+7,T_VIG=S_TE0+8,T_FPH=S_TE0+9,T_FER=S_TE0+10,T_WIL=S_TE0+11,T_HN=S_TE0+12,T_DIM=S_TE0+13,T_CRO=S_TE0+14,T_FRE=S_TE0+15,T_BEN=S_TE0+16,T_HEB=S_TE0+17,T_MCG=S_TE0+18,T_JOH=S_TE0+19,T_ICH=S_TE0+20,T_STP=S_TE0+21;
-const TE_G='Тесты движения',TE_SUP={el:6,pl:20,fx:6,pr:150,sym:true},TE_BRA={el:40,pl:140,fx:120,pr:150,sym:true};
+const TE_G='Тесты движения',TE_SUP={el:6,pl:20,fx:6,pr:150,sym:true},TE_BRA={su:9.4,el:30.6,pl:140,ir:60,fx:100,pr:90,o:{su:7.5,el:24.5,pl:140,ir:60,fx:100,pr:90}};
 /* точки тела, по которым ставят модель на пол или на стол: поверхность корпуса, суставы конечностей, голова */
 function tePts(S){const a=[],V=(x,y,z)=>new THREE.Vector3(x,y,z);for(const y of[.86,.98,1.1,1.22,1.34,1.46])for(const x of[-.15,0,.15])for(const z of[-.115,.1])a.push([trunkPt(V(x,y,z),S),0]);
   for(const q of[1,2]){const R=M.rig[q];a.push([legPoint(q,R.kn,S,true),.05],[legPoint(q,R.ank,S),.04],[legPoint(q,[R.ank[0],M.min[1],R.ank[2]-.05],S,false,true),0],[legPoint(q,[R.ank[0],M.min[1],R.ank[2]+.15],S,false,true),0],[posePoint(q,3,R.el,S),.04],[posePoint(q,4,R.wr,S),.03]);
@@ -3046,28 +3055,28 @@ function teVar(e,sc){const R0=e.R0?{...e.R0}:sc.R0F?tePose({F:sc.R0F,Fo:sc.R0Fo,
   const cap=e.txt.split(/(?<=[.!?])\s/)[0]+' Подробнее – в «Мышцах по ролям».';
   return{n:e.n,both,K:e.K||(e.mid?[[0,R0],[.12,R0],[.26,tePose(e.mid,sc.base)],[.38,W],[1,W]]:hold(R0,W)),rootFn:e.rootFn,cam:e.cam,pinX:e.pinX,pinO:e.pinO,teBox:e.box,
     ph:[['Исходное положение',.12,{},e.st0||sc.st0,null,{}],[sc.ph1||'Выполнение',.38,map(e.r,.7),e.txt,null,map(e.x,.7),cap],[sc.ph2||'Конечное положение',1,map(e.r),e.txt+(e.chk?' Что смотреть: '+e.chk:''),null,map(e.x),cap]]}}
-function teMake(sc){const o={id:sc.id,stx:1,g:TE_G,n:sc.n,t:sc.t,dur:6,ld:sc.ld||.7,nofind:1,src:sc.src||[],q:sc.q||[],lim:TE_LIM+(sc.lim?' '+sc.lim:''),sideNote:sc.sideNote==null?'Проверяемая сторона – выбранная. ':sc.sideNote,cam:sc.cam,seat:sc.seat||0,lie:sc.lie||0,rootFn:sc.rootFn,pf:sc.pf};o.vars=sc.vars.map(e=>teVar(e,sc));return o}
-const tePF={floor:(S,c,show)=>flr(show),mat:(S,c,show)=>pfMat(show,.2),
+function teMake(sc){const o={id:sc.id,stx:1,g:TE_G,n:sc.n,t:sc.t,dur:6,ld:sc.ld||.7,nofind:1,src:sc.src||[],q:sc.q||[],lim:TE_LIM+(sc.lim?' '+sc.lim:''),sideNote:sc.sideNote==null?'Проверяемая сторона – выбранная. ':sc.sideNote,cam:sc.cam,seat:sc.seat||0,lie:sc.lie||0,rootFn:sc.rootFn,pf:sc.pf,armLab:sc.armLab};o.vars=sc.vars.map(e=>teVar(e,sc));return o}
+const teKZ={},tePF={floor:(S,c,show)=>flr(show),mat:(S,c,show)=>pfMat(show,.2),
   table:(S,c,show)=>{show('wA',0,.71,-.45).scale.set(.62,.06,1.15);show('pfloor',0,-.012,-.2).scale.set(1.4,.02,2.6)},
-  bridge:(S,c,show)=>{const h=teW(S,teHeel(S));show('wA',h.x,.3,h.z+.04).scale.set(.4,.6,.4);pfMat(show,.2)},
+  bridge:(S,c,show)=>{const h=teW(S,teHeel(S));show('wA',h.x,.3,h.z+.04).scale.set(.4,.6,.4);pfMat(show,-.15,3.2)},
   wall:(S,c,show)=>{const a=teW(S,legPoint(mv.side,M.rig[mv.side].ank,S));show('wB',0,M.min[1]+1.1,a.z+TE_WALL+.03).scale.set(1.6,2.2,.05);flr(show)},
-  knee:(S,c,show)=>{const k=teW(S,legPoint(mv.side,M.rig[mv.side].kn,S,true));show('wB',0,M.min[1]+1.1,k.z+.07).scale.set(1.6,2.2,.05);flr(show)}};
+  knee:(S,c,show)=>{/* стена стоит там, где колено в конце выпада, и не едет вместе с коленом */const key=SCN[mv.sc].id+':'+S.vi+':'+mv.side;let z=teKZ[key];if(z==null){const T=mv.st[2];if(T&&T!==S){mvState(2,S.vi,.6);z=teKZ[key]=teW(T,legPoint(mv.side,M.rig[mv.side].kn,T,true)).z+.07}else z=teW(S,legPoint(mv.side,M.rig[mv.side].kn,S,true)).z+.07}show('wB',0,M.min[1]+1.1,z).scale.set(1.6,2.2,.05);flr(show)}};
 const TE_Q=(q,f)=>[{q,f}],TE_AM={F:{el:-35,pl:90,ir:20,fx:15},Fo:{el:120,pl:10,ir:-40,fx:30}};
 {const CB={loc:[0,1.25,0],r:.62,rh:.85,az:3.05,pol:1.42},CBF={loc:[0,1.0,0],r:.95,rh:.95,az:3.05,pol:1.42},CS={loc:[0,1.0,.1],r:.95,rh:.9,az:1.4,pol:1.42},CN={loc:[0,1.45,.05],r:.4,rh:.9,az:.6,pol:1.4};
  const L=[
  /* ---------- плечо и лопатка ---------- */
  teMake({id:'te_apley',n:'Тест Эпли: руки за спиной',t:'Тест: одна рука тянется к лопаткам сверху, другая снизу',cam:CB,src:[S_MAL,S_WAK],q:TE_Q('Сколько сантиметров между пальцами? Одинаково ли с обеих сторон?','Пальцы за спиной не сходятся'),
-  st0:'Стоит прямо, руки опущены.',ph1:'Руки заводятся за спину',ph2:'Руки за спиной',sideNote:'Выбранная рука – нижняя, другая – верхняя. ',lim:'Тест показывает сумму движений плеча, лопатки, локтя и грудного отдела; какое звено ограничивает, он не говорит.',
+  st0:'Стоит прямо, руки опущены.',ph1:'Руки заводятся за спину',ph2:'Руки за спиной',sideNote:'Выбранная рука – нижняя, другая – верхняя; в «Мышцах по ролям» у каждой руки свой список. ',armLab:['Нижняя рука','Верхняя рука'],lim:'Тест показывает сумму движений плеча, лопатки, локтя и грудного отдела; какое звено ограничивает, он не говорит.',
   vars:[{n:'Пальцы сходятся',mid:TE_AM,F:{el:-55,pl:110,ir:80,fx:120},Fo:{el:170,pl:40,ir:-60,fx:135},
-     r:{sel:{subsc:'A.6',delP:'S.4',lat:'S.4',tmaj:'S.4',rhom:'S.4',pecMin:'S.35'},oth:{delA:'A.6',delM:'S.5',serr:'A.6',trapL:'S.5',trapU:'S.4',infra:'A.5',tmin:'S.45',bic:'T.3',brach:'T.3'}},
-     x:{sel:{delA:.85,infra:.75,tmin:.65,pecMaj:.6,cbr:.6,supra:.55,bic:.5},oth:{lat:.75,tmaj:.7,pecMaj:.55,tri:.75,subsc:.55}},
+     r:{sel:{subsc:'A.6',delP:'S.4',lat:'S.4',tmaj:'S.4',brach:'A.5',bic:'S.3',rhom:'S.4',pecMin:'S.35'},oth:{delA:'A.6',delM:'S.5',supra:'S.4',serr:'A.6',trapL:'S.5',trapU:'S.4',infra:'A.5',tmin:'S.45',tri:'C.3'}},
+     x:{sel:{delA:.85,infra:.75,tmin:.65,pecMaj:.6,cbr:.6,supra:.55},oth:{lat:.75,tmaj:.7,pecMaj:.55,tri:.75,subsc:.55}},
      txt:'Нижняя рука поворачивается внутрь и уходит назад, верхняя поднимается и поворачивается наружу; пальцы почти сходятся между лопатками. Нижней рукой выше крестца кисть поднимает в основном сгибание локтя ['+S_WAK+'], а заметную часть движения даёт лопатка ['+S_MAL+'].',chk:'расстояние между пальцами и разницу сторон; поднимается ли надплечье, наклоняется ли корпус.'},
    {n:'Нижняя рука не идёт выше крестца',mid:TE_AM,F:{el:-35,pl:90,ir:50,fx:45},Fo:{el:170,pl:40,ir:-60,fx:135},
-     r:{sel:{subsc:'A.7',delP:'S.5',lat:'S.4',pecMin:'S.5',lev:'S.4'},oth:{delA:'A.6',serr:'A.6',trapL:'S.5',infra:'A.5',tmin:'S.45'}},
+     r:{sel:{subsc:'A.7',delP:'S.5',lat:'S.4',brach:'A.4',pecMin:'S.5',lev:'S.4'},oth:{delA:'A.6',supra:'S.4',serr:'A.6',trapL:'S.5',infra:'A.5',tmin:'S.45',tri:'C.3'}},
      x:{sel:{delA:.95,infra:.9,tmin:.85,supra:.7,pecMaj:.6},oth:{lat:.75,tmaj:.7,tri:.75}},
      txt:'Кисть нижней руки останавливается у крестца. Версия: не хватает поворота плеча внутрь, разгибания или приведения; ограничивать могут задние отделы плеча (подостная, малая круглая, задняя часть дельтовидной, капсула) – это нужно проверять отдельно.',chk:'поворот плеча внутрь лёжа на спине с плечом в сторону; не наклоняется ли корпус вперёд, чтобы «дотянуться».'},
    {n:'Верхняя рука не опускается за голову',mid:TE_AM,F:{el:-55,pl:110,ir:80,fx:120,lean:-6},Fo:{el:148,pl:40,ir:-25,fx:120},
-     r:{sel:{subsc:'A.6',delP:'S.4',ql:'S.4',obl:'S.4'},oth:{delA:'A.7',serr:'A.7',trapU:'S.6',infra:'A.6',tmin:'S.5'}},
+     r:{sel:{subsc:'A.6',delP:'S.4',brach:'A.5',ql:'S.4',obl:'S.4'},oth:{delA:'A.7',supra:'S.5',serr:'A.7',trapU:'S.6',infra:'A.6',tmin:'S.5',tri:'C.3'}},
      x:{sel:{delA:.85,infra:.75,tmin:.65},oth:{lat:.95,tmaj:.9,pecMaj:.7,tri:.85,subsc:.75}},
      txt:'Локоть верхней руки смотрит вперёд, а не вверх, кисть остаётся у затылка; корпус уходит в сторону. Версия: подъём руки ограничивают широчайшая, большая круглая, большая грудная или нехватка разгибания грудного отдела.',chk:'подъём прямых рук лёжа на спине: ложится ли рука на пол без прогиба поясницы.'}]}),
  teMake({id:'te_wall',n:'Отжимание от стены: лопатка',t:'Тест: отжаться от стены и посмотреть, прижата ли лопатка',cam:{loc:[0,1.2,.25],r:.8,rh:.75,az:2.5,pol:1.35},rootFn:teWallRoot,pf:tePF.wall,src:[T_LUD,T_LOH],sideNote:'',ph1:'Опускание к стене',ph2:'Локти согнуты',
@@ -3148,10 +3157,10 @@ const TE_Q=(q,f)=>[{q,f}],TE_AM={F:{el:-35,pl:90,ir:20,fx:15},Fo:{el:120,pl:10,i
      txt:'Бедро остаётся выше горизонтали. Тест принято связывать с подвздошно-большеберцовым трактом, но на телах его пересечение не меняло результат, а пересечение средней и малой ягодичных и капсулы меняло ['+T_WIL+']. Версия: ограничивают средняя и малая ягодичные, капсула или напрягатель широкой фасции.',chk:'пальпаторно эти мышцы; не уходит ли таз назад.'}]}),
  teMake({id:'te_bridge',n:'Мостик на одной ноге',t:'Тест: пятка на опоре 60 см, поднимать таз одной ногой до отказа',cam:{loc:[0,.95,0],r:1.45,rh:.5,az:1.57,pol:1.3},rootFn:teBridge,pf:tePF.bridge,lie:1,src:[T_FRE],sideNote:'Опорная нога – выбранная. ',ph1:'Подъём таза',ph2:'Таз вверху',
   q:TE_Q('Сколько повторов на каждой ноге? Есть ли разница сторон?','Мостик на одной ноге: мало повторов'),
-  R0:{...TE_BRA,hip:45,knee:20,hipO:90,kneeO:90},st0:'Лежит на спине, пятка на опоре, другая нога согнута.',
-  vars:[{n:'Таз поднят',W:{...TE_BRA,hip:0,knee:20,hipO:90,kneeO:90},r:{sel:{ham:'A.8',gmax:'A.7',gmed:'S.4',addH:'S.3'},mid:{erL:'T.5',obl:'T.4'}},x:{sel:{ilio:.45,rf:.4}},
+  R0:{...TE_BRA,hip:45,knee:20,hipO:90,kneeO:90},st0:'Лежит на спине, руки скрещены на груди, пятка на опоре, другая нога согнута и поднята.',
+  vars:[{n:'Таз поднят',W:{...TE_BRA,hip:0,knee:20,hipO:90,kneeO:90,nf:40},r:{sel:{ham:'A.8',gmax:'A.7',gmed:'S.4',addH:'S.3'},mid:{erL:'T.5',obl:'T.4'}},x:{sel:{ilio:.45,rf:.4}},
      txt:'Таз поднимается до прямой линии плечо – колено при колене, согнутом примерно на 20°: работают задняя группа бедра и большая ягодичная. У футболистов с будущей травмой правой задней поверхности бедра результат правой ноги до сезона был ниже: около 20 повторов против 26 ['+T_FRE+'].',chk:'число повторов до отказа и разницу сторон.'},
-   {n:'Таз проседает',W:{...TE_BRA,hip:28,knee:20,hipO:90,kneeO:90,lean:5},r:{sel:{ham:'A.7',gmax:'A.4',gmed:'S.3'},mid:{erL:'T.6',ql:'T.4'}},x:{sel:{ilio:.2}},
+   {n:'Таз проседает',W:{...TE_BRA,hip:28,knee:20,hipO:90,kneeO:90,lean:5,nf:14},r:{sel:{ham:'A.7',gmax:'A.4',gmed:'S.3'},mid:{erL:'T.6',ql:'T.4'}},x:{sel:{ilio:.2}},
      txt:'Таз не доходит до прямой линии и перекашивается. Версия: устают задняя группа бедра и большая ягодичная; поясница пытается доделать движение.',chk:'на каком повторе таз начинает проседать.'}]}),
  /* ---------- колено и стопа ---------- */
  teMake({id:'te_sls',n:'Присед на одной ноге',t:'Тест: стоя на одной ноге медленно присесть и встать',cam:{loc:[0,.85,.1],r:.95,rh:.85,az:.25,pol:1.42},rootFn:stepRoot,pf:tePF.floor,src:[T_CRO,T_DIM],sideNote:'Опорная нога – выбранная. ',ph1:'Опускание',ph2:'Нижняя точка',
@@ -3163,7 +3172,7 @@ const TE_Q=(q,f)=>[{q,f}],TE_AM={F:{el:-35,pl:90,ir:20,fx:15},Fo:{el:120,pl:10,i
    {n:'Колено внутрь, таз опускается',pinX:1,F:{both:true,el:80,pl:90,fx:4,hip:58,knee:72,hg:20,hab:-10,hro:-12,lean:-6},P:{hipO:55,kneeO:25,flat:1,roll:6,kv:3},
      r:{sel:{quad:'C.8',gmax:'C.4',gmed:'T.4',tfl:'T.6',addH:'T.6',calf:'T.4'},mid:{ql:'T.5',obl:'T.4'}},x:{sel:{gmed:.45,gmin:.4,rotH:.45,pir:.4}},
      txt:'Колено уходит внутрь, таз на стороне поднятой ноги опускается, корпус наклоняется к опорной ноге. Версия: слабость отводящих и наружных вращателей бедра. Связь теста с силой отведения у здоровых активных людей слабая, поэтому его дополняют прямой проверкой силы ['+T_DIM+'].',chk:'силу отведения бедра лёжа на боку; стопу – не заваливается ли свод.'}]}),
- teMake({id:'te_lunge',n:'Колено к стене',t:'Тест тыльного сгибания стопы: выпад коленом к стене, пятка на полу',cam:{loc:[0,.6,.2],r:.95,rh:.6,az:1.5,pol:1.38},rootFn:plantRoot,pf:tePF.knee,src:[T_BEN],sideNote:'Проверяемая нога – выбранная, она впереди. ',ph1:'Выпад',ph2:'Колено у стены',
+ teMake({id:'te_lunge',n:'Колено к стене',t:'Тест тыльного сгибания стопы: выпад коленом к стене, пятка на полу',cam:{loc:[0,.6,.1],r:1.1,rh:.6,az:2.2,pol:1.35},rootFn:plantRoot,pf:tePF.knee,src:[T_BEN],sideNote:'Проверяемая нога – выбранная, она впереди. ',ph1:'Выпад',ph2:'Колено у стены',
   q:TE_Q('На каком расстоянии от стены стоят пальцы, когда колено ещё касается стены без отрыва пятки?','Колено не достаёт до стены без отрыва пятки'),
   R0:{hipO:-12,kneeO:8,flatO:0,flat:1},st0:'Стоит лицом к стене, проверяемая стопа впереди.',
   vars:[{n:'Пятка на полу',pinX:1,W:{hip:30,knee:70,ank:-40,flat:1,hipO:-15,kneeO:30,flatO:0,fwd:6},r:{sel:{quad:'C.6',tibA:'S.4',gmax:'T.3',calf:'C.4'}},x:{sel:{calf:.9,toeF:.35,tibP:.3}},
@@ -3180,18 +3189,18 @@ const TE_Q=(q,f)=>[{q,f}],TE_AM={F:{el:-35,pl:90,ir:20,fx:15},Fo:{el:120,pl:10,i
  /* ---------- корпус ---------- */
  teMake({id:'te_rot',n:'Повороты корпуса сидя',t:'Тест: сидя, руки скрещены на груди, повернуть корпус в стороны',cam:{loc:[0,1.15,0],r:.8,rh:1.1,az:.3,pol:.75},seat:1,src:[T_JOH,T_ICH],sideNote:'Поворот – в выбранную сторону. ',ph1:'Поворот',ph2:'Конечное положение',
   q:TE_Q('В какую сторону поворот меньше? Поворачивается ли таз или наклоняется корпус?','Поворот корпуса ограничен в одну сторону'),
-  base:{sit:true},R0F:{sit:true,both:true,el:75,pl:150,fx:120},st0:'Сидит прямо, бёдра и колени под прямым углом, руки скрещены на груди.',
+  base:{sit:true},R0F:{sit:true,el:40,pl:140,ir:60,fx:100},R0Fo:{sit:true,el:32,pl:140,ir:60,fx:100},st0:'Сидит прямо, бёдра и колени под прямым углом, руки скрещены на груди.',
   lim:'Сидя движение складывается из грудного отдела и подвижности соседних звеньев; с МРТ такие клинические тесты согласуются ограниченно ['+T_ICH+'].',
-  vars:[{n:'Свободный поворот',both:1,F:{sit:true,both:true,el:75,pl:150,fx:120,tw:40},r:{mid:{obl:'A.6',erT:'S.4',lumbD:'S.35',trAbd:'T.3'}},x:{mid:{obl:.55,lat:.35,erT:.3}},
+  vars:[{n:'Свободный поворот',both:1,F:{sit:true,el:40,pl:140,ir:60,fx:100,tw:40},Fo:{sit:true,el:32,pl:140,ir:60,fx:100},r:{mid:{obl:'A.6',erT:'S.4',lumbD:'S.35',trAbd:'T.3'}},x:{mid:{obl:.55,lat:.35,erT:.3}},
      txt:'Корпус поворачивается вокруг вертикали, таз неподвижен: работают косые мышцы живота – наружная противоположной и внутренняя своей стороны. Поворот сидя надёжно измеряется: ошибка измерения около 1,5–2° ['+T_JOH+'].',chk:'угол поворота и разницу сторон.'},
-   {n:'Поворот с наклоном',both:1,F:{sit:true,both:true,el:75,pl:150,fx:120,tw:22,lean:9,fwd:10},r:{mid:{obl:'A.6',ql:'S.45',erL:'T.4',erT:'S.3'}},x:{mid:{obl:.45}},
+   {n:'Поворот с наклоном',both:1,F:{sit:true,el:40,pl:140,ir:60,fx:100,tw:22,lean:9,fwd:10},Fo:{sit:true,el:32,pl:140,ir:60,fx:100},r:{mid:{obl:'A.6',ql:'S.45',erL:'T.4',erT:'S.3'}},x:{mid:{obl:.45}},
      txt:'Поворот добирается наклоном в сторону и вперёд. Версия: ограничен поворот в грудном отделе; амплитуду ищут в соседних звеньях.',chk:'повторить с палкой за спиной или в позиции с зафиксированной поясницей.'}]})];
  /* планки: позы взяты из сцен «Планка» и «Боковая планка» */
  {const pk=SCN.find(s=>s.id==='plank'),sb=SCN.find(s=>s.id==='x_side');if(pk&&sb){L.push(teMake({id:'te_core',n:'Планка и боковая планка на время',t:'Тест выносливости мышц корпуса: удерживать планку до отказа',lie:1,src:[T_MCG],sideNote:'В боковой планке опорная сторона – выбранная. ',ph1:'Выход в планку',ph2:'Удержание',pf:(S,c,show,V)=>{const f=(V&&/Боковая/.test(V.n)?sb.pf:pk.pf);if(f)f(S,c,show,V);else pfMat(show,.2)},
    q:TE_Q('Сколько секунд держится каждая планка? Есть ли разница между правой и левой боковой?','Планка или боковая планка удерживается мало'),
-   vars:[{n:'Планка на предплечьях',both:1,K:pk.vars[0].K,rootFn:pk.rootFn,cam:pk.cam,r:{mid:{recAbd:'T.7',obl:'T.6',trAbd:'T.5',quad:'T.4',serr:'T.5',delA:'T.4',pecMaj:'T.3',gmax:'T.3'}},x:{mid:{erL:.15}},
+   vars:[{n:'Планка на предплечьях',st0:'Лежит на животе, опора на предплечья и носки.',both:1,K:pk.vars[0].K,rootFn:pk.rootFn,cam:pk.cam,r:{mid:{recAbd:'T.7',obl:'T.6',trAbd:'T.5',quad:'T.4',serr:'T.5',delA:'T.4',pecMaj:'T.3',gmax:'T.3'}},x:{mid:{erL:.15}},
       txt:'Тело прямой линией от затылка до пяток: прогибу поясницы сопротивляются мышцы живота, лопатки держит передняя зубчатая.',chk:'время до момента, когда таз провисает или поднимается.'},
-    {n:'Боковая планка',K:sb.vars[0].K,rootFn:sb.rootFn,cam:sb.cam,r:{sel:{obl:'T.7',ql:'T.6',gmed:'T.6',gmin:'T.5',addH:'T.3',delM:'T.4',serr:'T.4'},oth:{gmed:'T.4',obl:'T.4'},mid:{erL:'T.4'}},x:{},
+    {n:'Боковая планка',st0:'Лежит на боку, опора на предплечье, ноги вытянуты.',K:sb.vars[0].K,rootFn:sb.rootFn,cam:sb.cam,r:{sel:{obl:'T.7',ql:'T.6',gmed:'T.6',gmin:'T.5',addH:'T.3',delM:'T.4',serr:'T.4'},oth:{gmed:'T.4',obl:'T.4'},mid:{erL:'T.4'}},x:{},
       txt:'Корпус держат боковые мышцы опорной стороны: косые, квадратная мышца поясницы, средняя ягодичная. В норме мужчины держали боковую планку примерно 65 % времени удержания разгибателей спины, женщины – 39 % ['+T_MCG+'].',chk:'время с каждой стороны и разницу между ними; для оценки полезны и соотношения времени удержания разных групп мышц ['+T_MCG+'].'}]}))}}
  SCN.push(...L);
  /* стойка на одной ноге – это и есть проба Тренделенбурга: добавляю источники и уточняю название */
@@ -3312,7 +3321,17 @@ function mkProps(){if(props.shelf)return;const mat=(c,o)=>new THREE.MeshBasicMat
   for(const k in props){props[k].visible=false;props[k].renderOrder=1;props[k].userData.q0=props[k].quaternion.clone();(WORLD_PROPS[k]?scene:propG).add(props[k])}}
 /* реквизит, который держат в руках, не наклоняется вместе с телом, когда оно ищет равновесие */
 const PROP_UP=['load','table','child','cush'],_pq=new THREE.Quaternion(),_px=new THREE.Vector3(1,0,0);
-function mvProps(S){for(const k of PROP_UP)if(props[k]&&props[k].userData.q0)props[k].quaternion.copy(props[k].userData.q0);for(const k in WORLD_PROPS)if(/^w[A-Z]$/.test(k)&&props[k]&&props[k].userData.q0)props[k].quaternion.copy(props[k].userData.q0);mvProps0(S);if(S.bal){_pq.setFromAxisAngle(_px,-S.bal);for(const k of PROP_UP)if(props[k]&&props[k].visible)props[k].quaternion.premultiply(_pq)}}
+/* пол и коврик подгоняются под тело: по всему движению варианта собираются нижние точки тела, и плоскость растягивается так, чтобы под ними был пол */
+const _ffC={};
+function fitFloor(S){const p=props.pfloor;if(!p||!p.visible||!mv.st[2]||S===mv.st[2])return;const sc=SCN[mv.sc];if(!sc||sc.kind)return;const key=sc.id+':'+S.vi+':'+mv.side;let b=_ffC[key];
+  if(!b){const top=p.position.y+p.scale.y/2,T=mv.st[2],w=v=>v.applyMatrix4(T.root);b=[1e9,-1e9,1e9,-1e9];
+    try{for(let i=0;i<=10;i++){mvState(2,S.vi,i/10);const pts=[];for(const q of[1,2]){const R=M.rig[q];pts.push(w(posePoint(q,3,R.gh,T)),w(posePoint(q,3,R.el,T)),palmFrame(q,T).c.clone().applyMatrix4(T.root),w(legPoint(q,R.hip,T,true)),w(legPoint(q,R.kn,T,true)),w(legPoint(q,R.ank,T)),w(legPoint(q,[R.ank[0],R.ank[1]-.04,R.ank[2]+.16],T)))}
+      pts.push(w(neckPoint([0,1.6,-.02],T)),w(neckPoint([0,1.72,-.03],T)));for(const v of pts)if(v.y<top+.45){b[0]=Math.min(b[0],v.x);b[1]=Math.max(b[1],v.x);b[2]=Math.min(b[2],v.z);b[3]=Math.max(b[3],v.z)}}}catch(e){b=null}
+    _ffC[key]=b||[0,0,0,0];b=_ffC[key]}
+  if(b[1]<b[0])return;const m=.16,x0=p.position.x-p.scale.x/2,x1=p.position.x+p.scale.x/2,z0=p.position.z-p.scale.z/2,z1=p.position.z+p.scale.z/2,
+    nx0=Math.min(x0,b[0]-m),nx1=Math.max(x1,b[1]+m),nz0=Math.min(z0,b[2]-m),nz1=Math.max(z1,b[3]+m);
+  if(nx0<x0||nx1>x1||nz0<z0||nz1>z1){p.position.x=(nx0+nx1)/2;p.position.z=(nz0+nz1)/2;p.scale.x=nx1-nx0;p.scale.z=nz1-nz0}}
+function mvProps(S){for(const k of PROP_UP)if(props[k]&&props[k].userData.q0)props[k].quaternion.copy(props[k].userData.q0);for(const k in WORLD_PROPS)if(/^w[A-Z]$/.test(k)&&props[k]&&props[k].userData.q0)props[k].quaternion.copy(props[k].userData.q0);mvProps0(S);fitFloor(S);if(S.bal){_pq.setFromAxisAngle(_px,-S.bal);for(const k of PROP_UP)if(props[k]&&props[k].visible)props[k].quaternion.premultiply(_pq)}}
 const _pm=new THREE.Matrix4(),_py=new THREE.Vector3(0,1,0);
 /* плоский предмет лежит в ладони: длинной стороной к пальцам, лицевой – от ладони */
 function palmProp(p,S,sd,df,dn){const F=palmFrame(sd,S);p.position.copy(F.c).addScaledVector(F.n,dn==null?.012:dn).addScaledVector(F.f,df==null?.03:df);_pm.makeBasis(F.t,F.f,F.n);p.quaternion.setFromRotationMatrix(_pm);return p}
