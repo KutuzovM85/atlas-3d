@@ -388,6 +388,7 @@ const CAT_SEC=[['top','Топография'],['bone','Кости'],['conn','С�
 const CAT_ALL='muscle bone conn heart resp dig uro endo lymph art ven brain nerves sens';
 const cR=r=>p=>catReg(p)===r,cRe=(re,r)=>p=>re.test(p.en)&&(!r||r.includes(catReg(p)));
 const cBack=p=>!['ul','ll','skin'].includes(catReg(p))&&p.c[2]<-.035&&p.c[1]>.85&&p.c[1]<1.56;
+const CAT_FACEV=/^facial (artery|vein)|common facial|labial|angular (artery|vein)|maxillary (artery|veins)|superficial temporal|deep temporal|middle meningeal|alveolar|palatine|buccal artery|infra-orbital artery|pterygoid canal|sphenopalatine|transverse facial|mental branch|mylohyoid branch|retromandibular|submental|external carotid|posterior auricular|pharyngeal artery|^occipital (artery|vein)|lingual vein/i;
 const cEyeM=/(superior|inferior|lateral|medial) rectus(?! (capitis|abdominis|femoris))|(superior|inferior) oblique(?! part)|levator palpebrae/i;
 /* [id, область, раздел, название, слои вида, отбор, слои-контекст в рентгене, азимут камеры, полярный угол, сторона] */
 const CAT=[
@@ -400,9 +401,11 @@ const CAT=[
  ['hn_mnape','hn','mus','Мышцы затылка и задней поверхности шеи','muscle',cRe(/splenius|semispinalis (capitis|cervicis)|obliquus capitis|rectus capitis posterior|longissimus (capitis|cervicis)|iliocostalis cervicis|levator scapulae|descending part.*trapezius|interspinales cervicis|cervical intertransversarii|cervical rotator/i),'bone skin',Math.PI-.5],
  ['hn_mlar','hn','mus','Мышцы гортани, глотки и нёба','muscle resp',cRe(/arytenoid|crico|vocalis|aryepiglott|pharyngeal constrictor|palat|uvul|pharyngeus|glossus|veli palatini|epiglottis/i),'bone',.9],
  ['hn_meye','hn','mus','Мышцы глазного яблока','muscle sens',p=>(cEyeM.test(p.en)||(p.layer.id==='sens'&&/sclera|cornea|common tendinous ring/i.test(p.en)))&&p.side!==2,'bone',.75,null,1],
- ['hn_art','hn','vas','Артерии головного мозга','art',p=>catReg(p)==='hn'&&p.c[1]>1.5&&!/retinal|ciliary|ophthalmic|lacrimal/i.test(p.en),'bone brain',.9],
+ ['hn_art','hn','vas','Артерии головного мозга','art',p=>catReg(p)==='hn'&&p.c[1]>1.5&&!/retinal|ciliary|ophthalmic|lacrimal/i.test(p.en)&&!CAT_FACEV.test(p.en)&&!/carotid artery$|vertebral artery|^occipital artery/i.test(p.en),'bone brain',.9],
  ['hn_eyev','hn','vas','Сосуды и нервы глаза','art ven nerves',p=>/retinal|ciliary|ophthalmic|lacrimal (artery|nerve)|vorticose|optic nerve|oculomotor|trochlear|abducens|nasociliary|frontal nerve|supra-?orbital|supratrochlear|infratrochlear|ethmoidal nerve/i.test(p.en)&&p.side!==2,'bone sens',.75,null,1],
- ['hn_neckv','hn','vas','Сосуды шеи','art ven',p=>/carotid|jugular|vertebral (artery|vein)|subclavian|thyroid (artery|vein)|brachiocephalic|basilar/i.test(p.en)&&p.c[1]>1.33&&catReg(p)!=='ul','bone muscle',.45],
+ ['hn_neckv','hn','vas','Сосуды шеи','art ven',p=>/carotid|jugular|vertebral (artery|vein)|subclavian|thyroid (artery|vein)|brachiocephalic|basilar|^facial (artery|vein)|common facial|lingual vein|^occipital (artery|vein)|posterior auricular|pharyngeal artery|retromandibular|submental/i.test(p.en)&&p.c[1]>1.33&&catReg(p)!=='ul','bone muscle',.45],
+ ['hn_facev','hn','vas','Сосуды лица, височной и подвисочной областей','art ven',p=>CAT_FACEV.test(p.en)&&p.c[1]>1.42&&catReg(p)!=='ul','bone skin',.75],
+ ['hn_sinus','hn','vas','Синусы твёрдой мозговой оболочки и яремные вены','ven',p=>/sinus|basilar venous plexus|internal jugular/i.test(p.en)&&p.c[1]>1.38&&p.layer.id==='ven','bone brain',.9],
  ['hn_cn','hn','nrv','Черепные нервы','nerves',p=>catReg(p)==='hn'&&!/brachial plexus/i.test(p.en),'bone brain',.9],
  ['hn_brain','hn','nrv','Головной мозг','brain',cR('hn'),'bone skin',.9],
  ['hn_plex','hn','nrv','Корешки плечевого сплетения и шейные нервы','nerves',p=>/brachial plexus|phrenic|cervical (spinal )?nerve|accessory nerve|cervical plexus/i.test(p.en)&&p.c[1]>1.25,'bone muscle',.5],
@@ -723,8 +726,8 @@ $('q').addEventListener('input',e=>renderFound(e.target.value));
 
 /* ---------- сохранённые виды ---------- */
 const VKEY='atlas.views.v1';let views=store(VKEY)||[];
-function snapshot(){return{cam:camera.position.toArray(),tg:controls.target.toArray(),layers:LAYERS.filter(l=>l.on).map(l=>l.id),spread,clip:[clipAx,clipSign,+$('clipPos').value],hidden:[...hidden],region,peel}}
-function applyView(v){LAYERS.forEach(l=>setLayer(l,v.layers.includes(l.id)));hidden.clear();(v.hidden||[]).forEach(i=>hidden.add(i));isolated=false;select(-1);
+function snapshot(){return{mver:M.ver||1,cam:camera.position.toArray(),tg:controls.target.toArray(),layers:LAYERS.filter(l=>l.on).map(l=>l.id),spread,clip:[clipAx,clipSign,+$('clipPos').value],hidden:[...hidden],region,peel}}
+function applyView(v){LAYERS.forEach(l=>setLayer(l,v.layers.includes(l.id)));hidden.clear();/* после пересборки модели номера структур меняются: скрытые из старых видов не переносим */if((v.mver||1)===(M.ver||1))(v.hidden||[]).forEach(i=>hidden.add(i));isolated=false;select(-1);
   peel=v.peel||0;setPeel(peel);clipSign=v.clip[1];$('clipPos').value=v.clip[2];setClip(v.clip[0]);markRegion(-1);setSpread(v.spread);anim=null;
   controls.target.fromArray(v.tg);camera.position.fromArray(v.cam);paint()}
 function renderViews(){const ul=$('vlist');ul.textContent='';views.forEach((v,i)=>{const li=document.createElement('li'),a=document.createElement('button'),d=document.createElement('button');
@@ -3787,5 +3790,5 @@ $('mvInfo').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('mvFind').addEventListener('click',()=>mvSheet('find'));$('mvCard').addEventListener('click',()=>mvSheet('client'));$('mvPalp').addEventListener('click',()=>mvSheet('palp'));$('mvClear').addEventListener('click',()=>{mv.mk[1].clear();mv.mk[2].clear();mvRefresh()});
 $('mvSheetClose').addEventListener('click',()=>{$('mvSheet').hidden=true});
 
-window.__atlas={get M(){return M},catBuild:()=>catBuild().map(P=>P.id+':'+P.ids.length),catApply:id=>{catApply(id);snap()},catIds:()=>catBuild().map(P=>P.id),setSk2:v=>{U.uSk2.value=v?1:0;dirty=true},get meshes(){return meshes},get U(){return U},setSUV:v=>{SUV=v},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
+window.__atlas={get M(){return M},catBuild:()=>catBuild().map(P=>P.id+':'+P.ids.length),catApply:id=>{catApply(id);snap()},catIds:()=>catBuild().map(P=>P.id),layers:ids=>{LAYERS.forEach(l=>setLayer(l,ids.includes(l.id)));focus=null;paint()},fly:(t,d,az,pol)=>{flyTo(new THREE.Vector3(t[0],t[1],t[2]),d,az,pol);snap()},ghost:on=>{ghostFn=on&&catCur?catCur.gf:null;paint()},setSk2:v=>{U.uSk2.value=v?1:0;dirty=true},get meshes(){return meshes},get U(){return U},setSUV:v=>{SUV=v},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
 })();
