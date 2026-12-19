@@ -287,6 +287,7 @@ function legPoint(sd,pt,S,thigh,foot){const R=M.rig[sd],L=S.leg,a=sd===1?L.x:L.z
 let SK2=null,DLT=[.15,.85];
 function sk2Region(p){if(p.sysId!=='muscular'||!p.skin||!p.side)return false;const code=p.skin[0]%1000,md=Math.floor(code/100),bA=Math.floor(code%100/10),bB=code%10;
   if(/sternocleidomastoid|omohyoid|deltoid|infraspinatus|supraspinatus|subscapularis|teres|biceps|triceps|brachialis|pronator|anconeus/i.test(p.en))return false;return(md===1&&bA<=2&&bB>=1&&bB<=3)||(md===2&&(bA===2||bA===1&&/deltoid/i.test(p.en)))}
+let SK2IT=8;
 function sk2Build(){if(SK2||!M.rig)return;const _t0=performance.now();const sk=meshes.skeletal;if(!sk)return;const pos=sk.geometry.attributes.position.array,mn=M.min,ex=M.ext,dec=(j,o)=>[pos[j*3]/65535*ex[0]+mn[0],pos[j*3+1]/65535*ex[1]+mn[1],pos[j*3+2]/65535*ex[2]+mn[2]];
   const off={};for(let i=0;i<parts.length;i++){const p=parts[i];if(!(p.sysId in off))off[p.sysId]=0;p._vo=off[p.sysId];off[p.sysId]+=p.v}
   const take=(re,side,n)=>{const out=[];parts.forEach(p=>{if(p.sysId!=='skeletal'||!re.test(p.en))return;if(side&&p.side!==side)return;const st=Math.max(1,Math.floor(p.v/n));for(let j=0;j<p.v;j+=st)out.push(dec(p._vo+j))});return out};
@@ -298,12 +299,18 @@ function sk2Build(){if(SK2||!M.rig)return;const _t0=performance.now();const sk=m
   const WP=(i,x,y,z)=>{const p=parts[i],code=p.skin[0]%1000,md=Math.floor(code/100);if(md===2&&/deltoid/i.test(p.en)){const R=M.rig[p.side],a0=R.ac,e=[0,1,2].map(k=>R.gh[k]+(R.el[k]-R.gh[k])*.42),d=[e[0]-a0[0],e[1]-a0[1],e[2]-a0[2]],dd=d[0]*d[0]+d[1]*d[1]+d[2]*d[2],
       t=ss(DLT[0],DLT[1],((x-a0[0])*d[0]+(y-a0[1])*d[1]+(z-a0[2])*d[2])/dd),w=[0,0,0,0];w[Math.floor(code%100/10)]+=1-t;w[3]+=t;return w}if(md!==1||/trapezius/i.test(p.en))return W(p.side,x,y,z);const bA=Math.floor(code%100/10),bB=code%10,o=NT+i*4,
     t=ss(.12,.92,((x-skData[i*4])*skData[o]+(y-skData[i*4+1])*skData[o+1]+(z-skData[i*4+2])*skData[o+2])/Math.max(skData[o+3],1e-4)),w=[0,0,0,0];if(bB===3&&bA<2){const mid=/pectoralis major/i.test(p.en)?1:2;w[bA]+=(1-t)*(1-t);w[mid]+=2*t*(1-t);w[3]+=t*t}else{w[bA]+=1-t;w[bB]+=t}return w};
-  SK2={W,WP,reg:new Set()};const g=meshes.muscular.geometry,mp=g.attributes.position.array,sw=g.attributes.skw.array;
-  parts.forEach((p,i)=>{if(!sk2Region(p))return;SK2.reg.add(i);for(let j=0;j<p.v;j++){const v=p._vo+j,x=mp[v*3]/65535*ex[0]+mn[0],y=mp[v*3+1]/65535*ex[1]+mn[1],z=mp[v*3+2]/65535*ex[2]+mn[2],w=WP(i,x,y,z);
-    sw[v*4]=Math.round(w[0]*255);sw[v*4+1]=Math.round(w[1]*255);sw[v*4+2]=Math.round(w[2]*255);sw[v*4+3]=Math.round(w[3]*.49*255)}});
+  SK2={W,WP,reg:new Set(),wv:new Map()};const g=meshes.muscular.geometry,mp=g.attributes.position.array,sw=g.attributes.skw.array,gi=g.index.array;
+  {let io=0;for(let i=0;i<parts.length;i++){const p=parts[i];if(p.sysId!=='muscular')continue;p._io=io;io+=p.n}}
+  /* веса костей сглаживаются по сетке мышцы: без резких скачков между соседними вершинами поверхность не рвётся при больших углах в плече */
+  parts.forEach((p,i)=>{if(!sk2Region(p))return;SK2.reg.add(i);const n=p.v,w=new Float32Array(n*4);
+    for(let j=0;j<n;j++){const v=p._vo+j,x=mp[v*3]/65535*ex[0]+mn[0],y=mp[v*3+1]/65535*ex[1]+mn[1],z=mp[v*3+2]/65535*ex[2]+mn[2],q=WP(i,x,y,z);w.set(q,j*4)}
+    if(!/deltoid|pectoralis major/i.test(p.en)){const nb=Array.from({length:n},()=>[]);for(let t=p._io;t<p._io+p.n;t+=3){const a=gi[t]-p._vo,b=gi[t+1]-p._vo,c=gi[t+2]-p._vo;nb[a].push(b,c);nb[b].push(a,c);nb[c].push(a,b)}
+      const w2=new Float32Array(n*4);for(let it=0;it<SK2IT;it++){for(let j=0;j<n;j++){const L=nb[j];for(let k=0;k<4;k++){let sum=0;for(const q of L)sum+=w[q*4+k];w2[j*4+k]=L.length?.5*w[j*4+k]+.5*sum/L.length:w[j*4+k]}}w.set(w2)}}
+    for(let j=0;j<n;j++){const v=p._vo+j;sw[v*4]=Math.round(w[j*4]*255);sw[v*4+1]=Math.round(w[j*4+1]*255);sw[v*4+2]=Math.round(w[j*4+2]*255);sw[v*4+3]=Math.round(w[j*4+3]*.49*255);
+      SK2.wv.set(i+':'+mp[v*3]+'_'+mp[v*3+1]+'_'+mp[v*3+2],[w[j*4],w[j*4+1],w[j*4+2],w[j*4+3]])}});
   g.attributes.skw.needsUpdate=true;U.uSk2.value=1;window.__sk2t=[Math.round(performance.now()-_t0),SK2.reg.size]}
 const _dq=[new THREE.Quaternion(),new THREE.Quaternion()],_dv=new THREE.Vector3(),_dm=new THREE.Vector3(),_ds=new THREE.Vector3();
-function sk2Point(i,p,B){const sd=parts[i].side,o=sd>1?5:0,w=SK2.WP(i,p.x,p.y,p.z),Ms=[B[0],B[1+o],B[2+o],B[3+o]],R=new THREE.Vector4(0,0,0,0),D=new THREE.Vector4(0,0,0,0);
+function sk2Point(i,p,B){const sd=parts[i].side,o=sd>1?5:0,mn=M.min,ex=M.ext,w=SK2.wv.get(i+':'+Math.round((p.x-mn[0])/ex[0]*65535)+'_'+Math.round((p.y-mn[1])/ex[1]*65535)+'_'+Math.round((p.z-mn[2])/ex[2]*65535))||SK2.WP(i,p.x,p.y,p.z),Ms=[B[0],B[1+o],B[2+o],B[3+o]],R=new THREE.Vector4(0,0,0,0),D=new THREE.Vector4(0,0,0,0);
   const c=parts[i].skin[0]%1000,kD=Math.floor(c/100)===1&&Math.floor(c%100/10)<2&&c%10===3?U.uSk2K.value:1,pL=new THREE.Vector3();if(kD<1)Ms.forEach((m,k)=>{if(w[k]>1e-5)pL.addScaledVector(p.clone().applyMatrix4(m),w[k])});
   Ms.forEach((m,k)=>{if(w[k]<1e-4)return;m.decompose(_dv,_dq[0],_ds);let q=_dq[0];if(R.x*q.x+R.y*q.y+R.z*q.z+R.w*q.w<0)q=q.clone().set(-q.x,-q.y,-q.z,-q.w);
     const t=_dv,dx=.5*(t.x*q.w+t.y*q.z-t.z*q.y),dy=.5*(-t.x*q.z+t.y*q.w+t.z*q.x),dz=.5*(t.x*q.y-t.y*q.x+t.z*q.w),dw=.5*(-t.x*q.x-t.y*q.y-t.z*q.z);
@@ -881,7 +888,7 @@ async function load(){
     return{en:a[0],sysId,layer,v:a[2],n:a[3],c:[a[4],a[5],a[6]],r:a[7],ru:a[8]||'',side:a[9],la:a[10]||'',ends:a[31]||0,ax:a[11],type,fact:a[13],groups:a[14],rot:a[15],fh:a[16],fe:a[17],depth:a[18]||0,host:a[19],kind:a[20],links:a[21],up:a[22],sup:a[23]||[],drn:a[24]||[],gland:a[25]||0,eo:a[26]||0,al:a[29]||0,skin:a[30]||0,lobe,rgb,k,kb,loaded:false,gname:''}});
   /* мышцы, чьё брюшко лежит на лопатке или на спине, а сухожилие идёт к плечевой кости: вес плеча растёт только у самого сустава – при подъёме руки брюшко остаётся на месте и не отрывается от лопатки и рёбер */
   if(M.rig)parts.forEach(p=>{if(!p.skin||!p.side||!M.rig[p.side])return;const sd=p.side,g=M.rig[sd].gh,sg=g[0]>0?1:-1;let o=null;
-    if(/^(Left|Right) (infraspinatus muscle|subscapularis|supraspinatus|teres major|teres minor)$/.test(p.en))o=p.c;else if(/^Latissimus dorsi/.test(p.en))o=[sg*.12,1.27,-.09];
+    if(/^(Left|Right) (infraspinatus muscle|subscapularis|supraspinatus|teres major|teres minor)$/.test(p.en)){o=p.c;/* надостная в новой сетке доходит до большого бугорка: начало перехода сдвинуто к позвоночному краю лопатки, чтобы изгиб над головкой плеча был плавным */if(/supraspinatus|infraspinatus|teres minor/i.test(p.en)){const k=/supraspinatus/i.test(p.en)?.6:.3;o=[p.c[0]+(p.c[0]-g[0])*k,p.c[1]+(p.c[1]-g[1])*k,p.c[2]+(p.c[2]-g[2])*k]}}else if(/^Latissimus dorsi/.test(p.en))o=[sg*.12,1.27,-.09];
     /* надколенник скользит по бедру и при сгибании колена поворачивается примерно на половину угла, а не целиком с голенью */if(/^(Left|Right) patella$/.test(p.en)&&p.skin[0]%100===2){p.skin=[p.skin[0]-2];return}if(!o)return;
     const d=[g[0]-o[0],g[1]-o[1],g[2]-o[2]],L=Math.hypot(...d);p.skin=[sd*1000+100+(/^Latissimus/.test(p.en)?3:23),o[0],o[1],o[2],d[0]/L,d[1]/L,d[2]/L,L]});
   parts.forEach((p,i)=>{const k=p.skin;if(!k)return;skData[i*4+3]=k[0];if(k.length>1){skData[i*4]=k[1];skData[i*4+1]=k[2];skData[i*4+2]=k[3];const o=NT+i*4;skData[o]=k[4];skData[o+1]=k[5];skData[o+2]=k[6];skData[o+3]=k[7]}});tSk.needsUpdate=true;
@@ -923,9 +930,9 @@ function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;
   requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 /* ================= движение и мышечная нагрузка: прототип для плечевого пояса ================= */
-const ROLE={A:{n:'Создаёт движение',c:[246,198,62]},S:{n:'Помогает',c:[98,190,122]},T:{n:'Удерживает положение',c:[92,150,232]},C:{n:'Контролирует возврат',c:[178,132,222]},N:{n:'Минимальное участие',c:[118,122,130]}};
+const ROLE={A:{n:'Создаёт движение',c:[246,198,62]},S:{n:'Помогает',c:[98,190,122]},T:{n:'Удерживает положение',c:[92,150,232]},C:{n:'Контролирует возврат',c:[178,132,222]},N:{n:'Минимальное участие',c:[158,128,124]}};
 const DIFF={up:{n:'Выше – измерено',c:[240,140,50]},mup:{n:'Выше – расчёт по модели',c:[236,110,110]},hyp:{n:'Возможно выше – по позе',c:[224,180,128]},down:{n:'Ниже – измерено',c:[104,190,204]},mdn:{n:'Ниже – расчёт по модели',c:[110,150,220]},hypd:{n:'Возможно ниже – по позе',c:[150,196,196]},same:{n:'Без выявленных изменений',c:[150,154,162]},nd:{n:'Нет данных',c:[86,92,106]}};
-const MVGRAY=[112,112,118];
+const MVGRAY=[136,82,78];
 /* условная шкала напряжения: уровень по роли мышцы и характеру задачи, с поправкой там, где есть измерения */
 const LV={A:1,S:.65,T:.45,C:.55},DMOD={up:.2,mup:.2,hyp:.1,down:-.2,mdn:-.2,hypd:-.1},HEAT=[[0,112,112,118],[.2,98,190,122],[.45,244,204,66],[.7,240,140,50],[1,224,58,52]],LVN=[[.3,'низкое'],[.55,'умеренное'],[.8,'высокое'],[9,'максимальное']];
 const heat=x=>{if(x<.04)return MVGRAY;for(let i=1;i<HEAT.length;i++)if(x<=HEAT[i][0]){const a=HEAT[i-1],b=HEAT[i],t=(x-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t]}return HEAT[HEAT.length-1].slice(1)};
@@ -2758,7 +2765,7 @@ const FMX={sh_flex:{lat:.8,tmaj:.75,tri:.5,delP:.45,pecMaj:.4,pecMin:.4,rhom:.35
   br_chest:{icI:.5,recAbd:.35,obl:.35},br_belly:{trAbd:.6,recAbd:.5,obl:.5},br_out:{diaph:.7,icE:.5}};
 /* текст «растянуты» собирается из той же таблицы, чтобы подпись и цвет не расходились */
 for(const k of FM_ORD){const x=FMV[k].x=FMX[k]||{};FMV[k].st=Object.keys(x).sort((a,b)=>x[b]-x[a]).map(q=>MK[q.split('@')[0]].n.toLowerCase()).join(', ')}
-const STRC=[[0,112,112,118],[.12,112,140,160],[.35,120,196,226],[.65,56,170,244],[1,52,104,250]],STRX=[44,198,188],
+const STRC=[[0,136,82,78],[.12,124,112,150],[.35,120,196,226],[.65,56,170,244],[1,52,104,250]],STRX=[44,198,188],
   strCol=x=>{if(x<.12)return MVGRAY;for(let i=1;i<STRC.length;i++)if(x<=STRC[i][0]){const a=STRC[i-1],b=STRC[i],t=(x-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t]}return STRC[STRC.length-1].slice(1)},stName=x=>x<.35?'слегка':x<.65?'заметно':'сильно';
 /* растяжение в сцене: в фазах оно записано шестым полем и меняется вместе с движением */
 function stAt(V,k,pi,f){const i=Math.max(0,pi==null?mv.phase[0]:pi),b=(V.ph[i][5]||{})[k]||0,a=i?(V.ph[i-1][5]||{})[k]||0:b;return a+(b-a)*(f==null?mv.f:f)}
@@ -2990,7 +2997,7 @@ function abcSheet(el,srcLine){const sc=SCN[mv.sc],m=FMV[sc.abc]||{},V=curVar(),p
    if(X.length){const h=el('h3','mvh',G[0]?'Растянуты':'Растянуты – антагонисты и соседние мышцы');h.style.setProperty('--c','rgb('+strCol(.6).map(Math.round).join(',')+')');X.forEach(a=>row2(a[0],'растянута '+stName(a[1])+(ph[2][a[0]]?' · при этом работает':'')))}}
   if(X0.length)el('p','cap','Степень растяжения – оценка по положению сустава в конце движения. Если растянутая мышца укорочена или болезненна, она может ограничивать это движение – это версия для проверки, не вывод.');
   if(m.comp)el('p','cap','Чем обычно подменяют (версия для проверки, не вывод): '+m.comp);
-  el('p','cap','Остальные мышцы серые: их участие в этом движении минимально или не описано.');if(sc.src.length)srcLine(sc.src)}
+  el('p','cap','Остальные мышцы приглушённо-красные: их участие в этом движении минимально или не описано.');if(sc.src.length)srcLine(sc.src)}
 /* ===== Вторая рука в сидячих сценах: варианты положения. Поза второй руки подгоняется под опору для каждого варианта сцены;
    если вариант наклоняет корпус, рабочая рука подгоняется заново, чтобы кисть осталась на своём месте ===== */
 const OLAB={desk:'на столе',lap:'на бедре',phone:'телефон у уха',head:'подпирает голову',elbow:'опора на локоть',two:'тоже держит телефон',cup:'поддерживает локоть',low:'внизу руля'},
@@ -3729,7 +3736,7 @@ function mvSheet(kind){const sc=SCN[mv.sc],B=$('mvBody');B.textContent='';$('mvS
         b.addEventListener('click',()=>{$('mvSheet').hidden=true;const ids=mkParts(k,V.both?0:mv.side);if(ids.length){isolated=false;selectSet(ids,ids[0],MK[k].n);$('cFact').textContent=moveNote(ids[0])}})};
     for(const r of['A','S','T','C']){const ks=Object.keys(ph[2]).filter(k=>ph[2][k]===r);if(!ks.length)continue;const h=el('h3','mvh',ROLE[r].n);h.style.setProperty('--c','rgb('+ROLE[r].c.join(',')+')');ks.forEach(row)}
     if(D){const rest=Object.keys(D).filter(k=>!seen.has(k)&&D[k][0]!=='nd');if(rest.length){el('h3','mvh','Изменилось в этом варианте');rest.forEach(row)}}
-    if(!Object.keys(ph[2]).length)el('p','',ph[3]);el('p','cap','Остальные мышцы серые: в этой фазе их участие минимально или не описано. Роли записаны по заданию и источникам; в декабре 2026 их сверил по литературе ИИ-ассистент, практикующий специалист по биомеханике проверку не подтверждал. Шкала напряжения условная: уровень задан по роли мышцы и характеру задачи и поправлен там, где есть измерения; это не проценты от максимального усилия.');if(sc.src.length)srcLine(sc.src)}
+    if(!Object.keys(ph[2]).length)el('p','',ph[3]);el('p','cap','Остальные мышцы приглушённо-красные: в этой фазе их участие минимально или не описано. Роли записаны по заданию и источникам; в декабре 2026 их сверил по литературе ИИ-ассистент, практикующий специалист по биомеханике проверку не подтверждал. Шкала напряжения условная: уровень задан по роли мышцы и характеру задачи и поправлен там, где есть измерения; это не проценты от максимального усилия.');if(sc.src.length)srcLine(sc.src)}
   else if(kind==='q'){$('mvSheetT').textContent='Что уточнить у клиента';el('p','cap',sc.t);sc.q.forEach((q,i)=>{el('p','mvq','«'+q.q+'»');if(q.e)el('p','',q.e);mvAnswer(B,sc.id+i,q.f)});
     el('p','cap','Ответы используются в поиске «От мышцы»: версии, с которыми совпало больше сведений, поднимаются выше.')}
   else if(kind==='time'){$('mvSheetT').textContent='Что меняется со временем';el('p','cap',sc.t+' · '+sc.vars[mv.v].n);
@@ -3790,5 +3797,5 @@ $('mvInfo').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('mvFind').addEventListener('click',()=>mvSheet('find'));$('mvCard').addEventListener('click',()=>mvSheet('client'));$('mvPalp').addEventListener('click',()=>mvSheet('palp'));$('mvClear').addEventListener('click',()=>{mv.mk[1].clear();mv.mk[2].clear();mvRefresh()});
 $('mvSheetClose').addEventListener('click',()=>{$('mvSheet').hidden=true});
 
-window.__atlas={get M(){return M},catBuild:()=>catBuild().map(P=>P.id+':'+P.ids.length),catApply:id=>{catApply(id);snap()},catIds:()=>catBuild().map(P=>P.id),layers:ids=>{LAYERS.forEach(l=>setLayer(l,ids.includes(l.id)));focus=null;paint()},fly:(t,d,az,pol)=>{flyTo(new THREE.Vector3(t[0],t[1],t[2]),d,az,pol);snap()},ghost:on=>{ghostFn=on&&catCur?catCur.gf:null;paint()},setSk2:v=>{U.uSk2.value=v?1:0;dirty=true},get meshes(){return meshes},get U(){return U},setSUV:v=>{SUV=v},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
+window.__atlas={get M(){return M},catBuild:()=>catBuild().map(P=>P.id+':'+P.ids.length),catApply:id=>{catApply(id);snap()},catIds:()=>catBuild().map(P=>P.id),sk2Rebuild:it=>{SK2IT=it;SK2=null;sk2Build();dirty=true},layers:ids=>{LAYERS.forEach(l=>setLayer(l,ids.includes(l.id)));focus=null;paint()},fly:(t,d,az,pol)=>{flyTo(new THREE.Vector3(t[0],t[1],t[2]),d,az,pol);snap()},ghost:on=>{ghostFn=on&&catCur?catCur.gf:null;paint()},setSk2:v=>{U.uSk2.value=v?1:0;dirty=true},get meshes(){return meshes},get U(){return U},setSUV:v=>{SUV=v},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
 })();
