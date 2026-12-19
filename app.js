@@ -21,12 +21,13 @@ const LAYERS=[
  {id:'skin',name:'Кожа',sys:['integumentary'],color:'#c9a184',on:false,z:-0.95,d:'Наружный покров тела: барьер, терморегуляция, осязание.'},
  {id:'muscle',name:'Мышцы',sys:['muscular'],color:'#a9483f',on:true,rad:0.26,d:'Скелетная мышца сокращается и через сухожилия приводит в движение кости, удерживает позу и вырабатывает тепло.'},
  {id:'conn',name:'Суставы и связки',sys:['connective','joints'],color:'#b9cfc6',on:true,rad:0.12,d:'Соединительная ткань: связки, сухожилия, суставные капсулы, мениски, хрящи. Скрепляет кости, стабилизирует суставы, распределяет нагрузку.'},
+ {id:'fas',name:'Фасции',sys:['fascia'],color:'#ddd3bf',on:false,rad:0.3,d:'Фасции – соединительнотканные футляры и листки вокруг мышц: собственные фасции конечностей и туловища, межмышечные перегородки, удерживатели и влагалища сухожилий. Показаны полупрозрачными поверх мышц.'},
  {id:'bone',name:'Скелет',sys:['skeletal'],color:'#e4dabd',on:true,d:'Кости образуют опорный каркас тела, защищают органы и служат рычагами для мышц.'},
  {id:'attach',name:'Крепления мышц',sys:['attach'],color:'#d9534f',on:true,d:'Места начала (красные) и прикрепления (синие) мышц на костях. При раздвижении остаются на своей кости.'},
  {id:'heart',name:'Сердце',sys:['cardiac'],color:'#b5544d',on:true,z:0.5,d:'Четырёхкамерный мышечный насос. Клапаны направляют кровь по малому и большому кругам кровообращения.'},
  {id:'resp',name:'Дыхательная',sys:['respiratory'],color:'#c58f99',on:true,z:0.42,d:'Воздухоносные пути: гортань, трахея, бронхиальное дерево.'},
  {id:'dig',name:'Пищеварительная',sys:['digestive'],color:'#c0966c',on:true,z:0.42,d:'Пищеварительный тракт и железы: расщепление пищи, всасывание питательных веществ и воды.'},
- {id:'uro',name:'Мочеполовая',sys:['urinary','reproductive'],color:'#b57a60',on:true,z:0.42,d:'Почки фильтруют кровь; моча по мочеточникам попадает в мочевой пузырь. Модель – мужская.'},
+ {id:'uro',name:'Мочеполовая',sys:['urinary','reproductive'],color:'#b57a60',on:true,z:0.42,d:'Почки фильтруют кровь; моча по мочеточникам попадает в мочевой пузырь. Переключатель «Анатомия» в панели слоёв показывает мужские или женские половые органы; женские органы малого таза и молочные железы – из открытого набора HuBMAP.'},
  {id:'endo',name:'Железы',sys:['endocrine'],color:'#b79a5e',on:true,z:0.42,d:'Эндокринные железы выделяют гормоны прямо в кровь и управляют обменом веществ, ростом, реакцией на стресс. Все железы тела собраны в области «Железы».'},
  {id:'lymph',name:'Лимфатическая',sys:['lymphatic','lymphnodes'],color:'#7fd08a',on:true,z:0.3,d:'Лимфатические узлы фильтруют лимфу и участвуют в иммунной защите; селезёнка и тимус – органы иммунной системы. Сосуды и протоки показаны схематично; в области «Лимфа» видно направление тока.'},
  {id:'art',name:'Артерии',sys:['arterial'],color:'#c8463c',on:true,z:-0.3,d:'Артерия несёт кровь от сердца к тканям, в малом круге – к лёгким.'},
@@ -145,6 +146,7 @@ else if(abs(vK-21.)<.5){vec3 ia=normalize(vA);float ih=dot(vL,ia);vec3 iq=vL-ia*
 else if(abs(vK-25.)<.5){float nn=noise(vO*700.),rn=1.-abs(noise(vO*330.)*2.-1.);base*=.82+.3*nn;base=mix(base,base*1.35+vec3(.06,0.,0.),smoothstep(.86,.97,rn)*.45);spec=.3;gl=.7;}
 else if(abs(vK-26.)<.5){spec=.2;gl=.6;back=false;}
 else if(abs(vK-27.)<.5){spec=.7;gl=1.;back=false;}
+else if(abs(vK-28.)<.5){back=false;spec=.34;gl=.5;vec3 fa=normalize(vA+vec3(1e-4));float fl=dot(vO,fa);base*=.9+.08*noise(vec3(fl*90.,vO.x*900.+vO.z*700.,vO.y*40.))+.06*noise(vO*260.);}
 if(uReal>.5){float near=smoothstep(4.5,.6,length(vV));
  if(abs(ty-1.)<.5){vec3 a=normalize(vA+vec3(1e-4));float t=dot(vO,a);vec3 q=vO-a*t;
   float f=noise(q*560.+a*t*16.),f2=noise(q*1500.+a*t*30.);
@@ -182,6 +184,7 @@ ground.rotation.x=-Math.PI/2;ground.position.y=.002;ground.scale.set(1,.62,1);gr
 
 /* ---------- состояние ---------- */
 let M=null,parts=[],groups=[],primary=-1,isolated=false,spread=0,dirty=true,loaded=false;
+let SEX=1;/* 1 – мужская анатомия, 2 – женская: органы другого пола скрыты */
 const sel=new Set(),hidden=new Set(),marks=new Map(),meshes={},ghostMeshes={};let glassMesh=null;
 /* рентген: ghostFn(p,i) – какие скрытые структуры показать полупрозрачным контекстом (разделы атласа); xraySel – всё, кроме выбранного, полупрозрачно */
 let ghostFn=null,xraySel=false;
@@ -198,7 +201,7 @@ function gTitle(g){return(g[1]||g[0])+(g[2]===1?' (слева)':g[2]===2?' (сп
 
 function paint(){let n=0;const iso=isolated&&sel.size>0;if(typeof catCheck==='function')catCheck();
   const gOn=!mv.on&&!!ghostFn&&!iso,xOn=!mv.on&&xraySel&&sel.size>0,gAny={};
-  for(let i=0;i<parts.length;i++){const p=parts[i],off=hidden.has(i)||tourHide.has(i)||(iso&&!sel.has(i))||(!iso&&(peeled(p)||hostOff(p)||(focus&&!focus(p))));
+  for(let i=0;i<parts.length;i++){const p=parts[i],off=(p.sx&&p.sx!==SEX)||hidden.has(i)||tourHide.has(i)||(iso&&!sel.has(i))||(!iso&&(peeled(p)||hostOff(p)||(focus&&!focus(p))));
     let a=off?0:sel.has(i)&&!(bloodV&&i!==primary)?255:marks.get(i)||128;
     if(off&&gOn&&p.loaded&&!hidden.has(i)&&!tourHide.has(i)&&ghostFn(p,i)){a=80;gAny[p.sysId]=1}
     else if(!off&&xOn&&!sel.has(i)&&p.layer.on&&p.loaded){a=80;gAny[p.sysId]=1}
@@ -391,7 +394,7 @@ function catReg(p){if(p.creg)return p.creg;const x=Math.abs(p.c[0]),y=p.c[1],n=p
   else r=y>1.43?'hn':y>1.2?'th':y>.97?'ab':'pv';
   return p.creg=r}
 const CAT_REG=[['hn','Голова и шея'],['th','Грудь'],['bk','Спина'],['ab','Живот'],['pv','Таз'],['ul','Верхняя конечность'],['ll','Нижняя конечность']];
-const CAT_SEC=[['top','Топография'],['bone','Кости'],['conn','Соединения'],['mus','Мышцы'],['vas','Сосуды'],['nrv','Нервы'],['org','Органы']];
+const CAT_SEC=[['top','Топография'],['bone','Кости'],['conn','Соединения'],['mus','Мышцы'],['fas','Фасции'],['vas','Сосуды'],['nrv','Нервы'],['org','Органы']];
 const CAT_ALL='muscle bone conn heart resp dig uro endo lymph art ven brain nerves sens';
 const cR=r=>p=>catReg(p)===r,cRe=(re,r)=>p=>re.test(p.en)&&(!r||r.includes(catReg(p)));
 const cBack=p=>!['ul','ll','skin'].includes(catReg(p))&&p.c[2]<-.035&&p.c[1]>.85&&p.c[1]<1.56;
@@ -410,6 +413,7 @@ const CAT=[
  ['hn_mnape','hn','mus','Мышцы затылка и задней поверхности шеи','muscle',cRe(/splenius|semispinalis (capitis|cervicis)|obliquus capitis|rectus capitis posterior|longissimus (capitis|cervicis)|iliocostalis cervicis|levator scapulae|descending part.*trapezius|interspinales cervicis|cervical intertransversarii|cervical rotator/i),'bone skin',Math.PI-.5],
  ['hn_mlar','hn','mus','Мышцы гортани, глотки и нёба','muscle resp',cRe(/arytenoid|crico|vocalis|aryepiglott|pharyngeal constrictor|palat|uvul|pharyngeus|glossus|veli palatini|epiglottis/i),'bone',.9],
  ['hn_meye','hn','mus','Мышцы глазного яблока','muscle sens',p=>(cEyeM.test(p.en)||(p.layer.id==='sens'&&/sclera|cornea|common tendinous ring/i.test(p.en)))&&p.side!==2,'bone',.75,null,1],
+ ['hn_fas','hn','fas','Фасции шеи, жевательная и височная','fas',cRe(/cervical fascia|masseteric fascia|temporal fascia/i),'muscle bone',.8,null,1],
  ['hn_art','hn','vas','Артерии головного мозга','art',p=>catReg(p)==='hn'&&p.c[1]>1.5&&!/retinal|ciliary|ophthalmic|lacrimal/i.test(p.en)&&!CAT_FACEV.test(p.en)&&!/carotid artery$|vertebral artery|^occipital artery/i.test(p.en),'bone brain',.9],
  ['hn_eyev','hn','vas','Сосуды и нервы глаза','art ven nerves',p=>/retinal|ciliary|ophthalmic|lacrimal (artery|nerve)|vorticose|optic nerve|oculomotor|trochlear|abducens|nasociliary|frontal nerve|supra-?orbital|supratrochlear|infratrochlear|ethmoidal nerve/i.test(p.en)&&p.side!==2,'bone sens',.75,null,1],
  ['hn_neckv','hn','vas','Сосуды шеи','art ven',p=>/carotid|jugular|vertebral (artery|vein)|subclavian|thyroid (artery|vein)|brachiocephalic|basilar|^facial (artery|vein)|common facial|lingual vein|^occipital (artery|vein)|posterior auricular|pharyngeal artery|retromandibular|submental/i.test(p.en)&&p.c[1]>1.33&&catReg(p)!=='ul','bone muscle',.45],
@@ -428,6 +432,7 @@ const CAT=[
  ['th_conn','th','conn','Суставы и связки грудной клетки','conn',cR('th'),'bone',.4],
  ['th_msup','th','mus','Грудные мышцы','muscle',cRe(/pectoralis|serratus anterior|subclavius/i),'bone skin',.4],
  ['th_mdeep','th','mus','Межрёберные мышцы и диафрагма','muscle',cRe(/intercostal|transversus thoracis|subcostal|levatores costarum|diaphragm/i),'bone heart resp',.4],
+ ['th_fas','th','fas','Грудная и ключично-грудная фасции','fas',cRe(/^(pectoral|clavipectoral) fascia/i),'muscle bone',.45,null,1],
  ['th_heart','th','vas','Сердце и клапаны','heart art ven',p=>p.layer.id==='heart'||HEARTV.test(p.en),'bone resp',.25],
  ['th_great','th','vas','Аорта и крупные сосуды груди','art ven',p=>/aort|pulmonary (trunk|arter|vein)|vena cava|brachiocephalic|subclavian|azygos|common carotid|internal thoracic|bronchial (artery|vein)/i.test(p.en)&&p.c[1]>1.12&&catReg(p)!=='ul','heart bone',.3],
  ['th_nrv','th','nrv','Нервы груди: блуждающий, диафрагмальный, межрёберные','nerves',cR('th'),'bone',.4],
@@ -439,11 +444,13 @@ const CAT=[
  ['bk_lig','bk','conn','Связки позвоночника и рёберно-позвоночные суставы','conn',p=>cBack(p)||/longitudinal ligament|flavum|interspinous|supraspinous|intertransverse|nuchal|costotransverse|costovertebral|zygapophys|sacroiliac|iliolumbar/i.test(p.en),'bone',2.4],
  ['bk_msup','bk','mus','Поверхностные мышцы спины','muscle',cRe(/trapezius|latissimus|rhomboid|levator scapulae|serratus posterior/i),'bone skin',Math.PI],
  ['bk_mdeep','bk','mus','Глубокие мышцы спины','muscle',cRe(/iliocostalis|longissimus|spinalis|semispinalis|multifidus|rotator|interspinal|intertransvers|levatores costarum|quadratus lumborum|splenius/i,['hn','th','ab','pv']),'bone',Math.PI],
+ ['bk_tlf','bk','fas','Пояснично-грудная фасция','fas',cRe(/thoracolumbar/i),'muscle bone',Math.PI-.35,1.45],
  ['bk_cord','bk','nrv','Спинной мозг и корешки','brain nerves',p=>/spinal cord|cauda equina|spinal ganglion|root of spinal nerve|sympathetic trunk|ganglia of sympathetic/i.test(p.en),'bone',2.5],
 
  ['ab_top','ab','top','Живот: все слои',CAT_ALL,cR('ab'),'skin',.35],
  ['ab_wall','ab','mus','Мышцы передней брюшной стенки','muscle conn',cRe(/abdominal oblique|transversus abdominis|rectus abdominis|pyramidalis|tendinous intersection|linea alba|rectus sheath|inguinal ligament/i),'bone skin',.35],
  ['ab_post','ab','mus','Задняя стенка живота и диафрагма','muscle',cRe(/diaphragm|psoas|iliacus|quadratus lumborum/i),'bone',.5],
+ ['ab_fas','ab','fas','Фасции живота: собственная, поперечная, подвздошно-поясничная','fas',cRe(/investing abdominal|transversalis fascia|diaphragmatic fascia|iliopsoas fascia/i),'muscle bone',.5],
  ['ab_vas','ab','vas','Сосуды живота','art ven',cR('ab'),'bone dig uro',.35],
  ['ab_nrv','ab','nrv','Нервы и сплетения живота','nerves',cR('ab'),'bone',.4],
  ['ab_gi','ab','org','Желудок и кишечник','dig',cRe(/stomach|duoden|jejun|ileum|ileocecal|colon|cecum|caecum|appendix|rectum|mesentery|mesocolon|taenia|mesoappendix|esophag|oesophag/i),'bone',.3],
@@ -454,9 +461,12 @@ const CAT=[
  ['pv_top','pv','top','Таз: все слои',CAT_ALL,cR('pv'),'skin',.45],
  ['pv_bone','pv','bone','Тазовые кости, крестец и копчик','bone conn',p=>/hip bone|sacrum|coccyx|pubic|sacroiliac|sacrospinous|sacrotuberous|iliolumbar|symphysis|obturator membrane|inguinal ligament/i.test(p.en),'skin',.45],
  ['pv_floor','pv','mus','Мышцы тазового дна','muscle',cRe(/levator ani|puborectalis|pubococcygeus|iliococcygeus|coccygeus|anal sphincter|perine|bulbospongiosus|ischiocavernosus|obturator internus|urethral sphincter/i),'bone',.6,1.75],
+ ['pv_fas','pv','fas','Фасции таза: грушевидной и подвздошно-поясничной мышц','fas',cRe(/piriformis fascia|iliopsoas fascia/i),'muscle bone',.6,1.3],
  ['pv_vas','pv','vas','Сосуды таза','art ven',p=>catReg(p)==='pv'||(/iliac|pudendal|vesical|rectal (artery|vein)|prostatic|uterine/i.test(p.en)&&p.c[1]<1.08&&p.c[1]>.78),'bone',.45],
  ['pv_nrv','pv','nrv','Нервы таза','nerves',p=>catReg(p)==='pv'||/sacral plexus|lumbosacral|pudendal|obturator nerve|cauda equina/i.test(p.en),'bone',.6],
  ['pv_org','pv','org','Органы малого таза','uro dig',cR('pv'),'bone',.9],
+ ['pv_fem','pv','org','Женские органы малого таза','uro art ven',p=>p.sx===2&&p.c[1]<1.0,'bone',.35,1.35],
+ ['th_breast','th','org','Молочная железа (женская анатомия)','uro',p=>p.sx===2&&p.c[1]>1.1,'muscle bone',.55,null,1],
 
  ['ul_top','ul','top','Рука: все слои',CAT_ALL,cR('ul'),'skin',.3,null,1],
  ['ul_bone','ul','bone','Кости руки и плечевого пояса','bone',cR('ul'),'muscle',.3,null,1],
@@ -465,6 +475,8 @@ const CAT=[
  ['ul_arm','ul','mus','Мышцы плеча','muscle',cRe(/biceps brachii|brachialis|triceps|coracobrachialis|anconeus/i,['ul']),'bone',.3,null,1],
  ['ul_fore','ul','mus','Мышцы предплечья','muscle',cRe(/carpi|digitorum (superficialis|profundus)|extensor digitorum|extensor digiti minimi|pollicis longus|extensor pollicis brevis|pronator|supinator|brachioradialis|palmaris longus|extensor indicis/i,['ul']),'bone',.3,null,1],
  ['ul_hand','ul','mus','Мышцы кисти','muscle',p=>catReg(p)==='ul'&&p.layer.id==='muscle'&&p.c[1]<.86,'bone',.3,null,1],
+ ['ul_fas','ul','fas','Фасции плеча и предплечья, межмышечные перегородки','fas',cRe(/deltoid fascia|^brachial fascia|antebrachial fascia|intermuscular septum of arm/i),'muscle bone',.5,null,1],
+ ['ul_ret','ul','fas','Удерживатели, апоневроз и влагалища сухожилий кисти','fas',p=>p.layer.id==='fas'&&p.c[1]>.7&&p.c[1]<.93&&/retinaculum|aponeurosis|sheath|dorsal fascia of hand/i.test(p.en),'muscle bone',.3,null,1],
  ['ul_art','ul','vas','Артерии руки','art',cR('ul'),'bone',.3,null,1],
  ['ul_ven','ul','vas','Вены руки','ven',cR('ul'),'bone',.3,null,1],
  ['ul_nrv','ul','nrv','Нервы руки и плечевое сплетение','nerves',p=>catReg(p)==='ul'||(/brachial plexus/i.test(p.en)&&p.c[1]<1.45),'bone',.3,null,1],
@@ -479,6 +491,8 @@ const CAT=[
  ['ll_legA','ll','mus','Голень: передняя и латеральная группы','muscle',cRe(/tibialis anterior|extensor digitorum longus|extensor hallucis longus|fibularis|peroneus/i,['ll']),'bone',.7,null,1],
  ['ll_legP','ll','mus','Голень: задняя группа','muscle',cRe(/gastrocnem|soleus|plantaris|popliteus|tibialis posterior|flexor digitorum longus|flexor hallucis longus/i,['ll']),'bone',Math.PI-.3,null,1],
  ['ll_foot','ll','mus','Мышцы стопы','muscle',p=>catReg(p)==='ll'&&p.layer.id==='muscle'&&p.c[1]<.075,'bone',.6,1.05,1],
+ ['ll_fas','ll','fas','Широкая фасция бедра, подвздошно-большеберцовый тракт, фасция голени','fas',cRe(/fascia lata|iliotibial|crural fascia|popliteal fascia|femoral intermuscular|septum of leg|patellar retinaculum/i),'muscle bone',.6,null,1],
+ ['ll_ret','ll','fas','Удерживатели и влагалища сухожилий стопы, подошвенный апоневроз','fas',p=>p.layer.id==='fas'&&p.c[1]<.16&&/retinacul|sheath|plantar aponeurosis/i.test(p.en),'muscle bone',.6,1.05,1],
  ['ll_art','ll','vas','Артерии ноги','art',cR('ll'),'bone',.3,null,1],
  ['ll_ven','ll','vas','Вены ноги','ven',cR('ll'),'bone',.3,null,1],
  ['ll_nrv','ll','nrv','Нервы ноги','nerves',cR('ll'),'bone',.5,null,1],
@@ -499,7 +513,7 @@ function catCam(P){const b=P.box,c=b.getCenter(new THREE.Vector3()),s=b.getSize(
     hh=Math.abs(Math.sin(pol))*s.y/2+Math.abs(Math.cos(pol))*dep;
   return{t:c,d:fitDist(Math.max(hh,.03)*1.38+.03,Math.max(hw,.03)*1.38+.03)+dep*.3,az,pol}}
 function catApply(id){const P=catBuild().find(x=>x.id===id);if(!P)return;if(mv.on)mvQuiet();
-  hidden.clear();marks.clear();tourHide.clear();isolated=false;xraySel=false;bloodV=false;abK=0;lymphFocus=false;
+  hidden.clear();marks.clear();tourHide.clear();isolated=false;xraySel=false;bloodV=false;abK=0;lymphFocus=false;if(/^(pv_fem|th_breast)$/.test(id))sexSet(2,true);if(SEX===2)parts.forEach((p,i)=>{if(p.sx===2&&FEM_PERI.test(p.en))hidden.add(i)});
   U.uDim.value=0;U.uInfl.value=.0008;U.uInflN.value=.0003;if(peel)setPeel(0);if(spread>0)setSpread(0);setClip(-1);
   LAYERS.forEach(l=>setLayer(l,P.L.includes(l.id)));catCur=P;focus=P.ff;ghostFn=P.G.length?P.gf:null;catGhost=true;
   legendShow(null);markRegion(-1);select(-1);catBarShow();openCat(false);
@@ -726,17 +740,20 @@ function renderFound(q){const ul=$('found');ul.textContent='';q=q.trim().toLower
   if(q.length<2){ul.innerHTML='<li class="none">Введите от двух букв: по-русски, по-латыни или по-английски.</li>';return}
   let n=0;const add=(t,s,fn)=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=t;const sm=document.createElement('small');sm.textContent=s;b.appendChild(sm);
     b.addEventListener('click',()=>{openFind(false);isolated=false;fn()});li.appendChild(b);ul.appendChild(li);n++};
-  groups.forEach((G,gi)=>{if(n<8&&(G[0].toLowerCase().includes(q)||(G[1]&&G[1].toLowerCase().includes(q)))){const k=G[3].find(i=>parts[i].loaded);if(k!==undefined)add(gTitle(G),'Группа · структур: '+G[3].length,()=>selectGroup(gi,k))}});
+  groups.forEach((G,gi)=>{if(n<8&&(G[0].toLowerCase().includes(q)||(G[1]&&G[1].toLowerCase().includes(q)))){const k=G[3].find(i=>parts[i].loaded);if(k!==undefined)add(gTitle(G),'Группа · структур: '+G[3].length,()=>{if(parts[k].sx&&parts[k].sx!==SEX)sexSet(parts[k].sx,true);selectGroup(gi,k)})}});
   for(let i=0;i<parts.length&&n<60;i++){const p=parts[i];if(!p.loaded)continue;if(p.en.toLowerCase().includes(q)||(p.ru&&p.ru.toLowerCase().includes(q))||(p.la&&p.la.toLowerCase().includes(q)))
-    add(title(p),[p.la||(p.ru?p.en:''),p.layer.name].filter(Boolean).join(' · '),()=>select(i,true))}
+    add(title(p),[p.la||(p.ru?p.en:''),p.layer.name,p.sx===2?'женская анатомия':p.sx===1?'мужская анатомия':''].filter(Boolean).join(' · '),()=>{if(p.sx&&p.sx!==SEX)sexSet(p.sx,true);select(i,true)})}
   if(!n)ul.innerHTML='<li class="none">Ничего не найдено. Попробуйте латинское или английское название.</li>'}
 $('bFind').addEventListener('click',()=>openFind(true));$('bFindClose').addEventListener('click',()=>openFind(false));
 $('q').addEventListener('input',e=>renderFound(e.target.value));
 
 /* ---------- сохранённые виды ---------- */
 const VKEY='atlas.views.v1';let views=store(VKEY)||[];
-function snapshot(){return{mver:M.ver||1,cam:camera.position.toArray(),tg:controls.target.toArray(),layers:LAYERS.filter(l=>l.on).map(l=>l.id),spread,clip:[clipAx,clipSign,+$('clipPos').value],hidden:[...hidden],region,peel}}
-function applyView(v){LAYERS.forEach(l=>setLayer(l,v.layers.includes(l.id)));hidden.clear();/* после пересборки модели номера структур меняются: скрытые из старых видов не переносим */if((v.mver||1)===(M.ver||1))(v.hidden||[]).forEach(i=>hidden.add(i));isolated=false;select(-1);
+const FEM_PERI=/^(Broad ligament of uterus|Vesico-uterine pouch|Mesosalpinx|Mesovarium)$/;
+function sexSet(v,quiet){const was=SEX;SEX=v===2?2:1;if(SEX===2&&was!==2)parts.forEach((p,i)=>{if(p.sx===2&&FEM_PERI.test(p.en))hidden.add(i)});document.querySelectorAll('#sexSel button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===SEX));if(primary>=0&&parts[primary]&&parts[primary].sx&&parts[primary].sx!==SEX)select(-1);paint();if(!quiet)hint.textContent=(SEX===2?'Женская анатомия: органы малого таза и молочные железы (HuBMAP); скелет и мышцы – мужские. Широкая связка скрыта.':'Мужская анатомия')}
+{const ss=document.getElementById('sexSel');if(ss)ss.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)sexSet(+b.dataset.s)})}
+function snapshot(){return{mver:M.ver||1,cam:camera.position.toArray(),tg:controls.target.toArray(),layers:LAYERS.filter(l=>l.on).map(l=>l.id),spread,clip:[clipAx,clipSign,+$('clipPos').value],hidden:[...hidden],region,peel,sex:SEX}}
+function applyView(v){if(v.sex)sexSet(v.sex,true);LAYERS.forEach(l=>setLayer(l,v.layers.includes(l.id)));hidden.clear();/* после пересборки модели номера структур меняются: скрытые из старых видов не переносим */if((v.mver||1)===(M.ver||1))(v.hidden||[]).forEach(i=>hidden.add(i));isolated=false;select(-1);
   peel=v.peel||0;setPeel(peel);clipSign=v.clip[1];$('clipPos').value=v.clip[2];setClip(v.clip[0]);markRegion(-1);setSpread(v.spread);anim=null;
   controls.target.fromArray(v.tg);camera.position.fromArray(v.cam);paint()}
 function renderViews(){const ul=$('vlist');ul.textContent='';views.forEach((v,i)=>{const li=document.createElement('li'),a=document.createElement('button'),d=document.createElement('button');
@@ -895,6 +912,7 @@ async function load(){
     const d=[g[0]-o[0],g[1]-o[1],g[2]-o[2]],L=Math.hypot(...d);p.skin=[sd*1000+100+(/^Latissimus/.test(p.en)?3:23),o[0],o[1],o[2],d[0]/L,d[1]/L,d[2]/L,L]});
   parts.forEach((p,i)=>{const k=p.skin;if(!k)return;skData[i*4+3]=k[0];if(k.length>1){skData[i*4]=k[1];skData[i*4+1]=k[2];skData[i*4+2]=k[3];const o=NT+i*4;skData[o]=k[4];skData[o+1]=k[5];skData[o+2]=k[6];skData[o+3]=k[7]}});tSk.needsUpdate=true;
   if(M.rig)[1,2].forEach(sd=>{const R=M.rig[sd];if(!R)return;U.uGH.value[sd-1].fromArray(R.gh);U.uEL.value[sd-1].fromArray(R.el);U.uHA.value[sd-1].fromArray(R.ha);U.uFA.value[sd-1].fromArray(R.fa);{/* ось пронации: от головки лучевой кости к головке локтевой */if(!R.pa){R.pa=R.el;R.pu=[R.el[0]+R.fa[0]*.23,R.el[1]+R.fa[1]*.23,R.el[2]+R.fa[2]*.23]}const d=new THREE.Vector3().fromArray(R.pu).sub(new THREE.Vector3().fromArray(R.pa)).normalize();R.pd=d.toArray();U.uPa.value[sd-1].fromArray(R.pa);U.uPd.value[sd-1].copy(d)}{const ea=new THREE.Vector3().fromArray(R.ea).normalize(),c=new THREE.Vector3().crossVectors(ea,new THREE.Vector3().fromArray(R.ha)).normalize(),w0=new THREE.Vector3().fromArray(R.wr),w1=w0.clone().applyMatrix4(rotAbout(new THREE.Matrix4(),R.el,R.ea,.3));if(w1.sub(w0).dot(c)<0)c.negate();R.nf=c.toArray();R.eaN=ea.toArray();U.uEa.value[sd-1].copy(ea);U.uNf.value[sd-1].copy(c)}if(R.pn){U.uWr.value[sd-1].fromArray(R.wr);U.uPn.value[sd-1].fromArray(R.pn);U.uHg.value.set(R.mcp,R.lf);if(R.fg){R.fg.forEach((f,q)=>U.uFg.value[(sd-1)*4+q].set(f[0],f[1],f[2],f[3]));U.uFd.value[sd===1?'x':'y']=R.fdn;{const ta=new THREE.Vector3().fromArray(R.th.a),fd=new THREE.Vector3().fromArray(R.hx).multiplyScalar(R.rad*.88).addScaledVector(new THREE.Vector3().fromArray(R.pn),.48);fd.addScaledVector(ta,-fd.dot(ta)).normalize();R.th.f=fd.toArray()}U.uTo.value[sd-1].fromArray(R.th.o);U.uTa.value[sd-1].fromArray(R.th.a);U.uTf.value[sd-1].fromArray(R.th.f);U.uTh.value[sd-1].set(R.th.mcp,R.th.ip,R.th.r,0)}}if(R.hip){U.uHip.value[sd-1].fromArray(R.hip);U.uKn.value[sd-1].fromArray(R.kn);U.uFm.value[sd-1].fromArray(R.fm);if(R.ank)U.uAk.value[sd-1].fromArray(R.ank);{const f=(rx)=>{const q=parts.find(p=>p.side===sd&&rx.test(p.en));return q?q.c:null},a=f(/first metatarsal/i),b=f(/proximal phalanx of .*big toe/i),c2=f(/fifth metatarsal/i),d=f(/proximal phalanx of .*little toe/i);if(a&&b&&c2&&d){R.mt=[b[0],a[2]+(b[2]-a[2])*.68,d[0],c2[2]+(d[2]-c2[2])*.68];U.uMt.value[sd-1].fromArray(R.mt);U.uMy.value=M.min[1]}}}});if(M.neck)U.uNy.value.set(M.neck.y0,M.neck.y1,M.neck.z);
+  if(M.sex){M.sex.m.forEach(i=>{if(parts[i])parts[i].sx=1});M.sex.f.forEach(i=>{if(parts[i])parts[i].sx=2})}
   recolor();
   computeOffsets();buildRegions();flyTo(HOME,bodyDist(),0);paint();
   const total=M.systems.reduce((s,x)=>s+x[3],0);let done=0,first=0;
@@ -907,7 +925,7 @@ async function load(){
     const li=new Uint16Array(buf,V*9+(V%2),I),idx=new Uint32Array(I),pid=new Float32Array(V);let vo=0,io=0,i=first;
     for(;i<parts.length&&parts[i].sysId===id;i++){const p=parts[i];for(let j=0;j<p.v;j++)pid[vo+j]=i;for(let j=0;j<p.n;j++)idx[io+j]=li[io+j]+vo;vo+=p.v;io+=p.n;p.loaded=true}
     first=i;g.setAttribute('pid',new THREE.BufferAttribute(pid,1));{const sw=new Uint8Array(V*4);for(let j=3;j<V*4;j+=4)sw[j]=255;g.setAttribute('skw',new THREE.BufferAttribute(sw,4,true))}g.setIndex(new THREE.BufferAttribute(idx,1));
-    const skin=id==='integumentary',m=new THREE.Mesh(g,mat(skin?.32:1,id==='attach'));m.frustumCulled=false;m.renderOrder=skin?3:1;scene.add(m);meshes[id]=m;
+    const skin=id==='integumentary',fas=id==='fascia',m=new THREE.Mesh(g,mat(skin?.32:fas?.78:1,id==='attach'));m.frustumCulled=false;m.renderOrder=skin?3:fas?2:1;if(fas){/* сначала только глубина: полупрозрачным рисуется лишь ближайший листок фасции, без пятен от задних слоёв */const pm=mat(1);pm.colorWrite=false;const pre=new THREE.Mesh(g,pm);pre.frustumCulled=false;pre.renderOrder=1.5;m.add(pre)}scene.add(m);meshes[id]=m;
     {const gm=new THREE.Mesh(g,mat(1,false,2));gm.frustumCulled=false;gm.renderOrder=4;gm.visible=false;scene.add(gm);ghostMeshes[id]=gm}
     if(id==='sensory'){glassMesh=new THREE.Mesh(g,mat(1,false,1));glassMesh.frustumCulled=false;glassMesh.renderOrder=2;scene.add(glassMesh)}
     done+=bytes;bar.style.width=Math.round(done/total*100)+'%';paint()}
