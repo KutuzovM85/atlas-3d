@@ -44,11 +44,13 @@ const TW=128,NT=TW*TW*4;
 const offData=new Float32Array(NT),cenData=new Float32Array(NT),axData=new Float32Array(NT),flatData=new Float32Array(NT),colData=new Uint8Array(NT);
 const fTex=d=>new THREE.DataTexture(d,TW,TW,THREE.RGBAFormat,THREE.FloatType);
 const skData=new Float32Array(NT*2),tSk=new THREE.DataTexture(skData,TW,TW*2,THREE.RGBAFormat,THREE.FloatType);
+/* опорные точки жёстких тел: строка 0 – точка и режим (1 кость, 2 ребро, 3 купол диафрагмы/органы, 5 грудина), строки 1–2 – параметры дыхания */
+const rgData=new Float32Array(NT*3),tRg=new THREE.DataTexture(rgData,TW,TW*3,THREE.RGBAFormat,THREE.FloatType);
 const tOff=fTex(offData),tCen=fTex(cenData),tAx=fTex(axData),tFlat=fTex(flatData),tCol=new THREE.DataTexture(colData,TW,TW,THREE.RGBAFormat,THREE.UnsignedByteType);
 const U={uMin:{value:new THREE.Vector3()},uExt:{value:new THREE.Vector3(1,1,1)},uS1:{value:0},uS2:{value:0},tFlat:{value:tFlat},tOff:{value:tOff},tCol:{value:tCol},tCen:{value:tCen},tAx:{value:tAx},
  uInfl:{value:.0008},uInflN:{value:.0003},uFlowB:{value:0},uDim:{value:0},uTime:{value:0},uFlow:{value:0},uLive:{value:0},uBeat:{value:0},uBeatA:{value:0},uBreath:{value:0},uHeart:{value:new THREE.Vector3()},uBz:{value:0},uReal:{value:1},uClip:{value:new THREE.Vector4(0,1,0,0)},uClipOn:{value:0},uPupil:{value:.002},uIris:{value:new THREE.Vector3(.36,.52,.68)},
- tSk:{value:tSk},uMove:{value:0},uSk2:{value:0},uSk2K:{value:.3},uGW:{value:0},uKC:{value:1},uHC:{value:1},uBone:{value:Array.from({length:11},()=>new THREE.Matrix4())},uGH:{value:[new THREE.Vector3(),new THREE.Vector3()]},uEL:{value:[new THREE.Vector3(),new THREE.Vector3()]},uHA:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uFA:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uPa:{value:[new THREE.Vector3(),new THREE.Vector3()]},uPd:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uPr:{value:new THREE.Vector2()},uTr:{value:new THREE.Vector4(0,0,.95,1.3)},uTz:{value:-.05},uLeg:{value:new THREE.Vector4()},uRoot:{value:new THREE.Matrix4()},uHd:{value:[new THREE.Vector4(),new THREE.Vector4()]},uWr:{value:[new THREE.Vector3(),new THREE.Vector3()]},uPn:{value:[new THREE.Vector3(1,0,0),new THREE.Vector3(1,0,0)]},uHg:{value:new THREE.Vector2(.083,.073)},uNk:{value:new THREE.Vector4()},uNy:{value:new THREE.Vector3(1.45,1.55,-.03)},uHip:{value:[new THREE.Vector3(),new THREE.Vector3()]},uKn:{value:[new THREE.Vector3(),new THREE.Vector3()]},uFm:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uTw:{value:0},uEa:{value:[new THREE.Vector3(1,0,0),new THREE.Vector3(1,0,0)]},uTo:{value:[new THREE.Vector3(),new THREE.Vector3()]},uTa:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uTf:{value:[new THREE.Vector3(0,0,1),new THREE.Vector3(0,0,1)]},uFg:{value:Array.from({length:8},(_,i)=>new THREE.Vector4((i%4)*.02,.08,.12,.14))},uTh:{value:[new THREE.Vector4(.045,.073,.011,0),new THREE.Vector4(.045,.073,.011,0)]},uFd:{value:new THREE.Vector2(.008,.008)},uToe:{value:new THREE.Vector2()},uMt:{value:[new THREE.Vector4(.1,.089,.155,.05),new THREE.Vector4(-.1,.089,-.155,.05)]},uMy:{value:.004},uNf:{value:[new THREE.Vector3(0,0,1),new THREE.Vector3(0,0,1)]},uPv:{value:new THREE.Vector2()},uHab:{value:new THREE.Vector4()},uKv:{value:new THREE.Vector2()},uFev:{value:new THREE.Vector2()},uBr:{value:new THREE.Vector2()},uPy:{value:new THREE.Vector2(1.0,1.16)},uAnk:{value:new THREE.Vector2()},uAk:{value:[new THREE.Vector3(0,.06,0),new THREE.Vector3(0,.06,0)]}};
-const VS=`attribute float pid;attribute vec4 skw;uniform float uSk2,uSk2K,uGW,uKC,uHC;uniform vec3 uMin,uExt,uHeart;uniform float uS1,uS2,uLive,uBeat,uBeatA,uBreath,uBz,uInfl,uInflN,uPupil,uGP,uMove,uTz;uniform sampler2D tSk;uniform mat4 uBone[11];uniform vec3 uGH[2],uEL[2],uHA[2],uFA[2],uHip[2],uKn[2],uFm[2],uNy;uniform vec4 uTr,uLeg,uNk,uHd[2];uniform vec3 uEa[2],uNf[2],uTo[2],uTa[2],uTf[2];uniform vec4 uFg[8],uTh[2];uniform vec2 uFd,uToe;uniform vec4 uMt[2];uniform float uTw,uMy;uniform vec2 uPv,uPy,uAnk,uKv,uFev,uBr;uniform vec4 uHab;uniform vec3 uAk[2];uniform mat4 uRoot;uniform vec3 uWr[2],uPn[2],uPa[2],uPd[2];uniform vec2 uHg;uniform vec2 uPr;uniform sampler2D tOff,tCol,tCen,tAx,tFlat;
+ tSk:{value:tSk},tRg:{value:tRg},tSp:{value:null},uWa:{value:Array.from({length:8},()=>new THREE.Vector4())},uWz:{value:[0,0,0,0,0,0,0,0]},uWb:{value:new Array(64).fill(1.2)},uMove:{value:0},uSk2:{value:0},uSk2K:{value:.3},uGW:{value:0},uKC:{value:1},uHC:{value:1},uBone:{value:Array.from({length:11},()=>new THREE.Matrix4())},uGH:{value:[new THREE.Vector3(),new THREE.Vector3()]},uEL:{value:[new THREE.Vector3(),new THREE.Vector3()]},uHA:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uFA:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uPa:{value:[new THREE.Vector3(),new THREE.Vector3()]},uPd:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uPr:{value:new THREE.Vector2()},uTr:{value:new THREE.Vector4(0,0,.95,1.3)},uTz:{value:-.05},uLeg:{value:new THREE.Vector4()},uRoot:{value:new THREE.Matrix4()},uHd:{value:[new THREE.Vector4(),new THREE.Vector4()]},uWr:{value:[new THREE.Vector3(),new THREE.Vector3()]},uPn:{value:[new THREE.Vector3(1,0,0),new THREE.Vector3(1,0,0)]},uHg:{value:new THREE.Vector2(.083,.073)},uNk:{value:new THREE.Vector4()},uNy:{value:new THREE.Vector3(1.45,1.55,-.03)},uHip:{value:[new THREE.Vector3(),new THREE.Vector3()]},uKn:{value:[new THREE.Vector3(),new THREE.Vector3()]},uFm:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uTw:{value:0},uEa:{value:[new THREE.Vector3(1,0,0),new THREE.Vector3(1,0,0)]},uTo:{value:[new THREE.Vector3(),new THREE.Vector3()]},uTa:{value:[new THREE.Vector3(0,-1,0),new THREE.Vector3(0,-1,0)]},uTf:{value:[new THREE.Vector3(0,0,1),new THREE.Vector3(0,0,1)]},uFg:{value:Array.from({length:8},(_,i)=>new THREE.Vector4((i%4)*.02,.08,.12,.14))},uTh:{value:[new THREE.Vector4(.045,.073,.011,0),new THREE.Vector4(.045,.073,.011,0)]},uFd:{value:new THREE.Vector2(.008,.008)},uToe:{value:new THREE.Vector2()},uMt:{value:[new THREE.Vector4(.1,.089,.155,.05),new THREE.Vector4(-.1,.089,-.155,.05)]},uMy:{value:.004},uNf:{value:[new THREE.Vector3(0,0,1),new THREE.Vector3(0,0,1)]},uPv:{value:new THREE.Vector2()},uHab:{value:new THREE.Vector4()},uKv:{value:new THREE.Vector2()},uFev:{value:new THREE.Vector2()},uBr:{value:new THREE.Vector2()},uPy:{value:new THREE.Vector2(1.0,1.16)},uAnk:{value:new THREE.Vector2()},uAk:{value:[new THREE.Vector3(0,.06,0),new THREE.Vector3(0,.06,0)]}};
+const VS=`attribute float pid;attribute vec4 skw;uniform float uSk2,uSk2K,uGW,uKC,uHC;uniform vec3 uMin,uExt,uHeart;uniform float uS1,uS2,uLive,uBeat,uBeatA,uBreath,uBz,uInfl,uInflN,uPupil,uGP,uMove,uTz;uniform sampler2D tSk;uniform mat4 uBone[11];uniform vec3 uGH[2],uEL[2],uHA[2],uFA[2],uHip[2],uKn[2],uFm[2],uNy;uniform vec4 uTr,uLeg,uNk,uHd[2];uniform vec3 uEa[2],uNf[2],uTo[2],uTa[2],uTf[2];uniform vec4 uFg[8],uTh[2];uniform vec2 uFd,uToe;uniform vec4 uMt[2];uniform float uTw,uMy;uniform vec2 uPv,uPy,uAnk,uKv,uFev,uBr;uniform vec4 uHab;uniform vec3 uAk[2];uniform mat4 uRoot;uniform vec3 uWr[2],uPn[2],uPa[2],uPd[2];uniform vec2 uHg;uniform vec2 uPr;uniform sampler2D tOff,tCol,tCen,tAx,tFlat,tRg,tSp;uniform vec4 uWa[8];uniform float uWz[8],uWb[64];
 varying vec3 vN,vV,vW,vO,vA,vL;varying vec4 vC;varying float vP,vT,vK,vF;
 vec4 m2q(mat4 m){float t=m[0][0]+m[1][1]+m[2][2],s;vec4 q;
  if(t>0.){s=sqrt(t+1.)*2.;q=vec4((m[1][2]-m[2][1])/s,(m[2][0]-m[0][2])/s,(m[0][1]-m[1][0])/s,.25*s);}
@@ -58,6 +60,17 @@ vec4 m2q(mat4 m){float t=m[0][0]+m[1][1]+m[2][2],s;vec4 q;
 vec4 qmul(vec4 a,vec4 b){return vec4(a.w*b.xyz+b.w*a.xyz+cross(a.xyz,b.xyz),a.w*b.w-dot(a.xyz,b.xyz));}
 void dqAdd(inout vec4 R,inout vec4 D,mat4 m,float w){if(w<1e-4)return;vec4 q=m2q(m);if(dot(q,R)<0.)q=-q;R+=q*w;D+=qmul(vec4(m[3].xyz,0.),q)*(.5*w);}
 void rotP(inout vec3 p,inout vec3 n,vec3 pv,vec3 ax,float a){float c=cos(a),q=sin(a);vec3 r=p-pv;p=pv+r*c+cross(ax,r)*q+ax*dot(ax,r)*(1.-c);n=n*c+cross(ax,n)*q+ax*dot(ax,n)*(1.-c);}
+vec3 qrot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+float zaxY(float y){float u=clamp((y-.95)/.08,0.,6.999);int j=int(u);return mix(uWz[j],uWz[j+1],u-float(j));}
+/* уровень позвоночника для точки грудной клетки: мягкие ткани у ребра идут вместе с позвонком, к которому ребро крепится */
+/* нижний край грудной клетки (таблица по |x| и выносу вперёд): ниже него на 10 см ткани плавно перестают следовать за уровнем рёбер */
+float ybt(float ax,float dz){float u=clamp(ax/.03,0.,6.999),v=clamp((dz+.1)/.04,0.,6.999);int i=int(u),j=int(v);float fu=u-float(i),fv=v-float(j);return mix(mix(uWb[i*8+j],uWb[(i+1)*8+j],fu),mix(uWb[i*8+j+1],uWb[(i+1)*8+j+1],fu),fv);}
+float wpY(vec3 p){float y=p.y,ax=abs(p.x);if(y<.98||y>1.5||ax>.22)return y;float u=clamp((y-.95)/.08,0.,6.999);int j=int(u);float f=u-float(j);vec4 A=mix(uWa[j],uWa[j+1],f);float zx=mix(uWz[j],uWz[j+1],f),yb=ybt(ax,p.z-zx),m=smoothstep(yb-.1,yb+.005,y)*(1.-smoothstep(1.44,1.5,y))*(1.-smoothstep(.17,.22,ax));return y+m*(A.x*clamp(p.z-zx,0.,A.z)+A.y*clamp(ax-.02,0.,A.w));}
+/* уровень шеи: лицо, челюсть и передние ткани над гортанью идут вместе с головой */
+float nkY(vec3 p){return p.y+max(0.,uNy.y-p.y)*smoothstep(1.48,1.53,p.y)*smoothstep(.06,.1,p.z-uNy.z);}
+vec4 spT(float r,float j){return texture2D(tSp,vec2((j+.5)/128.,(r+.5)/6.));}
+float spU(float y){return clamp((y-.8)/.01,0.,126.999);}
+void spAt(float r,float u,out vec4 q,out vec4 s){float j=floor(u),f=u-j;q=normalize(mix(spT(r,j),spT(r,j+1.),f));s=mix(spT(r+1.,j),spT(r+1.,j+1.),f);}
 void main(){vec2 uv=vec2((mod(pid,128.)+.5)/128.,(floor(pid/128.)+.5)/128.);
 vec4 o=texture2D(tOff,uv);vC=texture2D(tCol,uv);vec4 cn=texture2D(tCen,uv);vA=texture2D(tAx,uv).xyz;vK=o.w;vP=pid;
 vec3 p=position/65535.*uExt+uMin;vO=p;vL=p-cn.xyz;vec3 n0=normal;
@@ -66,15 +79,18 @@ vF=dot(p-cn.xyz,vA)/.045;if(abs(o.w-13.)<.5||abs(o.w-16.)<.5)p+=normalize(normal
 if(uLive>.5){if(abs(o.w-5.)<.5)p=uHeart+(p-uHeart)*(1.+.05*uBeat);if(abs(o.w-6.)<.5)p=uHeart+(p-uHeart)*(1.+.05*uBeatA);
 if(o.w>10.5&&o.w<19.5)p+=vec3(0.,.0035,.009)*uBreath*clamp((p.z-uBz)/.16,0.,1.);}
 if(uMove>.5){vec4 s1=texture2D(tSk,vec2(uv.x,uv.y*.5));float yq=vO.y,wL=0.,cMd=0.,cBB=0.;int cJ=0;
+ /* кость – жёсткое тело: все веса считаются в одной опорной точке кости, поэтому вся кость получает одно и то же движение */
+ vec4 rg0=texture2D(tRg,vec2(uv.x,uv.y/3.)),rg1=texture2D(tRg,vec2(uv.x,(uv.y+1.)/3.)),rg2=texture2D(tRg,vec2(uv.x,(uv.y+2.)/3.));float rgM=rg0.w;bool rig=rgM>.5&&rgM<2.5||rgM>4.5&&rgM<6.5||rgM>7.5;vec3 rp=rg0.xyz,pw=rig?rp:p;
  if(s1.w>.5){float code=s1.w,sd=floor(code/1000.+.001);code-=sd*1000.;float md=floor(code/100.+.001);code-=md*100.;float bA=floor(code/10.+.001),bB=code-bA*10.,so=sd>1.5?5.:0.;
   int iA=int(bA>.5?bA+so+.1:.1),iB=int(bB>.5?bB+so+.1:.1);int sJ=sd>1.5?1:0;cMd=md;cBB=bB;cJ=sJ;float pr=sd>1.5?uPr.y:uPr.x;if(md>1.5&&md<3.5)yq=9.;
-  if(md>1.5&&md<3.5){vec4 hd=uHd[sJ];if(abs(hd.x)+abs(hd.y)+hd.z>1e-4){vec3 hf=uFA[sJ],wr=uWr[sJ],pn=uPn[sJ];float ht=dot(p-wr,hf);
+  if(md>1.5&&md<3.5){vec4 hd=uHd[sJ];if(abs(hd.x)+abs(hd.y)+hd.z>1e-4){vec3 hf=uFA[sJ],wr=uWr[sJ],pn=uPn[sJ];float ht=dot(pw-wr,hf);
    if(ht>-.012){vec3 hx=normalize(cross(hf,pn));float hs=ht-uHg.x;
-    if(hd.z>1e-3){vec3 to=uTo[sJ],ta=uTa[sJ],tq=p-to;vec4 th=uTh[sJ];float ts=dot(tq,ta),wt=(1.-smoothstep(th.z*1.6,th.z*2.6,length(tq-ta*ts)))*smoothstep(-.014,.004,ts);
+    if(hd.z>1e-3){vec3 to=uTo[sJ],ta=uTa[sJ],tq=pw-to;vec4 th=uTh[sJ];float ts=dot(tq,ta),wt=(1.-smoothstep(th.z*1.6,th.z*2.6,length(tq-ta*ts)))*smoothstep(-.014,.004,ts);
      if(wt>1e-3){float c=hd.z/4.3*wt;vec3 tx=normalize(cross(ta,uTf[sJ]));rotP(p,n0,to+ta*th.y,tx,c*.9*smoothstep(th.y-.006,th.y+.006,ts));rotP(p,n0,to+ta*th.x,tx,c*.6*smoothstep(th.x-.006,th.x+.006,ts));rotP(p,n0,to,tx,c*.8*smoothstep(-.012,.008,ts));}
-     float cf=hd.z*(1.-wt);if(hs>-.03&&cf>1e-3){float fu=dot(p-wr,hx),dn=sJ==0?uFd.x:uFd.y;vec4 f0=sJ==0?uFg[0]:uFg[4],f1=sJ==0?uFg[1]:uFg[5],f2=sJ==0?uFg[2]:uFg[6],f3=sJ==0?uFg[3]:uFg[7];
-      vec3 J=fu<f1.x?mix(f0.yzw,f1.yzw,clamp((fu-f0.x)/(f1.x-f0.x),0.,1.)):fu<f2.x?mix(f1.yzw,f2.yzw,(fu-f1.x)/(f2.x-f1.x)):mix(f2.yzw,f3.yzw,clamp((fu-f2.x)/(f3.x-f2.x),0.,1.));vec3 pb=wr+pn*dn;
-      rotP(p,n0,pb+hf*J.z,hx,cf*.24*smoothstep(J.z-.007,J.z+.007,ht));rotP(p,n0,pb+hf*J.y,hx,cf*.4*smoothstep(J.y-.007,J.y+.007,ht));rotP(p,n0,pb+hf*J.x,hx,cf*.36*smoothstep(J.x-.009,J.x+.009,ht));}}
+     float cf=hd.z*(1.-wt);if(hs>-.03&&cf>1e-3){float fu=dot(pw-wr,hx),dn=sJ==0?uFd.x:uFd.y;vec4 f0=sJ==0?uFg[0]:uFg[4],f1=sJ==0?uFg[1]:uFg[5],f2=sJ==0?uFg[2]:uFg[6],f3=sJ==0?uFg[3]:uFg[7];
+      vec3 J=fu<f1.x?mix(f0.yzw,f1.yzw,clamp((fu-f0.x)/(f1.x-f0.x),0.,1.)):fu<f2.x?mix(f1.yzw,f2.yzw,(fu-f1.x)/(f2.x-f1.x)):mix(f2.yzw,f3.yzw,clamp((fu-f2.x)/(f3.x-f2.x),0.,1.));vec3 dd=vec3(dn);
+      /* фаланги пальцев поворачиваются вокруг центров своих суставов (найдены по костям) */if(abs(rgM-9.)<.5){J=rg1.xyz;dd=vec3(rg1.w,rg2.x,rg2.y);}
+      rotP(p,n0,wr+pn*dd.z+hf*J.z,hx,cf*.24*smoothstep(J.z-.007,J.z+.007,ht));rotP(p,n0,wr+pn*dd.y+hf*J.y,hx,cf*.4*smoothstep(J.y-.007,J.y+.007,ht));rotP(p,n0,wr+pn*dd.x+hf*J.x,hx,cf*.36*smoothstep(J.x-.009,J.x+.009,ht));}}
     float ww=smoothstep(-.012,.014,ht);vec3 r=p-wr;float a1=hd.x*ww,c1=cos(a1),q1=sin(a1);r=r*c1+cross(hx,r)*q1+hx*dot(hx,r)*(1.-c1);n0=n0*c1+cross(hx,n0)*q1+hx*dot(hx,n0)*(1.-c1);
     float a2=hd.y*ww,c2=cos(a2),s2b=sin(a2);r=r*c2+cross(pn,r)*s2b+pn*dot(pn,r)*(1.-c2);n0=n0*c2+cross(pn,n0)*s2b+pn*dot(pn,n0)*(1.-c2);p=wr+r;}}}
   if(abs(pr)>1e-4&&(md>1.5&&md<2.5||md>2.5&&bA>3.5)){vec3 fa=uPd[sJ],e0=uPa[sJ];float sl=dot(p-e0,fa),wq=md>2.5?(bA>4.5||bB>4.5?1.:0.):smoothstep(.03,.235,sl),an=pr*wq,ca=cos(an),sa=sin(an);vec3 r=p-e0-fa*sl;p=e0+fa*sl+r*ca+cross(fa,r)*sa;n0=n0*ca+cross(fa,n0)*sa+fa*dot(fa,n0)*(1.-ca);}
@@ -91,35 +107,43 @@ if(uMove>.5){vec4 s1=texture2D(tSk,vec2(uv.x,uv.y*.5));float yq=vO.y,wL=0.,cMd=0
    float ae=fx*w2,ce=cos(ae),se=sin(ae);vec3 r=p-el;vec4 Pe=vec4(el+r*ce+cross(ea,r)*se+ea*dot(ea,r)*(1.-ce),1.),Ne=vec4(n0*ce+cross(ea,n0)*se+ea*dot(ea,n0)*(1.-ce),0.);
    p=(uBone[iA]*P4).xyz*(1.-w1)+(uBone[iH]*Pe).xyz*w1;n0=(uBone[iA]*N4).xyz*(1.-w1)+(uBone[iH]*Ne).xyz*w1;}
   else if(md<3.5){p=(uBone[iA]*P4).xyz;n0=(uBone[iA]*N4).xyz;}
-  else{vec3 hp=uHip[sJ],kn=uKn[sJ],fm=uFm[sJ];vec2 lg=sd>1.5?uLeg.zw:uLeg.xy;float rh=lg.x-uPv.x-uPv.y,W1=max(.05,.7*(p.z<hp.z?min(length(p.yz-hp.yz),abs(p.z-hp.z)+uGW):abs(p.z-hp.z))*abs(rh)),W2=max(.04,(p.z>kn.z?1.15:.7)*abs(kn.z-p.z)*abs(lg.y)),w1=bB>.5?1.:smoothstep(-W1,W1,dot(p-hp,fm)),w2=bB>1.5?1.:bB>.5?0.:smoothstep(-W2,W2,dot(p-kn,fm)),w3=bB>2.5?1.:bB>.5?0.:1.-smoothstep(uAk[sJ].y-.015,uAk[sJ].y+.03,p.y);wL=w1;
-   /* отведение и поворот бедра: ширина перехода зависит от удаления от оси бедра, иначе ягодичные и напрягатель фасции рвутся у вертела */vec2 hb0=sd>1.5?uHab.zw:uHab.xy;vec3 rq=p-hp;float hd=dot(rq,fm),rp=length(rq-fm*hd),WX=max(W1,.7*rp*max(abs(hb0.x),abs(hb0.y))),w1x=bB>.5?1.:smoothstep(-WX,WX,hd);
-   float te=sd>1.5?uToe.y:uToe.x;if(abs(te)>1e-4&&w3>0.){vec4 mt=uMt[sJ];float zm=mix(mt.y,mt.w,clamp((p.x-mt.x)/(mt.z-mt.x),0.,1.)),wt=w3*smoothstep(zm-.008,zm+.012,p.z)*(1.-smoothstep(.05,.075,p.y-uMy)),at=-te*wt,ct=cos(at),st=sin(at);vec2 dt=p.yz-vec2(uMy+.014,zm);p.yz=vec2(uMy+.014,zm)+vec2(dt.x*ct-dt.y*st,dt.x*st+dt.y*ct);n0.yz=vec2(n0.y*ct-n0.z*st,n0.y*st+n0.z*ct);}
+  else{vec3 hp=uHip[sJ],kn=uKn[sJ],fm=uFm[sJ];vec2 lg=sd>1.5?uLeg.zw:uLeg.xy;float rh=lg.x-uPv.x-uPv.y,W1=max(.05,.7*(pw.z<hp.z?min(length(pw.yz-hp.yz),abs(pw.z-hp.z)+uGW):abs(pw.z-hp.z))*abs(rh)),W2=max(.04,(pw.z>kn.z?1.15:.7)*abs(kn.z-pw.z)*abs(lg.y)),w1=bB>.5?1.:smoothstep(-W1,W1,dot(pw-hp,fm)),w2=bB>1.5?1.:bB>.5?0.:smoothstep(-W2,W2,dot(pw-kn,fm)),w3=bB>2.5?1.:bB>.5?0.:1.-smoothstep(uAk[sJ].y-.015,uAk[sJ].y+.03,pw.y);wL=w1;
+   /* отведение и поворот бедра: ширина перехода зависит от удаления от оси бедра, иначе ягодичные и напрягатель фасции рвутся у вертела */vec2 hb0=sd>1.5?uHab.zw:uHab.xy;vec3 rq=pw-hp;float hd=dot(rq,fm),rp=length(rq-fm*hd),WX=max(W1,.7*rp*max(abs(hb0.x),abs(hb0.y))),w1x=bB>.5?1.:smoothstep(-WX,WX,hd);
+   float te=sd>1.5?uToe.y:uToe.x;if(abs(te)>1e-4&&w3>0.){vec4 mt=uMt[sJ];float zm=mix(mt.y,mt.w,clamp((pw.x-mt.x)/(mt.z-mt.x),0.,1.)),wt=w3*smoothstep(zm-.008,zm+.012,pw.z)*(1.-smoothstep(.05,.075,pw.y-uMy));bool tg=abs(rgM-8.)<.5;if(tg)wt=w3*(rg1.z>0.?rg1.z:1.);float at=-te*wt,ct=cos(at),st=sin(at);vec2 tp=tg?rg1.xy:vec2(uMy+.014,zm),dt=p.yz-tp;p.yz=tp+vec2(dt.x*ct-dt.y*st,dt.x*st+dt.y*ct);n0.yz=vec2(n0.y*ct-n0.z*st,n0.y*st+n0.z*ct);}
    float a=lg.x*w1,ca=cos(a),sa=sin(a);vec2 d=p.yz-hp.yz;p.yz=hp.yz+vec2(d.x*ca-d.y*sa,d.x*sa+d.y*ca);n0.yz=vec2(n0.y*ca-n0.z*sa,n0.y*sa+n0.z*ca);
    float cf=cos(lg.x),sf=sin(lg.x);vec2 dk=kn.yz-hp.yz,k2=hp.yz+vec2(dk.x*cf-dk.y*sf,dk.x*sf+dk.y*cf);
-   float b=lg.y*w2,cb=cos(b),sb=sin(b);d=p.yz-k2;p.yz=k2+vec2(d.x*cb-d.y*sb,d.x*sb+d.y*cb);n0.yz=vec2(n0.y*cb-n0.z*sb,n0.y*sb+n0.z*cb);
+   float b=lg.y*w2;bool pat=abs(rgM-6.)<.5,plg=abs(rgM-10.)<.5;if(pat)b=lg.y*(rg1.z+rg1.w*lg.y);
+   /* связка надколенника: верх идёт вместе с надколенником, низ – с бугристостью большеберцовой */
+   if(plg){vec3 ab=rg1.xyz-rp;float tl=clamp(dot(vO-rp,ab)/dot(ab,ab),0.,1.),ap=lg.y*rg1.w,tq=min(lg.y,1.75),dl=tq*(rg2.z+rg2.w*tq),aa=lg.x+ap;d=p.yz-k2;
+    vec2 pA=k2+vec2(d.x*cos(ap)-d.y*sin(ap),d.x*sin(ap)+d.y*cos(ap))+vec2(rg2.x*cos(aa)-rg2.y*sin(aa),rg2.x*sin(aa)+rg2.y*cos(aa))*dl,pB=k2+vec2(d.x*cos(lg.y)-d.y*sin(lg.y),d.x*sin(lg.y)+d.y*cos(lg.y));p.yz=mix(pA,pB,tl);b=mix(ap,lg.y,tl);n0.yz=vec2(n0.y*cos(b)-n0.z*sin(b),n0.y*sin(b)+n0.z*cos(b));}
+   else{float cb=cos(b),sb=sin(b);d=p.yz-k2;p.yz=k2+vec2(d.x*cb-d.y*sb,d.x*sb+d.y*cb);n0.yz=vec2(n0.y*cb-n0.z*sb,n0.y*sb+n0.z*cb);}
+   /* надколенник: поворот вокруг колена и сдвиг к его центру – остаётся на мыщелках бедра, длина собственной связки почти не меняется */if(pat){float tq=min(lg.y,1.75),aa=lg.x+b,dl=tq*(rg2.x+rg2.y*tq);p.yz+=vec2(rg1.x*cos(aa)-rg1.y*sin(aa),rg1.x*sin(aa)+rg1.y*cos(aa))*dl;}
    float gA=sd>1.5?uAnk.y:uAnk.x,g=gA*w3;vec2 da=uAk[sJ].yz-hp.yz,a2=hp.yz+vec2(da.x*cf-da.y*sf,da.x*sf+da.y*cf);float ck=cos(lg.y),sk=sin(lg.y);da=a2-k2;a2=k2+vec2(da.x*ck-da.y*sk,da.x*sk+da.y*ck);
    /* контакт под коленом: при сильном сгибании бедро и голень не проходят друг сквозь друга, а сминаются по плоскости-биссектрисе */
-   if(bB<.5&&uKC>0.){vec2 dT=normalize(hp.yz-k2),dS=normalize(a2-k2),bs=dT+dS;float bl=length(bs);if(bl>1.){bs/=bl;vec2 mm=normalize(dT-bs*dot(dT,bs)),q=p.yz-k2;float ax=dot(q,bs),sdd=dot(q,mm),act=uKC*smoothstep(1.,1.45,bl)*smoothstep(.0,.03,ax)*(1.-w3),tg=w2<.5?max(sdd,.002):min(sdd,-.002);p.yz+=mm*(tg-sdd)*act;float nw=clamp(abs(tg-sdd)/.015,0.,1.)*act;n0.yz=mix(n0.yz,w2<.5?-mm:mm,nw);n0.x*=1.-nw;}}
+   if(bB<.5&&uKC>0.&&!rig&&!plg){vec2 dT=normalize(hp.yz-k2),dS=normalize(a2-k2),bs=dT+dS;float bl=length(bs);if(bl>1.){bs/=bl;vec2 mm=normalize(dT-bs*dot(dT,bs)),q=p.yz-k2;float ax=dot(q,bs),sdd=dot(q,mm),act=uKC*smoothstep(1.,1.45,bl)*smoothstep(.0,.03,ax)*(1.-w3),tg=w2<.5?max(sdd,.002):min(sdd,-.002);p.yz+=mm*(tg-sdd)*act;float nw=clamp(abs(tg-sdd)/.015,0.,1.)*act;n0.yz=mix(n0.yz,w2<.5?-mm:mm,nw);n0.x*=1.-nw;}}
    if(abs(g)>1e-4){float cg=cos(g),sg=sin(g);d=p.yz-a2;p.yz=a2+vec2(d.x*cg-d.y*sg,d.x*sg+d.y*cg);n0.yz=vec2(n0.y*cg-n0.z*sg,n0.y*sg+n0.z*cg);}
    vec3 a3=vec3(uAk[sJ].x,a2);float fr=(sd>1.5?uFev.y:uFev.x)*w3;if(abs(fr)>1e-4){float th=lg.x+lg.y+gA;rotP(p,n0,a3,vec3(0.,-sin(th),cos(th)),fr);}
    float kv=(sd>1.5?uKv.y:uKv.x)*w1x*(1.-w3);if(abs(kv)>1e-4)rotP(p,n0,hp,normalize(a3-hp),kv);
    vec2 hb=hb0*w1x;if(abs(hb.x)>1e-4){float cH=cos(hb.x),sH=sin(hb.x);vec2 e=p.xy-hp.xy;p.xy=hp.xy+vec2(e.x*cH-e.y*sH,e.x*sH+e.y*cH);n0.xy=vec2(n0.x*cH-n0.y*sH,n0.x*sH+n0.y*cH);}
    if(abs(hb.y)>1e-4){float cH=cos(hb.y),sH=sin(hb.y);vec2 e=p.xz-hp.xz;p.xz=hp.xz+vec2(e.x*cH+e.y*sH,-e.x*sH+e.y*cH);n0.xz=vec2(n0.x*cH+n0.z*sH,-n0.x*sH+n0.z*cH);}}}
- if((uBr.x!=0.||uBr.y!=0.)&&yq<8.){float nl=1.-wL,fz=vO.z-uTz,wc=smoothstep(1.04,1.2,vO.y)*(1.-smoothstep(1.4,1.5,vO.y))*nl,ft=smoothstep(-.05,.05,fz),wb=smoothstep(.9,1.02,vO.y)*(1.-smoothstep(1.16,1.27,vO.y))*nl*smoothstep(-.01,.07,fz)*(1.-smoothstep(.1,.19,abs(vO.x)));
-  p.x*=1.+.045*uBr.x*wc;p.z+=.022*uBr.x*wc*ft+.03*uBr.y*wb;p.y+=.008*uBr.x*wc*ft;}
- float wn=smoothstep(uNy.x,uNy.y,vO.y);
- if(wn>0.){float yw=uNk.w*wn,cy=cos(yw),sy=sin(yw);vec2 q=vec2(p.x,p.z-uNy.z);p.x=q.x*cy+q.y*sy;p.z=uNy.z-q.x*sy+q.y*cy;n0.xz=vec2(n0.x*cy+n0.z*sy,-n0.x*sy+n0.z*cy);
-  float a=uNk.x*wn,ca=cos(a),sa=sin(a);vec2 d=p.yz-uNy.xz;p.yz=uNy.xz+vec2(d.x*ca-d.y*sa,d.x*sa+d.y*ca);n0.yz=vec2(n0.y*ca-n0.z*sa,n0.y*sa+n0.z*ca);
-  float b=uNk.y*wn,cb=cos(b),sb=sin(b);vec2 e=p.xy-vec2(0.,uNy.x);p.xy=vec2(0.,uNy.x)+vec2(e.x*cb-e.y*sb,e.x*sb+e.y*cb);n0.xy=vec2(n0.x*cb-n0.y*sb,n0.x*sb+n0.y*cb);p.z+=uNk.z*wn;}
- float tw=smoothstep(uTr.z,uTr.w,yq)*(1.-wL),ta=uTr.x*tw,tb=uTr.y*tw,tz=uTw*tw;if(abs(tz)>1e-4){float cT=cos(tz),sT=sin(tz);vec2 q=vec2(p.x,p.z-uTz);p.x=q.x*cT+q.y*sT;p.z=uTz-q.x*sT+q.y*cT;n0.xz=vec2(n0.x*cT+n0.z*sT,-n0.x*sT+n0.z*cT);}
- vec2 dq=p.xy-vec2(0.,uTr.z);float cA=cos(ta),sA=sin(ta);p.xy=vec2(0.,uTr.z)+vec2(dq.x*cA-dq.y*sA,dq.x*sA+dq.y*cA);n0.xy=vec2(n0.x*cA-n0.y*sA,n0.x*sA+n0.y*cA);
- vec2 dr=vec2(p.y-uTr.z,p.z-uTz);float cB=cos(tb),sB=sin(tb);dr=vec2(dr.x*cB-dr.y*sB,dr.x*sB+dr.y*cB);p.y=uTr.z+dr.x;p.z=uTz+dr.y;n0.yz=vec2(n0.y*cB-n0.z*sB,n0.y*sB+n0.z*cB);
- float pa=(uPv.x+uPv.y*(1.-smoothstep(uPy.x,uPy.y,yq)))*(1.-wL)*(s1.w>.5?1.:smoothstep(.74,.8,yq));if(abs(pa)>1e-4){float cP=cos(pa),sP=sin(pa);vec2 dp=p.yz-uHip[0].yz;p.yz=uHip[0].yz+vec2(dp.x*cP-dp.y*sP,dp.x*sP+dp.y*cP);n0.yz=vec2(n0.y*cP-n0.z*sP,n0.y*sP+n0.z*cP);}
+ float ti=yq>8.?9.:wpY(rig?rp:vO);if(abs(rgM-7.)<.5){vec3 ab=rg1.xyz-rp;ti=mix(rg1.w,rg2.x,clamp(dot(vO-rp,ab)/dot(ab,ab),0.,1.));}float tu=spU(ti);
+ /* дыхание: рёбра поворачиваются вокруг головок (грудина смещается вместе с их передними концами), мягкие ткани грудной стенки – вместе с ребром своего уровня; купол диафрагмы опускается, органы под ним – следом */
+ if((uBr.x!=0.||uBr.y!=0.)&&yq<8.){float nl=1.-wL;
+  if(rgM<.5||abs(rgM-3.)<.5||abs(rgM-7.)<.5){
+   if(uBr.x!=0.){float j=floor(tu),f=tu-j;vec4 om=mix(spT(4.,j),spT(4.,j+1.),f),hh=mix(spT(5.,j),spT(5.,j+1.),f);vec3 dL=cross(om.xyz,vO-hh.xyz),dR=cross(vec3(om.x,-om.y,-om.z),vO-vec3(-hh.x,hh.yz));p+=mix(dR,dL,smoothstep(-.015,.015,vO.x))*om.w*uBr.x*nl;}
+   /* брюшная стенка выпячивается только ниже рёберной дуги: в середине – до мечевидного отростка, по бокам ниже */float fz=vO.z-zaxY(vO.y),yb=1.24-1.1*abs(vO.x),wb=smoothstep(.9,1.02,vO.y)*(1.-smoothstep(yb-.05,yb,vO.y))*nl*smoothstep(.04,.12,fz)*(1.-smoothstep(.1,.19,abs(vO.x)));if(abs(rgM-7.)>.5)p.z+=.03*uBr.y*wb;
+   if(abs(rgM-3.)<.5)p.y-=rg2.z*(.012*uBr.x+.03*uBr.y)*smoothstep(rg1.x,rg1.y,vO.y)*(1.-smoothstep(rg1.z,rg1.w,vO.z))*(1.-smoothstep(rg2.x,rg2.y,abs(vO.x)))*nl;}
+  else if(abs(rgM-2.)<.5){vec3 om=rg1.xyz*uBr.x;float a=length(om);if(a>1e-6)rotP(p,n0,rp,om/a,a);}
+  else if(abs(rgM-5.)<.5)p+=rg1.xyz*uBr.x;}
+ /* шея и корпус гнутся цепочкой: у каждого уровня высоты свой поворот, ось позвоночника непрерывна; кость берёт значение своего уровня целиком */
+ {float nu=spU(nkY(rig?rp:vO));vec4 q,s;spAt(0.,nu,q,s);p=s.xyz+qrot(q,p-vec3(0.,.8+nu*.01,uNy.z));n0=qrot(q,n0);}
+ {vec4 q,s;spAt(2.,tu,q,s);vec3 pt=s.xyz+qrot(q,p-vec3(0.,.8+tu*.01,s.w));float k=1.-wL;p=mix(p,pt,k);n0=mix(n0,qrot(q,n0),k);}
+ float pa=(uPv.x+uPv.y)*(1.-wL)*(s1.w>.5?1.:smoothstep(.74,.8,rig?rp.y:yq));if(abs(pa)>1e-4){float cP=cos(pa),sP=sin(pa);vec2 dp=p.yz-uHip[0].yz;p.yz=uHip[0].yz+vec2(dp.x*cP-dp.y*sP,dp.x*sP+dp.y*cP);n0.yz=vec2(n0.y*cP-n0.z*sP,n0.y*sP+n0.z*cP);}
  /* контакт бедра с животом: при сильном сгибании в тазобедренном бедро и низ живота сминаются по плоскости-биссектрисе, а не проходят друг сквозь друга */
- if(uHC>0.&&(cMd<.5||cMd>3.5&&cMd<4.5&&cBB<.5)){int j=cMd>3.5?cJ:(p.x*uHip[0].x>0.?0:1);vec3 hq=uHip[j];vec2 lj=j==1?uLeg.zw:uLeg.xy;float ca=cos(lj.x),sa=sin(lj.x);vec2 dk=uKn[j].yz-hq.yz,dT=normalize(vec2(dk.x*ca-dk.y*sa,dk.x*sa+dk.y*ca));
+ if(uHC>0.&&!rig&&rgM<4.&&vO.y<1.34&&(cMd<.5||cMd>3.5&&cMd<4.5&&cBB<.5)){int j=cMd>3.5?cJ:(p.x*uHip[0].x>0.?0:1);vec3 hq=uHip[j];vec2 lj=j==1?uLeg.zw:uLeg.xy;float ca=cos(lj.x),sa=sin(lj.x);vec2 dk=uKn[j].yz-hq.yz,dT=normalize(vec2(dk.x*ca-dk.y*sa,dk.x*sa+dk.y*ca));
   float pt=uPv.x+uPv.y;vec2 bs=dT+vec2(cos(pt),sin(pt));float bl=length(bs);
   if(bl>1.2){bs/=bl;vec2 mm=normalize(dT-bs*dot(dT,bs)),q=p.yz-hq.yz;float ax=dot(q,bs),sdd=dot(q,mm);bool th=cMd>3.5&&wL>.5;
-   float act=uHC*smoothstep(1.2,1.6,bl)*smoothstep(.01,.04,ax)*(th?smoothstep(.05,.08,length(q)):(1.-smoothstep(.05,.09,abs(p.x-hq.x)))*smoothstep(hq.y,hq.y+.05,yq)*smoothstep(.02,.05,vO.z-hq.z)),tg=th?max(sdd,.003):min(sdd,-.003);p.yz+=mm*(tg-sdd)*act;float nw=clamp(abs(tg-sdd)/.015,0.,1.)*act;n0.yz=mix(n0.yz,th?-mm:mm,nw);n0.x*=1.-nw;}}
+   float act=uHC*(1.-smoothstep(1.22,1.34,vO.y))*smoothstep(1.2,1.6,bl)*smoothstep(.01,.04,ax)*(th?smoothstep(.05,.08,length(q)):(1.-smoothstep(.05,.09,abs(p.x-hq.x)))*smoothstep(hq.y,hq.y+.05,yq)*smoothstep(.02,.05,vO.z-hq.z)),tg=th?max(sdd,.003):min(sdd,-.003);p.yz+=mm*(tg-sdd)*act;float nw=clamp(abs(tg-sdd)/.015,0.,1.)*act;n0.yz=mix(n0.yz,th?-mm:mm,nw);n0.x*=1.-nw;}}
  p=(uRoot*vec4(p,1.)).xyz;n0=(uRoot*vec4(n0,0.)).xyz;}
 if(uS2>0.){vec4 fl=texture2D(tFlat,uv);float a=fl.w*uS2,cs=cos(a),sn=sin(a);vec2 d=p.xy-cn.xy;p.xy=cn.xy+vec2(d.x*cs-d.y*sn,d.x*sn+d.y*cs);
 n0.xy=vec2(n0.x*cs-n0.y*sn,n0.x*sn+n0.y*cs);p+=mix(o.xyz*uS1,fl.xyz,uS2);}else p+=o.xyz*uS1;
@@ -239,7 +263,7 @@ function stepAnim(dt){if(!anim)return;anim.t=Math.min(1,anim.t+dt/.5);const k=an
 new ResizeObserver(resize).observe(stage);resize();
 
 /* ---------- движение: позы плечевого пояса и руки ---------- */
-const _m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_q=new THREE.Quaternion(),_v=new THREE.Vector3();
+const _m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_m3=new THREE.Matrix4(),_q=new THREE.Quaternion(),_v=new THREE.Vector3();
 function rotAbout(out,piv,ax,ang){_q.setFromAxisAngle(_v.set(ax[0],ax[1],ax[2]).normalize(),ang);out.makeRotationFromQuaternion(_q);const e=out.elements,x=piv[0],y=piv[1],z=piv[2];
   e[12]=x-(e[0]*x+e[4]*y+e[8]*z);e[13]=y-(e[1]*x+e[5]*y+e[9]*z);e[14]=z-(e[2]*x+e[6]*y+e[10]*z);return out}
 const D2R=Math.PI/180,_mS=new THREE.Matrix4();let SUV=.4;
@@ -249,13 +273,35 @@ function setPose(sd,P,B,prV,hdV){const R=M.rig[sd],sx=sd===1?1:-1,o=sd===1?0:5;B
   rotAbout(C,R.sc,[0,0,1],(P.ce||0)*D2R*sx).multiply(rotAbout(_m,R.sc,[0,1,0],-(P.cp||0)*D2R*sx));
   /* рука считается от полного поворота лопатки; сама лопатка и мышцы на ней поворачиваются меньше и смещаются вперёд по рёбрам, чтобы не отходить от грудной клетки */
   _mS.copy(C).multiply(rotAbout(_m,R.ac,R.sn,(P.su||0)*D2R*sx));S.copy(C).multiply(rotAbout(_m,R.ac,R.sn,(P.su||0)*D2R*sx*SUV));
-  const pl=(P.pl||0)*D2R;H.copy(_mS).multiply(rotAbout(_m,R.gh,[-Math.sin(pl),0,sx*Math.cos(pl)],(P.el||0)*D2R)).multiply(rotAbout(_m2,R.gh,R.ha,(P.ir||0)*D2R*sx));
+  const pl=(P.pl||0)*D2R;/* плечевая кость – от лопатки: оставшаяся доля поворота лопатки добавляется вокруг центра плечевого сустава, поэтому головка плеча всегда во впадине */H.copy(S).multiply(rotAbout(_m3,R.gh,R.sn,(P.su||0)*D2R*sx*(1-SUV))).multiply(rotAbout(_m,R.gh,[-Math.sin(pl),0,sx*Math.cos(pl)],(P.el||0)*D2R)).multiply(rotAbout(_m2,R.gh,R.ha,(P.ir||0)*D2R*sx));
   F.copy(H).multiply(rotAbout(_m,R.el,R.ea,(P.fx||0)*D2R));K.copy(F);/* пронация: большой палец идёт вперёд и внутрь, ладонь – к телу и назад */(prV||U.uPr.value)[sd===1?'x':'y']=(P.pr==null?PR0:P.pr)*D2R*sx}
 function restPose(B){(B||U.uBone.value).forEach(m=>m.identity());U.uPr.value.set(0,0);U.uHd.value.forEach(v=>v.set(0,0,0,0))}
-function trunkPt(v,S,yq,wL){const T=S?S.tr:U.uTr.value,yy=yq==null?v.y:yq,kL=1-(wL||0),tw=THREE.MathUtils.smoothstep(yy,T.z,T.w)*kL,a=T.x*tw,b=T.y*tw,tz=(S?S.tw||0:U.uTw.value)*tw;
-  if(tz){const qx=v.x,qz=v.z-U.uTz.value;v.x=qx*Math.cos(tz)+qz*Math.sin(tz);v.z=U.uTz.value-qx*Math.sin(tz)+qz*Math.cos(tz)}let dx=v.x,dy=v.y-T.z;v.x=dx*Math.cos(a)-dy*Math.sin(a);v.y=T.z+dx*Math.sin(a)+dy*Math.cos(a);
-  dy=v.y-T.z;let dz=v.z-U.uTz.value;v.y=T.z+dy*Math.cos(b)-dz*Math.sin(b);v.z=U.uTz.value+dy*Math.sin(b)+dz*Math.cos(b);
-  const pv=S?S.pv:U.uPv.value,Y=U.uPy.value,pa=pv?(pv.x+pv.y*(1-THREE.MathUtils.smoothstep(yy,Y.x,Y.y)))*kL*(yq==null?THREE.MathUtils.smoothstep(yy,.74,.8):1):0;if(pa){const H=U.uHip.value[0];rotYZ(v,H.y,H.z,pa)}return v}
+/* ===== позвоночник цепочкой: на каждый уровень высоты (128 уровней по 1 см) – поворот и положение оси; кости берут значение своего уровня целиком и остаются жёсткими ===== */
+const SPN=128,SPY0=.8,SPDY=.01;let SPB=null;
+const _qa=new THREE.Quaternion(),_qb=new THREE.Quaternion(),_qc=new THREE.Quaternion(),_spq=new THREE.Quaternion(),_AX=new THREE.Vector3(1,0,0),_AY=new THREE.Vector3(0,1,0),_AZ=new THREE.Vector3(0,0,1),_sv=new THREE.Vector3(),_sv2=new THREE.Vector3(),_v4z=new THREE.Vector4();
+function zaxY(y){const W=U.uWz.value,u=Math.max(0,Math.min(6.999,(y-.95)/.08)),j=Math.floor(u);return W[j]+(W[j+1]-W[j])*(u-j)}
+function ybt(ax,dz){const B=U.uWb.value,u=Math.max(0,Math.min(6.999,ax/.03)),v=Math.max(0,Math.min(6.999,(dz+.1)/.04)),i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j;return(B[i*8+j]*(1-fu)+B[(i+1)*8+j]*fu)*(1-fv)+(B[i*8+j+1]*(1-fu)+B[(i+1)*8+j+1]*fu)*fv}
+function wpY(x,y,z){const ax=Math.abs(x),S3=THREE.MathUtils.smoothstep;if(y<.98||y>1.5||ax>.22)return y;const W=U.uWa.value,Z=U.uWz.value,u=Math.max(0,Math.min(6.999,(y-.95)/.08)),j=Math.floor(u),f=u-j,l=(a,b)=>a+(b-a)*f,zx=l(Z[j],Z[j+1]),yb=ybt(ax,z-zx),m=S3(y,yb-.1,yb+.005)*(1-S3(y,1.44,1.5))*(1-S3(ax,.17,.22));
+  return y+m*(l(W[j].x,W[j+1].x)*Math.max(0,Math.min(l(W[j].z,W[j+1].z),z-zx))+l(W[j].y,W[j+1].y)*Math.max(0,Math.min(l(W[j].w,W[j+1].w),ax-.02)))}
+function nkY(x,y,z){const N=U.uNy.value,S3=THREE.MathUtils.smoothstep;return y+Math.max(0,N.y-y)*S3(y,1.48,1.53)*S3(z-N.z,.06,.1)}
+function spInit(){if(!M.rig2)return;const B=M.rig2.br,S3=THREE.MathUtils.smoothstep,y0=B[0][0],y1=B[B.length-1][0];SPB=new Float32Array(SPN*2*4);
+  for(let j=0;j<SPN;j++){const y=SPY0+j*SPDY;let k=0;while(k<B.length-2&&B[k+1][0]<y)k++;const a=B[k],b=B[k+1],f=Math.max(0,Math.min(1,(y-a[0])/(b[0]-a[0])));for(let c=0;c<3;c++){SPB[j*4+c]=a[1+c]+(b[1+c]-a[1+c])*f;SPB[(SPN+j)*4+c]=a[4+c]+(b[4+c]-a[4+c])*f}SPB[j*4+3]=S3(y,y0-.03,y0)*(1-S3(y,y1,y1+.03))}}
+const _spU={get tr(){return U.uTr.value},get tw(){return U.uTw.value},get pv(){return U.uPv.value},get nk(){return U.uNk.value}};
+function spGet(S){S=S||_spU;const T=S.tr,K=S.nk||_v4z,tw=S.tw||0,pvy=S.pv?S.pv.y:0,N=U.uNy.value,Y=U.uPy.value,key=[T.x,T.y,T.z,T.w,tw,pvy,K.x,K.y,K.z,K.w,N.x,N.y,N.z,SPB?1:0,U.uWz.value[3]].join();
+  let sp=S.sp;if(!sp){const d=new Float32Array(SPN*6*4);sp=S.sp={d,t:new THREE.DataTexture(d,SPN,6,THREE.RGBAFormat,THREE.FloatType),k:''}}if(sp.k===key)return sp;sp.k=key;const d=sp.d,S3=THREE.MathUtils.smoothstep,NS=10,h=SPDY/NS;
+  const qn=(y,o)=>{const f=S3(y,N.x,N.y);return o.setFromAxisAngle(_AZ,K.y*f).multiply(_qa.setFromAxisAngle(_AX,K.x*f)).multiply(_qb.setFromAxisAngle(_AY,K.w*f))};
+  const qt=(y,o)=>{const f=S3(y,T.z,T.w),g=S3(y,Y.x,Y.y);return o.setFromAxisAngle(_AX,T.y*f-pvy*g).multiply(_qa.setFromAxisAngle(_AZ,T.x*f)).multiply(_qb.setFromAxisAngle(_AY,tw*f))};
+  for(const [row,qf,tr] of [[0,qn,false],[2,qt,true]]){let Sx=0,Sy=SPY0,Sz=tr?zaxY(SPY0):N.z,lx=0,ly=0,lz=0,lw=1;
+    for(let j=0;j<SPN;j++){const y=SPY0+j*SPDY;if(j>0)for(let k=0;k<NS;k++){const u=y-SPDY+(k+.5)*h;qf(u,_qc);_sv.set(0,1,tr?(zaxY(u+h*.5)-zaxY(u-h*.5))/h:0).applyQuaternion(_qc);Sx+=_sv.x*h;Sy+=_sv.y*h;Sz+=_sv.z*h}
+      qf(y,_qc);if(_qc.x*lx+_qc.y*ly+_qc.z*lz+_qc.w*lw<0)_qc.set(-_qc.x,-_qc.y,-_qc.z,-_qc.w);lx=_qc.x;ly=_qc.y;lz=_qc.z;lw=_qc.w;
+      const o=(row*SPN+j)*4,o2=((row+1)*SPN+j)*4;d[o]=_qc.x;d[o+1]=_qc.y;d[o+2]=_qc.z;d[o+3]=_qc.w;d[o2]=Sx;d[o2+1]=Sy;d[o2+2]=Sz+(tr?0:K.z*S3(y,N.x,N.y));d[o2+3]=tr?zaxY(y):0}}
+  if(SPB)d.set(SPB,4*SPN*4);sp.t.needsUpdate=true;return sp}
+/* точка по таблице: row 0 – шея, 2 – корпус; idx – уровень (для кости – уровень её опорной точки) */
+function spApply(S,row,idx,v){const d=spGet(S).d,u=Math.max(0,Math.min(126.999,(idx-SPY0)/SPDY)),j=Math.floor(u),f=u-j,a=(row*SPN+j)*4,b=a+4,a2=((row+1)*SPN+j)*4,b2=a2+4,l=(o)=>d[o]+(d[o+4]-d[o])*f;
+  _spq.set(l(a),l(a+1),l(a+2),l(a+3)).normalize();const zc=row===0?U.uNy.value.z:l(a2+3);v.y-=SPY0+u*SPDY;v.z-=zc;v.applyQuaternion(_spq);v.x+=l(a2);v.y+=l(a2+1);v.z+=l(a2+2);return v}
+function trunkPt(v,S,yq,wL,unc){S=S||_spU;const kL=1-(wL||0),ti=yq==null?wpY(v.x,v.y,v.z):yq;
+  if(kL>0){if(kL<1)_sv2.copy(v);spApply(S,2,ti,v);if(kL<1)v.lerp(_sv2,1-kL)}
+  const pv=S.pv,pa=pv?(pv.x+pv.y)*kL*(yq==null||unc?THREE.MathUtils.smoothstep(ti,.74,.8):1):0;if(pa){const H=U.uHip.value[0];rotYZ(v,H.y,H.z,pa)}return v}
 const _hf=new THREE.Vector3(),_hn=new THREE.Vector3(),_hw=new THREE.Vector3(),_hx=new THREE.Vector3();
 /* кисть: сгибание пальцев дугой от пястно-фаланговых суставов, затем сгибание и отведение в запястье – как в шейдере */
 const _ho=new THREE.Vector3(),_ht=new THREE.Vector3(),_hq=new THREE.Vector3(),_hy=new THREE.Vector3(),_hz=new THREE.Vector3();
@@ -272,8 +318,7 @@ function pronPt(sd,v,S,full){const R=M.rig[sd],pr=(S&&S.pr?S.pr:U.uPr.value)[sd=
 function posePoint(sd,bone,pt,S){if(bone===2&&pt===M.rig[sd].gh)bone=3;const B=S?S.bones:U.uBone.value,o=sd===1?0:5,v=new THREE.Vector3().fromArray(pt);if(bone===5){handPt(sd,v,(S&&S.hd?S.hd:U.uHd.value)[sd-1]);pronPt(sd,v,S,true)}else if(bone===4)pronPt(sd,v,S);return trunkPt(v.applyMatrix4(B[bone+o]),S,9)}
 function rotYZ(v,cy,cz,a){const dy=v.y-cy,dz=v.z-cz,c=Math.cos(a),s=Math.sin(a);v.y=cy+dy*c-dz*s;v.z=cz+dy*s+dz*c;return v}
 /* точка головы и шеи после наклона, выноса и наклона корпуса */
-function neckPoint(pt,S){const N=U.uNy.value,K=S.nk,v=new THREE.Vector3().fromArray(pt),w=THREE.MathUtils.smoothstep(v.y,N.x,N.y);{const yw=K.w*w,qx=v.x,qz=v.z-N.z;v.x=qx*Math.cos(yw)+qz*Math.sin(yw);v.z=N.z-qx*Math.sin(yw)+qz*Math.cos(yw)}rotYZ(v,N.x,N.z,K.x*w);
-  const b=K.y*w,dx=v.x,dy=v.y-N.x;v.x=dx*Math.cos(b)-dy*Math.sin(b);v.y=N.x+dx*Math.sin(b)+dy*Math.cos(b);v.z+=K.z*w;return trunkPt(v,S)}
+function neckPoint(pt,S){const v=new THREE.Vector3().fromArray(pt);spApply(S,0,nkY(pt[0],pt[1],pt[2]),v);return trunkPt(v,S,wpY(pt[0],pt[1],pt[2]),0,true)}
 /* точка голени и стопы после сгибания в тазобедренном и коленном суставах */
 function toePt(sd,v,S,w3){const te=S.toe?(sd===1?S.toe.x:S.toe.y):0,R=M.rig[sd];if(!te||!R.mt)return v;const m=R.mt,zm=m[1]+(m[3]-m[1])*Math.max(0,Math.min(1,(v.x-m[0])/(m[2]-m[0]))),wt=(w3==null?1:w3)*THREE.MathUtils.smoothstep(v.z,zm-.008,zm+.012)*(1-THREE.MathUtils.smoothstep(v.y-M.min[1],.05,.075));return wt?rotYZ(v,M.min[1]+.014,zm,-te*wt):v}
 const _lA=new THREE.Vector3(),_lB=new THREE.Vector3();
@@ -326,7 +371,7 @@ function hipContact(i,v,S,wL,yq,z0){const hc=U.uHC.value;if(!(hc>0))return v;con
   if(!(md===0||md===4&&bB===0))return v;const j=md===4?sd:(v.x*M.rig[1].hip[0]>0?1:2),R=M.rig[j],L=S.leg,la=j>1?L.z:L.x,ca=Math.cos(la),sa=Math.sin(la),ky=R.kn[1]-R.hip[1],kz=R.kn[2]-R.hip[2];
   let tY=ky*ca-kz*sa,tZ=ky*sa+kz*ca;const tl=Math.hypot(tY,tZ);tY/=tl;tZ/=tl;const pt=S.pv?S.pv.x+S.pv.y:0;let bY=tY+Math.cos(pt),bZ=tZ+Math.sin(pt);const bl=Math.hypot(bY,bZ);if(bl<=1.2)return v;bY/=bl;bZ/=bl;
   const d=tY*bY+tZ*bZ;let mY=tY-bY*d,mZ=tZ-bZ*d;const ml=Math.hypot(mY,mZ);mY/=ml;mZ/=ml;const qY=v.y-R.hip[1],qZ=v.z-R.hip[2],ax=qY*bY+qZ*bZ,sdd=qY*mY+qZ*mZ,th=md===4&&wL>.5,S3=THREE.MathUtils.smoothstep;
-  const act=hc*S3(bl,1.2,1.6)*S3(ax,.01,.04)*(th?S3(Math.hypot(qY,qZ),.05,.08):(1-S3(Math.abs(v.x-R.hip[0]),.05,.09))*S3(yq,R.hip[1],R.hip[1]+.05)*S3(z0-R.hip[2],.02,.05)),tg=th?Math.max(sdd,.003):Math.min(sdd,-.003);v.y+=mY*(tg-sdd)*act;v.z+=mZ*(tg-sdd)*act;return v}
+  const act=hc*(1-S3(yq,1.22,1.34))*S3(bl,1.2,1.6)*S3(ax,.01,.04)*(th?S3(Math.hypot(qY,qZ),.05,.08):(1-S3(Math.abs(v.x-R.hip[0]),.05,.09))*S3(yq,R.hip[1],R.hip[1]+.05)*S3(z0-R.hip[2],.02,.05)),tg=th?Math.max(sdd,.003):Math.min(sdd,-.003);v.y+=mY*(tg-sdd)*act;v.z+=mZ*(tg-sdd)*act;return v}
 function skinPoint(i,pt,S){const k=parts[i].skin,p=new THREE.Vector3(pt[0],pt[1],pt[2]),y0=p.y,B=S.bones;let yq=k?y0:null,wL=0;
   if(k&&U.uSk2.value>.5&&SK2&&SK2.reg.has(i)){sk2Point(i,p,B)}else if(k){let code=k[0];const sd=Math.floor(code/1000+.001);code-=sd*1000;const md=Math.floor(code/100+.001);code-=md*100;const bA=Math.floor(code/10+.001),bB=code-bA*10,so=sd>1?5:0,R=M.rig[sd],iA=bA>0?bA+so:0,iB=bB>0?bB+so:0;if(md===2||md===3)yq=9;if((md===2||md===3)&&S.hd)handPt(sd,p,S.hd[sd-1]);if(md===2||md===3&&bA>3)pronPt(sd,p,S,md===3?(bA>4||bB>4?true:null):false);
     if(md===1){const w=ss(((p.x-k[1])*k[4]+(p.y-k[2])*k[5]+(p.z-k[3])*k[6])/Math.max(k[7],1e-4),.12,.92);_sa.copy(p).applyMatrix4(B[iA]);_sb.copy(p).applyMatrix4(B[iB]);p.copy(_sa).lerp(_sb,w)}
@@ -336,9 +381,8 @@ function skinPoint(i,pt,S){const k=parts[i].skin,p=new THREE.Vector3(pt[0],pt[1]
     else{const hp=R.hip,kn=R.kn,fm=R.fm,L=S.leg,la=sd>1?L.z:L.x,lb=sd>1?L.w:L.y,rh=la-(S.pv?S.pv.x+S.pv.y:0),W1=Math.max(.05,.7*(p.z<hp[2]?Math.min(Math.hypot(p.y-hp[1],p.z-hp[2]),Math.abs(p.z-hp[2])+U.uGW.value):Math.abs(p.z-hp[2]))*Math.abs(rh)),W2=Math.max(.04,(p.z>kn[2]?1.15:.7)*Math.abs(kn[2]-p.z)*Math.abs(lb)),w1=bB>0?1:ss((p.x-hp[0])*fm[0]+(p.y-hp[1])*fm[1]+(p.z-hp[2])*fm[2],-W1,W1),w2=bB>1?1:bB>0?0:ss((p.x-kn[0])*fm[0]+(p.y-kn[1])*fm[1]+(p.z-kn[2])*fm[2],-W2,W2),w3=bB>2?1:bB>0?0:1-ss(p.y,R.ank[1]-.015,R.ank[1]+.03),g=S.ank?(sd>1?S.ank.y:S.ank.x)*w3:0;wL=w1;const hbx=S.hab?(sd===1?S.hab.x:S.hab.z):0,hby=S.hab?(sd===1?S.hab.y:S.hab.w):0,qx=p.x-hp[0],qy=p.y-hp[1],qz=p.z-hp[2],hd=qx*fm[0]+qy*fm[1]+qz*fm[2],rp=Math.hypot(qx-fm[0]*hd,qy-fm[1]*hd,qz-fm[2]*hd),WX=Math.max(W1,.7*rp*Math.max(Math.abs(hbx),Math.abs(hby))),w1x=bB>0?1:ss(hd,-WX,WX);if(w3>0)toePt(sd,p,S,w3);
       rotYZ(p,hp[1],hp[2],la*w1);const k2=rotYZ(_sa.set(kn[0],kn[1],kn[2]),hp[1],hp[2],la);rotYZ(p,k2.y,k2.z,lb*w2);const A=rotYZ(rotYZ(_sb.set(R.ank[0],R.ank[1],R.ank[2]),hp[1],hp[2],la),k2.y,k2.z,lb);if(bB===0&&U.uKC.value>0){const tY=hp[1]-k2.y,tZ=hp[2]-k2.z,tL=Math.hypot(tY,tZ),sY=A.y-k2.y,sZ=A.z-k2.z,sL=Math.hypot(sY,sZ);let bY=tY/tL+sY/sL,bZ=tZ/tL+sZ/sL;const bl=Math.hypot(bY,bZ);
         if(bl>1){bY/=bl;bZ/=bl;const dT=tY/tL*bY+tZ/tL*bZ;let mY=tY/tL-bY*dT,mZ=tZ/tL-bZ*dT;const mL=Math.hypot(mY,mZ);mY/=mL;mZ/=mL;const qY=p.y-k2.y,qZ=p.z-k2.z,ax=qY*bY+qZ*bZ,sdd=qY*mY+qZ*mZ,act=U.uKC.value*ss(bl,1,1.45)*ss(ax,0,.03)*(1-w3),tg=w2<.5?Math.max(sdd,.002):Math.min(sdd,-.002);p.y+=mY*(tg-sdd)*act;p.z+=mZ*(tg-sdd)*act}}if(g)rotYZ(p,A.y,A.z,g);{const fr=S.fev?(sd>1?S.fev.y:S.fev.x)*w3:0;if(fr){const th=la+lb+(S.ank?(sd>1?S.ank.y:S.ank.x):0);p.sub(A).applyAxisAngle(_sc.set(0,-Math.sin(th),Math.cos(th)),fr).add(A)}}hipX(sd,p,S,A,w1x,1-w3)}}
-  const N=U.uNy.value,K=S.nk,w=ss(y0,N.x,N.y);if(w>0){const yw=K.w*w,qx=p.x,qz=p.z-N.z;p.x=qx*Math.cos(yw)+qz*Math.sin(yw);p.z=N.z-qx*Math.sin(yw)+qz*Math.cos(yw);rotYZ(p,N.x,N.z,K.x*w);
-    const b=K.y*w,dx=p.x,dy=p.y-N.x;p.x=dx*Math.cos(b)-dy*Math.sin(b);p.y=N.x+dx*Math.sin(b)+dy*Math.cos(b);p.z+=K.z*w}
-  return hipContact(i,trunkPt(p,S,yq,wL),S,wL,yq==null?y0:yq,pt[2])}
+  spApply(S,0,nkY(pt[0],pt[1],pt[2]),p);
+  return hipContact(i,trunkPt(p,S,yq===9?9:wpY(pt[0],pt[1],pt[2]),wL,!k),S,wL,yq==null?y0:yq,pt[2])}
 /* длина мышцы относительно позы покоя: ломаная конец – середина – конец */
 /* мышцы ног и предплечья: длина по углам в суставах и плечам сил (см на радиан) – ломаная здесь ошибается, потому что оба конца мышцы привязаны к одному сегменту */
 const LSPEC=[[/rectus femoris/i,42,{hf:-4,kn:4.5}],[/vastus/i,36,{kn:4.5}],[/short head of .*biceps femoris/i,26,{kn:-3}],[/biceps femoris|semitendinosus|semimembranosus/i,44,{hf:6,kn:-3.5}],[/gracilis/i,45,{hf:1,kn:-3,ab:5}],[/sartorius/i,55,{hf:-3,kn:-2.5,ab:-2}],
@@ -625,7 +669,7 @@ function showCard(){const card=$('card');if(primary<0||quiz){card.hidden=true;hi
   $('cSys').textContent=p.layer.name+(p.depth&&!multi?' · '+DEPTH[p.depth]:'')+(p.host>=0&&!multi?(p.kind===1?' · начало':' · прикрепление'):'')+(p.gland&&!multi?' · '+GLANDS[p.gland]:'')+(p.lobe&&!multi?' · '+BRAIN[p.lobe].n.toLowerCase():'')+(multi?' · выбрано структур: '+sel.size:'');$('cName').textContent=multi&&p.gname?p.gname:title(p);
   let gLa='';if(multi&&p.gname){const gn=p.gname.replace(/ \((слева|справа)\)$/,'');for(const i of sel){const q=parts[i];if(q.la&&q.ru===gn){gLa=q.la;break}}}
   $('cLat').textContent=multi?gLa:[p.la,p.ru?p.en:''].filter(Boolean).join(' · ');
-  $('cFact').textContent=p.host>=0&&!multi?(p.kind===1?'Здесь мышца начинается. ':'Здесь мышца прикрепляется. ')+'Кость: '+title(parts[p.host])+'.':p.fact?M.facts[p.fact-1]:p.lobe?BRAIN[p.lobe].n+'. '+BRAIN[p.lobe].d:p.layer.d;
+  $('cFact').textContent=p.host>=0&&!multi?((p.links||[]).length&&p.links.every(j=>parts[j]&&parts[j].sysId!=='muscular')?(p.kind===1?'Здесь начинается связка. ':'Здесь прикрепляется связка. '):(p.kind===1?'Здесь мышца начинается. ':'Здесь мышца прикрепляется. '))+'Кость: '+title(parts[p.host])+'.':p.fact?M.facts[p.fact-1]:p.lobe?BRAIN[p.lobe].n+'. '+BRAIN[p.lobe].d:p.layer.d;
   if(!multi&&p.gland&&/liver|Hepatovenous/i.test(p.en))$('cFact').textContent='Печень – самая крупная железа тела: вырабатывает жёлчь и выводит её по протокам в кишку, а в кровь выделяет белки и гормоны. '+$('cFact').textContent;
   if(!multi){const mn=moveNote(primary);if(mn)$('cFact').textContent=mn+$('cFact').textContent}
   const g=$('cGrp');g.textContent='';if(p.groups.length){g.append('Входит в:');p.groups.filter(gi=>groups[gi][1]).forEach(gi=>{const G=groups[gi],b=document.createElement('button');b.type='button';
@@ -910,6 +954,11 @@ async function load(){
     if(/^(Left|Right) (infraspinatus muscle|subscapularis|supraspinatus|teres major|teres minor)$/.test(p.en)){o=p.c;/* надостная в новой сетке доходит до большого бугорка: начало перехода сдвинуто к позвоночному краю лопатки, чтобы изгиб над головкой плеча был плавным */if(/supraspinatus|infraspinatus|teres minor/i.test(p.en)){const k=/supraspinatus/i.test(p.en)?.6:.3;o=[p.c[0]+(p.c[0]-g[0])*k,p.c[1]+(p.c[1]-g[1])*k,p.c[2]+(p.c[2]-g[2])*k]}}else if(/^Latissimus dorsi/.test(p.en))o=[sg*.12,1.27,-.09];
     /* надколенник скользит по бедру и при сгибании колена поворачивается примерно на половину угла, а не целиком с голенью */if(/^(Left|Right) patella$/.test(p.en)&&p.skin[0]%100===2){p.skin=[p.skin[0]-2];return}if(!o)return;
     const d=[g[0]-o[0],g[1]-o[1],g[2]-o[2]],L=Math.hypot(...d);p.skin=[sd*1000+100+(/^Latissimus/.test(p.en)?3:23),o[0],o[1],o[2],d[0]/L,d[1]/L,d[2]/L,L]});
+  /* крепления мышц следуют за своей костью: тот же код кожи и та же опорная точка жёсткого тела */
+  if(M.rg)M.rg.forEach(r=>{parts[r[0]].rg=r.slice(1)});
+  parts.forEach(p=>{if(p.sysId!=='attach'||!(p.host>=0))return;const h=parts[p.host];if(h&&h.skin&&!p.skin)p.skin=[h.skin[0]];if(h&&h.rg)p.rg=h.rg});
+  parts.forEach((p,i)=>{const r=p.rg;if(!r)return;rgData[i*4]=r[1];rgData[i*4+1]=r[2];rgData[i*4+2]=r[3];rgData[i*4+3]=r[0];for(let c=0;c<4;c++){rgData[NT+i*4+c]=r[4+c];rgData[2*NT+i*4+c]=r[8+c]}});tRg.needsUpdate=true;
+  if(M.rig2){M.rig2.wk.forEach((w,j)=>{U.uWa.value[j].set(w[0],w[1],w[2],w[3]);U.uWz.value[j]=w[4]});if(M.rig2.yb)M.rig2.yb.forEach((v,k)=>{U.uWb.value[k]=v});spInit()}
   parts.forEach((p,i)=>{const k=p.skin;if(!k)return;skData[i*4+3]=k[0];if(k.length>1){skData[i*4]=k[1];skData[i*4+1]=k[2];skData[i*4+2]=k[3];const o=NT+i*4;skData[o]=k[4];skData[o+1]=k[5];skData[o+2]=k[6];skData[o+3]=k[7]}});tSk.needsUpdate=true;
   if(M.rig)[1,2].forEach(sd=>{const R=M.rig[sd];if(!R)return;U.uGH.value[sd-1].fromArray(R.gh);U.uEL.value[sd-1].fromArray(R.el);U.uHA.value[sd-1].fromArray(R.ha);U.uFA.value[sd-1].fromArray(R.fa);{/* ось пронации: от головки лучевой кости к головке локтевой */if(!R.pa){R.pa=R.el;R.pu=[R.el[0]+R.fa[0]*.23,R.el[1]+R.fa[1]*.23,R.el[2]+R.fa[2]*.23]}const d=new THREE.Vector3().fromArray(R.pu).sub(new THREE.Vector3().fromArray(R.pa)).normalize();R.pd=d.toArray();U.uPa.value[sd-1].fromArray(R.pa);U.uPd.value[sd-1].copy(d)}{const ea=new THREE.Vector3().fromArray(R.ea).normalize(),c=new THREE.Vector3().crossVectors(ea,new THREE.Vector3().fromArray(R.ha)).normalize(),w0=new THREE.Vector3().fromArray(R.wr),w1=w0.clone().applyMatrix4(rotAbout(new THREE.Matrix4(),R.el,R.ea,.3));if(w1.sub(w0).dot(c)<0)c.negate();R.nf=c.toArray();R.eaN=ea.toArray();U.uEa.value[sd-1].copy(ea);U.uNf.value[sd-1].copy(c)}if(R.pn){U.uWr.value[sd-1].fromArray(R.wr);U.uPn.value[sd-1].fromArray(R.pn);U.uHg.value.set(R.mcp,R.lf);if(R.fg){R.fg.forEach((f,q)=>U.uFg.value[(sd-1)*4+q].set(f[0],f[1],f[2],f[3]));U.uFd.value[sd===1?'x':'y']=R.fdn;{const ta=new THREE.Vector3().fromArray(R.th.a),fd=new THREE.Vector3().fromArray(R.hx).multiplyScalar(R.rad*.88).addScaledVector(new THREE.Vector3().fromArray(R.pn),.48);fd.addScaledVector(ta,-fd.dot(ta)).normalize();R.th.f=fd.toArray()}U.uTo.value[sd-1].fromArray(R.th.o);U.uTa.value[sd-1].fromArray(R.th.a);U.uTf.value[sd-1].fromArray(R.th.f);U.uTh.value[sd-1].set(R.th.mcp,R.th.ip,R.th.r,0)}}if(R.hip){U.uHip.value[sd-1].fromArray(R.hip);U.uKn.value[sd-1].fromArray(R.kn);U.uFm.value[sd-1].fromArray(R.fm);if(R.ank)U.uAk.value[sd-1].fromArray(R.ank);{const f=(rx)=>{const q=parts.find(p=>p.side===sd&&rx.test(p.en));return q?q.c:null},a=f(/first metatarsal/i),b=f(/proximal phalanx of .*big toe/i),c2=f(/fifth metatarsal/i),d=f(/proximal phalanx of .*little toe/i);if(a&&b&&c2&&d){R.mt=[b[0],a[2]+(b[2]-a[2])*.68,d[0],c2[2]+(d[2]-c2[2])*.68];U.uMt.value[sd-1].fromArray(R.mt);U.uMy.value=M.min[1]}}}});if(M.neck)U.uNy.value.set(M.neck.y0,M.neck.y1,M.neck.z);
   if(M.sex){M.sex.m.forEach(i=>{if(parts[i])parts[i].sx=1});M.sex.f.forEach(i=>{if(parts[i])parts[i].sx=2})}
@@ -976,16 +1025,16 @@ const MK={
  lat:{n:'Широчайшая мышца спины',rx:/^Latissimus dorsi/},
  bic:{n:'Двуглавая мышца плеча',rx:/biceps brachii$/},
  brach:{n:'Плечевая и плечелучевая',rx:/brachialis$|brachioradialis$/},
- tri:{n:'Трёхглавая мышца плеча',rx:/triceps brachii$/},
- wext:{n:'Разгибатели запястья и пальцев',rx:/extensor carpi|extensor digitorum$/},
- wflex:{n:'Сгибатели запястья и пальцев',rx:/flexor carpi|flexor digitorum (superficialis|profundus)/},
+ tri:{n:'Трёхглавая мышца плеча и локтевая мышца',rx:/triceps brachii$|anconeus$/},
+ wext:{n:'Разгибатели запястья и пальцев',rx:/extensor carpi|extensor digitorum$|extensor digiti minimi$|extensor indicis$/},
+ wflex:{n:'Сгибатели запястья и пальцев',rx:/flexor carpi|flexor digitorum (superficialis|profundus)|palmaris longus$/},
  scm:{n:'Грудино-ключично-сосцевидная',rx:/sternocleidomastoid$/},
  scal:{n:'Лестничные мышцы',rx:/scalenus (anterior|medius|posterior)$/},
- nkExt:{n:'Разгибатели шеи',rx:/splenius (capitis|cervicis)$|semispinalis (capitis|cervicis)$|longissimus (capitis|cervicis)$/,both:true},
+ nkExt:{n:'Разгибатели шеи',rx:/splenius (capitis|cervicis)$|semispinalis (capitis|cervicis)$|longissimus (capitis|cervicis)$|^Multifidus cervicis$|cervical rotator$|interspinales cervicis$|posterior cervical intertransversarii$|iliocostalis cervicis$/,both:true},
  subocc:{n:'Подзатылочные мышцы',rx:/rectus capitis posterior|obliquus capitis/,both:true},
- erT:{n:'Разгибатели спины, грудной отдел',rx:/iliocostalis thoracis$|spinalis thoracis$|semispinalis thoracis$/,both:true},
+ erT:{n:'Разгибатели спины, грудной отдел',rx:/iliocostalis thoracis$|spinalis thoracis$|semispinalis thoracis$|^Multifidus thoracis$|^Thoracic rotator$|^Spinalis$/,both:true},
  erL:{n:'Разгибатели спины, поясничный отдел',rx:/iliocostalis lumborum$|longissimus thoracis$/,both:true},
- obl:{n:'Косые мышцы живота',rx:/^(External|Internal) abdominal oblique muscle$/,both:true},
+ obl:{n:'Косые мышцы живота',rx:/^(External|Internal) abdominal oblique muscle$|^Aponeurosis of (external|internal) abdominal oblique muscle$/,both:true},
  ilio:{n:'Подвздошно-поясничная',rx:/iliacus$|psoas major$/,both:true},
  trunk:{n:'Боковые мышцы туловища',rx:/^(External|Internal) abdominal oblique muscle$|^Quadratus lumborum muscle$|iliocostalis (lumborum|thoracis)$/,both:true}};
 const CUFF={infra:'T',tmin:'T',subsc:'T'};
@@ -1355,15 +1404,15 @@ const PALP={
  ilio:'Глубокая мышца: большая поясничная лежит у позвоночника за органами живота, подвздошная – во внутренней ямке таза. Для пальпации почти недоступна.'};
 /* ---------- упражнения: полный состав мышц и варианты с ошибками техники ---------- */
 Object.assign(MK,{
- recAbd:{n:'Прямая мышца живота',rx:/^Rectus abdominis muscle$/,both:true},
- trAbd:{n:'Поперечная мышца живота',rx:/^Transversus abdominis muscle$/,both:true},
+ recAbd:{n:'Прямая мышца живота',rx:/^Rectus abdominis muscle$|^Tendinous intersections of rectus abdominis$|^Pyramidalis muscle$/,both:true},
+ trAbd:{n:'Поперечная мышца живота',rx:/^Transversus abdominis muscle$|^Aponeurosis of transversus abdominis muscle$/,both:true},
  gmax:{n:'Большая ягодичная',rx:/gluteus maximus$/,both:true},
  gmed:{n:'Средняя ягодичная',rx:/gluteus medius$/,both:true},
  quad:{n:'Четырёхглавая мышца бедра',rx:/rectus femoris$|vastus (lateralis|medialis|intermedius)$/,both:true},
  ham:{n:'Задняя группа мышц бедра',rx:/biceps femoris$|semitendinosus$|semimembranosus$/,both:true},
- calf:{n:'Икроножная и камбаловидная',rx:/gastrocnemius$|soleus$/,both:true},
+ calf:{n:'Икроножная, камбаловидная и подошвенная',rx:/gastrocnemius$|soleus$|plantaris$/,both:true},
  tibA:{n:'Передняя большеберцовая',rx:/tibialis anterior$/,both:true},
- pecMin:{n:'Малая грудная',rx:/pectoralis minor$/},
+ pecMin:{n:'Малая грудная и подключичная',rx:/pectoralis minor$|subclavius$/},
  tmaj:{n:'Большая круглая',rx:/teres major$/},
  cbr:{n:'Клювовидно-плечевая',rx:/coracobrachialis$/}});
 Object.assign(PALP,{
@@ -1495,11 +1544,11 @@ SCN.push(
 /* ---------- поясничный отдел: мышцы ---------- */
 Object.assign(MK,{
  ql:{n:'Квадратная мышца поясницы',rx:/^Quadratus lumborum muscle$/},
- lumbD:{n:'Глубокие короткие мышцы поясницы',rx:/interspinales lumborum$|lumbar intertransversarius$/,both:true},
+ lumbD:{n:'Глубокие короткие мышцы поясницы',rx:/interspinales lumborum$|lumbar intertransversarius$|^Multifidus lumborum$|lumbar rotator$/,both:true},
  pir:{n:'Грушевидная',rx:/piriformis$/},
  gmin:{n:'Малая ягодичная',rx:/gluteus minimus$/},
  tfl:{n:'Напрягатель широкой фасции',rx:/tensor fasciae latae$/},
- addH:{n:'Приводящие мышцы бедра',rx:/adductor (magnus|longus|brevis)$|pectineus$|gracilis$/},
+ addH:{n:'Приводящие мышцы бедра',rx:/adductor (magnus|longus|brevis|minimus)$|pectineus$|gracilis$/},
  rotH:{n:'Глубокие вращатели бедра',rx:/gemellus (superior|inferior)$|obturator (internus|externus)$|quadratus femoris$/}});
 Object.assign(PALP,{
  ql:'Между двенадцатым ребром, гребнем подвздошной кости и поперечными отростками поясничных позвонков. Доступен только наружный край – сбоку от разгибателей спины, над гребнем, лучше в положении на боку. Лежит глубоко, под разгибателями и широчайшей.',
@@ -2007,17 +2056,17 @@ function loadSheet(B,el){const sc=SCN[mv.sc],free=sc.kind==='free',vi=free?0:(mv
 Object.assign(MK,{
  splen:{n:'Ременные мышцы головы и шеи',rx:/splenius (capitis|cervicis)$/},
  semisp:{n:'Полуостистые мышцы головы и шеи',rx:/semispinalis (capitis|cervicis)$/},
- longC:{n:'Глубокие сгибатели шеи',rx:/longus (colli|capitis)$/,both:true},
- hyo:{n:'Над- и подподъязычные мышцы',rx:/digastric$|mylohyoid$|geniohyoid$|stylohyoid$|sternohyoid$|omohyoid$|thyrohyoid$/,both:true},
+ longC:{n:'Глубокие сгибатели шеи',rx:/longus (colli|capitis)$|rectus capitis (anterior|lateralis)$|anterior cervical intertransversarii$/,both:true},
+ hyo:{n:'Над- и подподъязычные мышцы',rx:/digastric$|mylohyoid$|geniohyoid$|stylohyoid$|sternohyoid$|omohyoid$|thyrohyoid$|sternothyroid$/,both:true},
  diaph:{n:'Диафрагма',rx:/^Diaphragm$/,both:true},
- icE:{n:'Наружные межрёберные',rx:/^External intercostal muscle$/,both:true},
- icI:{n:'Внутренние межрёберные',rx:/^(Internal|Innermost) intercostal muscle$/,both:true},
+ icE:{n:'Наружные межрёберные и мышцы, поднимающие рёбра',rx:/^External intercostal muscle$|levatores costarum (breves|longi)$/,both:true},
+ icI:{n:'Внутренние межрёберные и поперечная мышца груди',rx:/^(Internal|Innermost) intercostal muscle$|transversus thoracis$/,both:true},
  serrP:{n:'Задние зубчатые',rx:/serratus posterior (superior|inferior)$/,both:true},
  tibP:{n:'Задняя большеберцовая',rx:/tibialis posterior$/},
  per:{n:'Малоберцовые мышцы',rx:/fibularis (longus|brevis|tertius)$/},
  toeF:{n:'Длинные сгибатели пальцев стопы',rx:/flexor (hallucis|digitorum) longus$/},
  toeE:{n:'Длинные разгибатели пальцев стопы',rx:/extensor (hallucis|digitorum) longus$/},
- footI:{n:'Короткие мышцы подошвы',rx:/abductor hallucis$|flexor digitorum brevis$|flexor hallucis brevis$|adductor hallucis$|of (left|right) foot$/},
+ footI:{n:'Короткие мышцы подошвы',rx:/abductor hallucis$|flexor digitorum brevis$|flexor hallucis brevis$|adductor hallucis$|flexor accessorius$|of (left|right) foot$/},
  rf:{n:'Прямая мышца бедра',rx:/rectus femoris$/},
  vmo:{n:'Медиальная широкая мышца бедра',rx:/vastus medialis$/},
  bfem:{n:'Двуглавая мышца бедра',rx:/biceps femoris$/},
@@ -2027,7 +2076,16 @@ Object.assign(MK,{
  supi:{n:'Супинатор',rx:/supinator$/},
  then:{n:'Мышцы возвышения большого пальца',rx:/(abductor|flexor) pollicis brevis$|opponens pollicis$|adductor pollicis$/},
  thL:{n:'Длинные мышцы большого пальца',rx:/pollicis longus$|extensor pollicis brevis$/},
- handI:{n:'Межкостные и червеобразные мышцы кисти',rx:/(interossei|lumbricals) of (left|right) hand$/}});
+ handI:{n:'Межкостные и червеобразные мышцы кисти',rx:/(interossei|interosseous|lumbricals?) of (left|right) hand$/}});
+/* группы для мышц, которые раньше не входили ни в одну: чтобы у каждой мышцы в «Движении» была своя строка, даже если в сцене её роль не описана */
+Object.assign(MK,{
+ footD:{n:'Короткие разгибатели пальцев стопы',rx:/extensor (digitorum|hallucis) brevis$/},
+ hypo:{n:'Мышцы возвышения мизинца',rx:/digiti minimi( brevis)? of (left|right) hand$/},
+ pfl:{n:'Мышцы тазового дна',rx:/coccygeus$|pubococcygeus$|puborectalis$|anal sphincter$|perineal muscle$/,both:true},
+ jaw:{n:'Жевательные мышцы',rx:/masseter$|^Temporalis$|pterygoid$/,both:true},
+ face:{n:'Мимические мышцы',rx:/^(Frontalis|Occipitalis|Temporoparietalis|Procerus|Corrugator supercilii|Nasalis|Depressor septi nasi|Levator labii superioris|Levator labii superioris alaeque nasi|Levator anguli oris|Zygomaticus major|Zygomaticus minor|Risorius|Buccinator|Orbicularis oris|Depressor anguli oris|Depressor labii inferioris|Mentalis)$|orbicularis oculi$|platysma$/,both:true},
+ eye:{n:'Мышцы глазного яблока и века',rx:/(inferior|superior) (oblique|rectus)$|(lateral|medial) rectus$|levator palpebrae superioris$/,both:true},
+ phar:{n:'Мышцы гортани, глотки, языка и нёба',rx:/arytenoid$|cricothyroid$|vocalis$|aryepiglotticus$|pharyngeal constrictor$|palatopharyngeus$|salpingopharyngeus$|stylopharyngeus$|veli palatini$|^Uvular muscle$|genioglossus$|hyoglossus$/,both:true}});
 Object.assign(PALP,{
  splen:'От остистых отростков нижних шейных и верхних грудных позвонков косо вверх и наружу – к сосцевидному отростку и поперечным отросткам верхних шейных позвонков. Прощупываются сбоку-сзади на шее, между трапециевидной и грудино-ключично-сосцевидной; напрягаются при повороте головы в свою сторону.',
  semisp:'Продольный валик по обе стороны от средней линии шеи, под трапециевидной. Идут от поперечных отростков грудных и нижних шейных позвонков к затылочной кости и остистым отросткам. Напрягаются, когда голову разгибают против сопротивления.',
@@ -2324,20 +2382,20 @@ SCN.push(
 /* ---------- ходьба и бег ---------- */
 const hsp=(T,u,j)=>{const n=T.length;let i=n-1;for(let k=0;k<n;k++)if(u>=T[k][0])i=k;const a=T[i],b=T[(i+1)%n],p=T[(i-1+n)%n],q=T[(i+2)%n],ta=a[0],tb=b[0]+(i===n-1?1:0),tp=p[0]-(i===0?1:0),tq=q[0]+(i>=n-2?1:0),d=tb-ta,s=(u-ta)/d,m0=(b[j]-p[j])/(tb-tp),m1=(q[j]-a[j])/(tq-ta),s2=s*s,s3=s2*s;
   return(2*s3-3*s2+1)*a[j]+(s3-2*s2+s)*d*m0+(-2*s3+3*s2)*b[j]+(s3-s2)*d*m1};
-const gaitK=(T,o)=>{const N=24,K=[],leg=u=>{const hip=hsp(T,u,1),knee=Math.max(0,hsp(T,u,2)),ank=hsp(T,u,3),pitch=ank-(hip-knee);return{hip,knee,ank,toe:u>o.t0&&u<o.t1?Math.max(0,Math.min(62,pitch)):0}},bump=(u,c0)=>{let d=Math.abs(u-c0);d=Math.min(d,1-d);return d<o.fw?Math.pow(Math.cos(d/o.fw*Math.PI/2),2):0};
+const gaitK=(T,o)=>{const N=24,K=[],leg=u=>{u=(u+(o.sh||0))%1;const hip=hsp(T,u,1),knee=Math.max(0,hsp(T,u,2)),ank=hsp(T,u,3),pitch=ank-(hip-knee);return{hip,knee,ank,toe:u>o.t0&&u<o.t1?Math.max(0,Math.min(62,pitch)):0}},bump=(u,c0)=>{let d=Math.abs(u-c0);d=Math.min(d,1-d);return d<o.fw?Math.pow(Math.cos(d/o.fw*Math.PI/2),2):0};
   for(let i=0;i<=N;i++){const u=i/N,A=leg(u%1),B=leg((u+.5)%1),sw=Math.cos(2*Math.PI*u),st=u<o.t1?1:0;
     K.push([u,{hip:A.hip,knee:A.knee,ank:A.ank,toe:A.toe,hipO:B.hip,kneeO:B.knee,ankO:B.ank,toeO:B.toe,flat:0,flatO:0,habO:0,hg:o.hg,tw:-o.tw*sw,up:o.fly?o.fly*(bump(u,o.f1)+bump(u,o.f2)):0,roll:o.roll?o.roll*bump(u,o.rc):0,lean:o.roll?-o.roll*.8*bump(u,o.rc):0,el:-o.arm*sw,pl:90,fx:o.fx+o.fxa*Math.max(0,-sw),pr:90,o:{el:o.arm*sw,pl:90,fx:o.fx+o.fxa*Math.max(0,sw),pr:90}}])}K.lin=true;return K};
-const WALK=[[0,30,5,0],[.07,28,14,6],[.12,25,18,4],[.31,5,5,-6],[.5,-10,8,-10],[.62,0,40,18],[.73,20,62,6],[.87,30,28,0]],WO={t0:.3,t1:.66,hg:4,tw:4,arm:18,fx:14,fxa:12,fw:.1};
+/* углы подобраны так, чтобы опора совпадала с фазами: пятка касается пола в начале цикла, вторая нога отрывается около 8–10 %, пятка поднимается около 42 %, носок отрывается около 58 % */const WALK=[[0,30,5,-4],[.07,32,16,12],[.12,25,12,4],[.31,7,5,-16],[.5,-24,12,-14],[.62,-6,44,12],[.73,20,62,6],[.87,34,28,0]],WO={t0:.3,t1:.66,hg:4,tw:4,arm:18,fx:14,fxa:12,fw:.1};
 const RUN=[[0,28,20,2],[.15,18,42,-22],[.3,-2,30,-12],[.38,-10,18,20],[.55,5,85,10],[.7,35,100,0],[.85,42,55,-2]],RO={t0:.22,t1:.44,hg:10,tw:7,arm:32,fx:92,fxa:0,fly:5,f1:.44,f2:.94,fw:.09};
-const wPh=e=>{e=e||{};return[
-  ['Постановка пятки',.03,{tibAS:'T.6',quadS:'S.4',hamS:'S.5',gmaxS:'S.4',...(e.ic||{})},'Пятка касается опоры, колено почти прямое.'],
-  ['Нагружение',.12,{quadS:'C.7',tibAS:'C.7',gmaxS:'A.6',hamS:'S.5',gmedS:'T.7',erL:'T.3',...(e.lr||{})},e.lrT||'Вес переходит на ногу: четырёхглавая гасит сгибание колена, передняя большеберцовая плавно опускает стопу, средняя ягодичная удерживает таз.'],
-  ['Середина опоры',.31,{gmedS:'T.7',calfS:'C.5',tfl:'T.4',quadS:'S.3',...(e.ms||{})},e.msT||'Тело проходит над стопой на одной ноге. Камбаловидная тормозит наклон голени вперёд, средняя ягодичная держит таз.'],
-  ['Конец опоры',.5,{calfS:'A1',toeF:'S.5',tibP:'S.5',per:'S.5',footI:'S.5',gmedS:'T.4',...(e.ts||{})},e.tsT||'Пятка отрывается: икроножная и камбаловидная работают на пике и толкают тело вперёд.'],
-  ['Перед переносом',.62,{ilioS:'A.6',addH:'S.5',rf:'S.4',calfS:'S.4',...(e.ps||{})},'Вес уходит на другую ногу, колено сгибается, бедро начинает движение вперёд.'],
-  ['Начало переноса',.75,{ilioS:'A.6',tibAS:'A.5',bfem:'S.4',pes:'S.3',...(e.is||{})},'Нога отрывается от опоры: бедро сгибается, стопа поднимается, чтобы носок не задел пол.'],
-  ['Середина переноса',.87,{tibAS:'A.4',ilioS:'S.3'},'Нога проходит под телом почти по инерции.'],
-  ['Конец переноса',1,{hamS:'C.6',tibAS:'T.5',quadS:'S.4',gmaxS:'S.3',...(e.es||{})},'Задняя поверхность бедра тормозит голень перед постановкой пятки.']]};
+const wPh=e=>{e=e||{};const t=e.tm||[.03,.12,.31,.5,.62,.75,.87,1];return[
+  ['Постановка пятки',t[0],{tibAS:'T.6',quadS:'S.4',hamS:'S.5',gmaxS:'S.4',...(e.ic||{})},'Пятка касается опоры, колено почти прямое.'],
+  ['Нагружение',t[1],{quadS:'C.7',tibAS:'C.7',gmaxS:'A.6',hamS:'S.5',gmedS:'T.7',erL:'T.3',...(e.lr||{})},e.lrT||'Вес переходит на ногу: четырёхглавая гасит сгибание колена, передняя большеберцовая плавно опускает стопу, средняя ягодичная удерживает таз.'],
+  ['Середина опоры',t[2],{gmedS:'T.7',calfS:'C.5',tfl:'T.4',quadS:'S.3',...(e.ms||{})},e.msT||'Тело проходит над стопой на одной ноге. Камбаловидная тормозит наклон голени вперёд, средняя ягодичная держит таз.'],
+  ['Конец опоры',t[3],{calfS:'A1',toeF:'S.5',tibP:'S.5',per:'S.5',footI:'S.5',gmedS:'T.4',...(e.ts||{})},e.tsT||'Пятка отрывается: икроножная и камбаловидная работают на пике и толкают тело вперёд.'],
+  ['Перед переносом',t[4],{ilioS:'A.6',addH:'S.5',rf:'S.4',calfS:'S.4',...(e.ps||{})},'Вес уходит на другую ногу, колено сгибается, бедро начинает движение вперёд.'],
+  ['Начало переноса',t[5],{ilioS:'A.6',tibAS:'A.5',bfem:'S.4',pes:'S.3',...(e.is||{})},'Нога отрывается от опоры: бедро сгибается, стопа поднимается, чтобы носок не задел пол.'],
+  ['Середина переноса',t[6],{tibAS:'A.4',ilioS:'S.3'},'Нога проходит под телом почти по инерции.'],
+  ['Конец переноса',t[7],{hamS:'C.6',tibAS:'T.5',quadS:'S.4',gmaxS:'S.3',...(e.es||{})},'Задняя поверхность бедра тормозит голень перед постановкой пятки.']]};
 const rPh=e=>{e=e||{};return[
   ['Приземление',.08,{quadS:'C.9',gmaxS:'A.7',gmedS:'T.8',calfS:'C.7',tibP:'C.6',hamS:'S.5',...(e.ic||{})},e.icT||'Стопа встречает опору под телом, колено уже согнуто.'],
   ['Амортизация',.2,{quadS:'C1',calfS:'C.9',gmedS:'T.8',gmaxS:'T.7',tibP:'C.6',footI:'C.5',...(e.ab||{})},'Колено и голеностоп сгибаются под весом тела: четырёхглавая и икроножные работают уступая и запасают энергию в сухожилиях.'],
@@ -2354,9 +2412,9 @@ SCN.push(
    {n:'Таз проваливается на опорной ноге',K:gaitK(WALK,{...WO,roll:-7,rc:.25,fw:.24}),
     diff:{gmedS:['hypd','В опоре таз опускается в сторону переносимой ноги, корпус наклоняется к опорной. Версия: средняя ягодичная не удерживает таз; причина может быть и в суставе.'],gmin:['hypd',''],tfl:['hyp',''],ql_o:['hyp','Квадратная мышца поясницы на стороне переносимой ноги подтягивает таз. Версия.']},
     ph:wPh({lr:{gmedS:'T.4',ql_o:'S.5'},ms:{gmedS:'T.4',tfl:'T.6',ql_o:'T.5'},msT:'Ошибка походки: на одной ноге таз проваливается, корпус качается в сторону опорной ноги.'})},
-   {n:'Короткий шаркающий шаг',K:gaitK(WALK.map(r=>[r[0],r[1]*.55+3,r[2]*.6+4,r[3]*.4]),{...WO,arm:7,hg:9,tw:1}),
+   {n:'Короткий шаркающий шаг',K:gaitK(WALK.map(r=>[r[0],r[1]*.55+3,r[2]*.6+4,r[3]*.4]),{...WO,arm:7,hg:9,tw:1,sh:.3}),
     diff:{calfS:['hypd','Толчка почти нет: пятка поднимается мало. Версия по позе.'],tibAS:['hypd','Носок поднимается мало – стопа идёт близко к полу.'],ilioS:['hypd',''],erL:['hyp','Корпус наклонён вперёд.']},
-    ph:wPh({ts:{calfS:'A.5'},tsT:'Шаг короткий, пятка почти не поднимается, толчок слабый.',is:{tibAS:'A.3',ilioS:'A.4'}})}]},
+    ph:wPh({tm:[.03,.1,.3,.48,.54,.7,.86,1],ts:{calfS:'A.5'},tsT:'Шаг короткий, пятка почти не поднимается, толчок слабый.',is:{tibAS:'A.3',ilioS:'A.4'}})}]},
 {id:'g_run',g:'Ходьба и бег',n:'Бег трусцой',t:'Бежать в спокойном темпе',dur:1.5,ld:.95,src:[S_RUN],lim:G_LIM+' Фазы и время включения мышц – по обзору ['+S_RUN+']. Вариант с приземлением на пятку – версия по позе; риск травм атлас не оценивает.',cam:{loc:[0,.8,.05],r:1.1,rh:1.0,az:1.35,pol:1.42,cmp:1.5},rootFn:gaitRoot,pf:(S,c,show)=>flr(show,.1,1.0,2.4),hide:HB,
   q:[{q:'Сколько километров в неделю вы бегаете и как давно? Увеличивали ли объём в последний месяц?',f:'Бегает регулярно, недавно увеличил объём'},{q:'Где болит после бега – голень спереди или изнутри, ахиллово сухожилие, колено, наружная сторона бедра?',f:'Боль после бега в голени, колене или стопе'}],
   vars:[
@@ -3647,7 +3705,7 @@ function mvProps0(S){for(const k in props)props[k].visible=false;if(!(mv.on&&mv.
   if(id==='over'){const a=palmFrame(mv.side,S),b=palmFrame(3-mv.side,S),m=a.c.clone().addScaledVector(a.n,.026).add(b.c.clone().addScaledVector(b.n,.026)).multiplyScalar(.5),d=b.c.clone().sub(a.c),p=show('stick',m.x,m.y,m.z);p.scale.y=d.length()+.24;p.quaternion.setFromUnitVectors(_py,d.normalize());if(V.ceil)show('ceil',0,Math.max(S.hand.y,S.hand2.y)+.12,S.hand.z+.05)}
   if(id==='bag'&&V.bag){const ac=posePoint(mv.side,2,R.ac,S),w=sm((mv.u-.12)/.26),by=R.hip[1]+.02;show('bag',ac.x+c.sg*.075,by,ac.z+.02).material.opacity=.9*w;const st=show('strap',ac.x-c.sg*.005,(ac.y+.012+by+.1)/2,ac.z+.01);st.scale.set(.62,(ac.y+.012-by-.1)/.2,1);st.material.opacity=.9*w}
   const pf=V.pf||sc.pf;if(pf)pf(S,c,show,V)}
-function mvApply(k){const S=mv.st[k];U.uBone.value=S.bones;U.uPr.value.copy(S.pr);U.uTr.value.copy(S.tr);U.uLeg.value.copy(S.leg);U.uNk.value.copy(S.nk);U.uTw.value=S.tw||0;U.uPv.value.copy(S.pv);U.uAnk.value.copy(S.ank);U.uToe.value.copy(S.toe);U.uHab.value.copy(S.hab);U.uKv.value.copy(S.kv);U.uFev.value.copy(S.fev);U.uBr.value.copy(S.br);U.uRoot.value.copy(S.root);U.uHd.value[0].copy(S.hd[0]);U.uHd.value[1].copy(S.hd[1]);propG.matrix.copy(S.root);U.tCol.value=k?tColB:tCol;mvProps(S)}
+function mvApply(k){const S=mv.st[k];U.tSp.value=spGet(S).t;U.uBone.value=S.bones;U.uPr.value.copy(S.pr);U.uTr.value.copy(S.tr);U.uLeg.value.copy(S.leg);U.uNk.value.copy(S.nk);U.uTw.value=S.tw||0;U.uPv.value.copy(S.pv);U.uAnk.value.copy(S.ank);U.uToe.value.copy(S.toe);U.uHab.value.copy(S.hab);U.uKv.value.copy(S.kv);U.uFev.value.copy(S.fev);U.uBr.value.copy(S.br);U.uRoot.value.copy(S.root);U.uHd.value[0].copy(S.hd[0]);U.uHd.value[1].copy(S.hd[1]);propG.matrix.copy(S.root);U.tCol.value=k?tColB:tCol;mvProps(S)}
 function lvEnd(V,vi,i,k){const p=V.ph[i],r=p[2][k];if(!r)return 0;if(r==='C')return Math.max(.1,Math.min(1,p[4][k]*(V.ld||SCN[mv.sc].ld||1)));let x=p[4][k]*(V.ld||SCN[mv.sc].ld||1);const d=vi>0&&V.diff&&V.diff[k];if(d)x+=DMOD[d[0]]||0;return Math.max(.1,Math.min(1,x))}
 function lvAt(V,vi,k,pi,f){const i=Math.max(0,pi==null?mv.phase[0]:pi),b=lvEnd(V,vi,i,k),a=i?lvEnd(V,vi,i-1,k):b;return a+(b-a)*(f==null?mv.f:f)}
 function phaseF(V,i,u){if(!V.K)return 1;const a=i?V.ph[i-1][1]:0,b=V.ph[i][1];if(!V._mov)V._mov=V.ph.map((p,j)=>{const A=poseAt(V.K,(j?V.ph[j-1][1]:0)+1e-4),B=poseAt(V.K,p[1]);let d=0;for(const f of ARMK)d+=Math.abs(A[f]-B[f])+Math.abs(A.o[f]-B.o[f]);for(const f of BODK)d+=Math.abs(A[f]-B[f]);return d>4});
@@ -3702,7 +3760,7 @@ function mvUI(){const sc=SCN[mv.sc],box=$('mvScenes');box.textContent='';$('mvSc
     b.addEventListener('click',()=>{const a=i?V.ph[i-1][1]:0;mv.play=false;mv.u=Math.min(.999,a+(p[1]-a)*(i===0?0:i===V.ph.length-1?.5:.85));$('mvT').value=Math.round(mv.u*1000);mvTick(0);mvUI();dirty=true});pb.appendChild(b)});
   const mk=$('mvMarks');mk.textContent='';[2,1].forEach(sd=>[...mv.mk[sd]].forEach(k=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=MK[k].n+(MK[k].both?'':sd===2?' · прав.':' · лев.')+' ×';b.addEventListener('click',()=>{mv.mk[sd].delete(k);if(MK[k].both)mv.mk[3-sd].delete(k);mvRefresh()});if(!(MK[k].both&&sd===1&&mv.mk[2].has(k)))mk.appendChild(b)}));
   if(!mkTotal()){const s=document.createElement('span');s.className='cap';s.textContent='Пока ничего не отмечено';mk.appendChild(s)}}
-function mvRest(){const S=mv.st[0];S.hab.set(0,0,0,0);S.kv.set(0,0);S.fev.set(0,0);S.br.set(0,0);U.uHab.value.set(0,0,0,0);U.uKv.value.set(0,0);U.uFev.value.set(0,0);U.uBr.value.set(0,0);S.tw=0;S.pv.set(0,0);S.ank.set(0,0);S.toe.set(0,0);U.uTw.value=0;U.uPv.value.set(0,0);U.uAnk.value.set(0,0);U.uToe.value.set(0,0);S.bones.forEach(m=>m.identity());S.pr.set(0,0);S.tr.set(0,0,.95,1.3);S.leg.set(0,0,0,0);S.nk.set(0,0,0,0);U.uBone.value=S.bones;U.uPr.value.set(0,0);U.uTr.value.copy(S.tr);U.uLeg.value.set(0,0,0,0);U.uNk.value.set(0,0,0,0);U.uRoot.value.identity();S.root.identity();S.hd.forEach(v=>v.set(0,0,0,0));U.uHd.value.forEach(v=>v.set(0,0,0,0));U.tCol.value=tCol;for(const k in props)props[k].visible=false}
+function mvRest(){const S=mv.st[0];S.hab.set(0,0,0,0);S.kv.set(0,0);S.fev.set(0,0);S.br.set(0,0);U.uHab.value.set(0,0,0,0);U.uKv.value.set(0,0);U.uFev.value.set(0,0);U.uBr.value.set(0,0);S.tw=0;S.pv.set(0,0);S.ank.set(0,0);S.toe.set(0,0);U.uTw.value=0;U.uPv.value.set(0,0);U.uAnk.value.set(0,0);U.uToe.value.set(0,0);S.bones.forEach(m=>m.identity());S.pr.set(0,0);S.tr.set(0,0,.95,1.3);S.leg.set(0,0,0,0);S.nk.set(0,0,0,0);U.uBone.value=S.bones;U.uPr.value.set(0,0);U.uTr.value.copy(S.tr);U.uLeg.value.set(0,0,0,0);U.uNk.value.set(0,0,0,0);U.uRoot.value.identity();S.root.identity();U.tSp.value=spGet(S).t;S.hd.forEach(v=>v.set(0,0,0,0));U.uHd.value.forEach(v=>v.set(0,0,0,0));U.tCol.value=tCol;for(const k in props)props[k].visible=false}
 function mvRefresh(){if(!mv.on)return;const sc=SCN[mv.sc],gaps=mv.mode==='act'&&sc.kind==='gaps';if(mv.v>=sc.vars.length)mv.v=0;if(mv.cv>=sc.vars.length||mv.cv===mv.v)mv.cv=0;if(sc.kind||sc.vars.length<2)mv.cmp=false;
   if(gaps!==mv.gapsOn){mv.gapsOn=gaps;LAYERS.forEach(l=>setLayer(l,gaps?['muscle','bone','nerves','art','ven'].includes(l.id):(l.id==='muscle'||l.id==='bone')))}
   U.uMove.value=mv.mode==='act'&&!gaps?1:0;mv.phase=[-1,-1];if(mv.mode==='act'&&!gaps)mvPrep();else{mv.seat=false;mvRest()}mvTick(0,true);
@@ -3733,8 +3791,10 @@ function renderCompare(){const w=stage.clientWidth,h=stage.clientHeight,asp=came
   renderer.setViewport(0,0,w,h);renderer.setScissorTest(false);camera.aspect=asp;camera.clearViewOffset();applyShift();camera.updateProjectionMatrix();mvApply(0)}
 function draw(){if(mv.on&&mv.mode==='act'&&mv.cmp)renderCompare();else renderer.render(scene,camera)}
 function moveNote(i){if(!mv.on||mv.mode!=='act'||mv.gapsOn)return'';const k=keyOfPart(i),sc=SCN[mv.sc],V=curVar();if(sc.kind==='free'){let s='';if(k)s=freeNote(i);const sx=freeModel().sm.get(i);if(sx&&sx[2]>=.12)s+='Растянута '+stName(sx[2])+' ('+FMV[sx[3]].n+') – оценка по положению сустава. ';else if(parts[i].ends)s+='Длина в этой позе: '+lenName(lenRatio(i,mv.st[0]))+' (по геометрии модели). ';return s}if(!k||(!MK[k].both&&!V.both&&sideOf(parts[i])!==mv.side))return'';const ph=V.ph[mv.phase[0]]||V.ph[0],r=ph[2][k]||'N';
-  let s='В фазе «'+ph[0].toLowerCase()+'»: '+ROLE[r].n.toLowerCase()+(r!=='N'?', напряжение '+lvName(lvAt(V,mv.cmp?mv.cv:mv.v,k))+' (условная оценка)':'')+'. ';{const x=ph[5]&&ph[5][k]?stAt(V,k):0;if(x>=.12)s+='Растянута '+stName(x)+': это антагонист движения'+(r!=='N'?' и одновременно работает в удлинённом положении':'')+' (оценка по положению сустава). ';else if(parts[i].ends)s+='Длина в этой позе: '+lenName(lenRatio(i,mv.st[0]))+' (по геометрии модели). '}const D=sc.vars[mv.v].diff;if(mv.v>0&&D){const d=D[k];s+='Вариант «'+sc.vars[mv.v].n.toLowerCase()+'» относительно первого: '+(d?DIFF[d[0]].n.toLowerCase()+'. '+d[1]:'нет данных.')+' '}return s}
-function mvMark(id){const k=id>=0?keyOfPart(id):null;if(!k){$('legcap').textContent='Для этой структуры в прототипе нет сценариев: пока описаны мышцы плечевого пояса, шеи, руки и разгибатели спины.';return}
+  /* роль описана в сцене – по описанию фаз и источникам; напряжение – условная оценка модели; отличия вариантов – с пометкой, измерено это или выведено */
+  const used=sc.vars.some(W=>W.ph.some(q=>q[2]&&q[2][k]));if(!used){let s='Роль этой мышцы в сцене не описана. ';if(parts[i].ends)s+='Длина в этой позе: '+lenName(lenRatio(i,mv.st[0]))+' (по геометрии модели). ';return s}
+  let s='В фазе «'+ph[0].toLowerCase()+'»: '+ROLE[r].n.toLowerCase()+' (по описанию фазы и источникам сцены)'+(r!=='N'?'. Напряжение '+lvName(lvAt(V,mv.cmp?mv.cv:mv.v,k))+' – условная оценка модели, не измерение':'')+'. ';{const x=ph[5]&&ph[5][k]?stAt(V,k):0;if(x>=.12)s+='Растянута '+stName(x)+': это антагонист движения'+(r!=='N'?' и одновременно работает в удлинённом положении':'')+' (оценка по положению сустава). ';else if(parts[i].ends)s+='Длина в этой позе: '+lenName(lenRatio(i,mv.st[0]))+' (по геометрии модели). '}const D=sc.vars[mv.v].diff;if(mv.v>0&&D){const d=D[k];s+='Вариант «'+sc.vars[mv.v].n.toLowerCase()+'» относительно первого: '+(d?DIFF[d[0]].n.toLowerCase()+'. '+d[1]:'нет данных.')+' '}return s}
+function mvMark(id){const k=id>=0?keyOfPart(id):null;if(!k){$('legcap').textContent='Для этой структуры нет сценариев движения.';return}
   if(MK[k].both){const on=mv.mk[1].has(k)||mv.mk[2].has(k);[1,2].forEach(sd=>on?mv.mk[sd].delete(k):mv.mk[sd].add(k));if(!on)mv.last=k}else{mv.side=sideOf(parts[id]);if(mv.marks.has(k))mv.marks.delete(k);else{mv.marks.add(k);mv.last=k}}mvRefresh()}
 /* листы с подробностями */
 function mvSheet(kind){const sc=SCN[mv.sc],B=$('mvBody');B.textContent='';$('mvSheet').hidden=false;
@@ -3817,5 +3877,5 @@ $('mvInfo').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('mvFind').addEventListener('click',()=>mvSheet('find'));$('mvCard').addEventListener('click',()=>mvSheet('client'));$('mvPalp').addEventListener('click',()=>mvSheet('palp'));$('mvClear').addEventListener('click',()=>{mv.mk[1].clear();mv.mk[2].clear();mvRefresh()});
 $('mvSheetClose').addEventListener('click',()=>{$('mvSheet').hidden=true});
 
-window.__atlas={get M(){return M},catBuild:()=>catBuild().map(P=>P.id+':'+P.ids.length),catApply:id=>{catApply(id);snap()},catIds:()=>catBuild().map(P=>P.id),sk2Rebuild:it=>{SK2IT=it;SK2=null;sk2Build();dirty=true},layers:ids=>{LAYERS.forEach(l=>setLayer(l,ids.includes(l.id)));focus=null;paint()},fly:(t,d,az,pol)=>{flyTo(new THREE.Vector3(t[0],t[1],t[2]),d,az,pol);snap()},ghost:on=>{ghostFn=on&&catCur?catCur.gf:null;paint()},setSk2:v=>{U.uSk2.value=v?1:0;dirty=true},get meshes(){return meshes},get U(){return U},setSUV:v=>{SUV=v},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
+window.__atlas={get M(){return M},mvApply:k=>mvApply(k),get parts0(){return parts},catBuild:()=>catBuild().map(P=>P.id+':'+P.ids.length),catApply:id=>{catApply(id);snap()},catIds:()=>catBuild().map(P=>P.id),sk2Rebuild:it=>{SK2IT=it;SK2=null;sk2Build();dirty=true},layers:ids=>{LAYERS.forEach(l=>setLayer(l,ids.includes(l.id)));focus=null;paint()},fly:(t,d,az,pol)=>{flyTo(new THREE.Vector3(t[0],t[1],t[2]),d,az,pol);snap()},ghost:on=>{ghostFn=on&&catCur?catCur.gf:null;paint()},setSk2:v=>{U.uSk2.value=v?1:0;dirty=true},get meshes(){return meshes},get U(){return U},setSUV:v=>{SUV=v},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
 })();
