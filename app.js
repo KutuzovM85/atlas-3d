@@ -4061,5 +4061,30 @@ $('mvInfo').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('mvFind').addEventListener('click',()=>mvSheet('find'));$('mvCard').addEventListener('click',()=>mvSheet('client'));$('mvPalp').addEventListener('click',()=>mvSheet('palp'));$('mvClear').addEventListener('click',()=>{mv.mk[1].clear();mv.mk[2].clear();mvRefresh()});
 $('mvSheetClose').addEventListener('click',()=>{$('mvSheet').hidden=true});
 
+/* ---------- горизонтальные ряды кнопок ----------
+   в приложении Claude горизонтальный свайп по ряду может забирать окно приложения – тогда ряд не листается.
+   поэтому ряды листаются своим обработчиком касаний (он помечает жест как обработанный, и окно его не забирает),
+   а у краёв, где есть скрытые кнопки, появляются стрелки ‹ › – они листают нажатием, свайп для них не нужен */
+function hsEnhance(el){if(el.dataset.hs||!el.parentNode)return;el.dataset.hs='1';
+  const cs=getComputedStyle(el),w=document.createElement('div');w.className='hsw';w.style.margin=[cs.marginTop,cs.marginRight,cs.marginBottom,cs.marginLeft].join(' ');
+  el.parentNode.insertBefore(w,el);w.appendChild(el);el.style.margin='0';
+  const arrow=(c,t,d)=>{const b=document.createElement('button');b.type='button';b.className='hsa '+c;b.textContent=t;b.hidden=true;b.setAttribute('aria-label',d<0?'Прокрутить ряд влево':'Прокрутить ряд вправо');
+    b.addEventListener('click',e=>{e.stopPropagation();if(!b._off)el.scrollBy({left:d*Math.max(140,el.clientWidth*.7),behavior:'smooth'})});w.appendChild(b);return b};
+  /* исчезающая стрелка ещё полсекунды ловит нажатия – повторное касание не попадёт в кнопку под ней */
+  const vis=(b,on)=>{if(on){clearTimeout(b._t);b._off=0;b.hidden=false;b.style.opacity=''}else if(!b.hidden&&!b._off){b._off=1;b.style.opacity='0';b._t=setTimeout(()=>{b.hidden=true;b._off=0;b.style.opacity=''},450)}};
+  const A=arrow('l','‹',-1),B=arrow('r','›',1),upd=()=>{if(w.hidden!==el.hidden)w.hidden=el.hidden;const m=el.scrollWidth-el.clientWidth;vis(A,m>4&&el.scrollLeft>4);vis(B,m>4&&el.scrollLeft<m-4)};
+  el.addEventListener('scroll',upd,{passive:true});new ResizeObserver(upd).observe(el);new MutationObserver(upd).observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});requestAnimationFrame(upd);
+  let x0=0,y0=0,s0=0,dr=0,vx=0,lx=0,lt=0,raf=0,blockUntil=0;
+  el.addEventListener('touchstart',e=>{cancelAnimationFrame(raf);if(e.touches.length!==1){dr=-1;return}const t=e.touches[0];x0=lx=t.clientX;y0=t.clientY;s0=el.scrollLeft;dr=0;vx=0;lt=performance.now()},{passive:true});
+  el.addEventListener('touchmove',e=>{if(dr<0||e.touches.length!==1)return;const t=e.touches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+    if(!dr){if(Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy))dr=1;else{if(Math.abs(dy)>8)dr=-1;return}}
+    if(!e.cancelable){dr=-1;return}e.preventDefault();el.scrollLeft=s0-dx;const n=performance.now();vx=.7*vx+.3*(t.clientX-lx)/Math.max(1,n-lt);lx=t.clientX;lt=n},{passive:false});
+  el.addEventListener('touchend',()=>{if(dr===1){blockUntil=performance.now()+350;let v=-vx*16;const step=()=>{if(Math.abs(v)<.6)return;el.scrollLeft+=v;v*=.93;raf=requestAnimationFrame(step)};if(performance.now()-lt<80)raf=requestAnimationFrame(step)}dr=0},{passive:true});
+  el.addEventListener('touchcancel',()=>{dr=0},{passive:true});
+  el.addEventListener('click',e=>{if(performance.now()<blockUntil){e.preventDefault();e.stopPropagation()}},true)}
+let hsQ=0;function hsAll(){hsQ=0;document.querySelectorAll('.scroll,.chips,.crow').forEach(hsEnhance)}
+hsAll();new MutationObserver(()=>{if(!hsQ)hsQ=requestAnimationFrame(hsAll)}).observe(document.body,{childList:true,subtree:true});
+/* верхние чипы переносятся на вторую строку – подпись под ними опускается на их высоту */
+new ResizeObserver(()=>{const L=$('legend'),C=$('legcap'),t=(L.hidden||!L.offsetHeight?74:L.offsetTop+L.offsetHeight+6)+'px';if(C.style.top!==t){C.style.top=t;layoutFree()}}).observe($('legend'));
 window.__atlas={get M(){return M},vcap:()=>VCAP&&VCAP.t,vcapOn:v=>{if(VCAP){VCAP.off=!v}},vcapDump:()=>{const o={};for(const id of FLD_SYS){const m=meshes[id];if(m&&m.geometry.attributes.fz){const a=m.geometry.attributes.fz.array;let b='';for(let i=0;i<a.length;i+=8192)b+=String.fromCharCode.apply(null,a.subarray(i,i+8192));o[id]=btoa(b)}}return o},mvApply:k=>mvApply(k),get parts0(){return parts},catBuild:()=>catBuild().map(P=>P.id+':'+P.ids.length),catApply:id=>{catApply(id);snap()},catIds:()=>catBuild().map(P=>P.id),sk2Rebuild:it=>{SK2IT=it;SK2=null;sk2Build();dirty=true},layers:ids=>{LAYERS.forEach(l=>setLayer(l,ids.includes(l.id)));focus=null;paint()},fly:(t,d,az,pol)=>{flyTo(new THREE.Vector3(t[0],t[1],t[2]),d,az,pol);snap()},ghost:on=>{ghostFn=on&&catCur?catCur.gf:null;paint()},setSk2:v=>{U.uSk2.value=v?1:0;dirty=true},get meshes(){return meshes},get U(){return U},setSUV:v=>{SUV=v},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,hidden,paint,LAYERS,setLayer,stage,U};
 })();
