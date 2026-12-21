@@ -485,8 +485,10 @@ const RX={
  haT:/flexor digitorum|extensor digitorum|flexor pollicis longus|extensor pollicis|abductor pollicis longus|extensor indicis|extensor digiti minimi|carpi|palmaris longus/i,
  knB:/femur$|tibia$|fibula$|patella$/i,
  knM:/rectus femoris|vastus|sartorius|gracilis|semitendinosus|semimembranosus|biceps femoris|gastrocnem|plantaris|popliteus|articularis genus|soleus|tibialis anterior|extensor digitorum longus|fibularis longus/i,
- knL:/cruciate|menisc|collateral ligament|patellar ligament|transverse ligament of knee|popliteal ligament|popliteofibular|ligament of fibular head/i,
- knC:/capsule of (knee|superior tibiofibular)|bursa|fat pad/i,
+ knL:/cruciate|menisc|collateral ligament|patellar ligament|transverse ligament of knee|popliteal ligament|popliteofibular|ligament of fibular head|articular cartilage of (distal end of femur|proximal end of tibia|patella)/i,
+ knC:/capsule of (knee|superior tibiofibular)|bursa|fat pad|subpopliteal recess/i,
+ /* сосуды и нервы подколенной ямки и коленной сети – без длинных кожных ветвей, проходящих мимо */
+ knV:/popliteal|genicular|sural (arter|vein)|tibial recurrent|small saphenous|^(left|right) (anterior|posterior) tibial (artery|vein)|^(tibial|common fibular|sural) nerve$|medial sural cutaneous|^(left|right) (femoral (artery|vein)|fibular (artery|vein))$/i,
  ftB:/phalan|metatarsal|talus|calcaneus|navicular|cuboid|cuneiform bone|sesamoid bone of|tibia$|fibula$/i,
  ftT:/tibialis (anterior|posterior)|fibularis|extensor digitorum longus|extensor hallucis longus|flexor digitorum longus|flexor hallucis longus|gastrocnem|soleus|plantaris/i};
 function buildRegions(){const H=M.ext[1],G=M.rig&&M.rig[1]?new THREE.Vector3(...M.rig[1].gh):new THREE.Vector3(.165,H*.79,-.024),
@@ -538,9 +540,9 @@ function buildRegions(){const H=M.ext[1],G=M.rig&&M.rig[1]?new THREE.Vector3(...
    {name:'Колено',side:1,t:()=>KC.clone(),r:.12,az:.45,s0:1,steps:[
      {n:'Мышцы',L:'muscle bone conn fas',f:p=>{const l=p.layer.id;return l==='bone'?RX.knB.test(p.en):l==='muscle'?RX.knM.test(p.en)&&nKn(p):l==='conn'?/patellar ligament/i.test(p.en):l==='fas'?/iliotibial|patellar retinaculum/i.test(p.en):false},az:.45,pol:1.5,r:.17,d:'Спереди – четырёхглавая мышца со связкой надколенника, изнутри – «гусиная лапка», сзади – двуглавая мышца бедра и икроножная.'},
      {n:'Связки',L:'bone conn fas',f:p=>{const l=p.layer.id;return l==='bone'?RX.knB.test(p.en):l==='conn'?RX.knL.test(p.en)&&!RX.knC.test(p.en)&&nKn(p):l==='fas'?/patellar retinaculum/i.test(p.en):false},az:.5,pol:1.5,r:.1,d:'Связка надколенника и его удерживатели, большеберцовая и малоберцовая коллатеральные связки.'},
-     {n:'Мениски и крестообразные',L:'bone conn',f:p=>{const l=p.layer.id;return l==='bone'?/femur$|tibia$|fibula$/i.test(p.en):l==='conn'?/menisc|cruciate|transverse ligament of knee|collateral ligament/i.test(p.en)&&!/meniscopatellar/i.test(p.en)&&nKn(p):false},az:.3,pol:1.42,r:.064,d:'Надколенник убран. Внутри сустава – мениски и крестообразные связки. Потяните «Раздвинуть», чтобы развести бедренную и большеберцовую кости.'},
+     {n:'Мениски и крестообразные',L:'bone conn',f:p=>{const l=p.layer.id;return l==='bone'?/femur$|tibia$|fibula$/i.test(p.en):l==='conn'?/menisc|cruciate|transverse ligament of knee|collateral ligament|articular cartilage of (distal end of femur|proximal end of tibia)/i.test(p.en)&&!/meniscopatellar/i.test(p.en)&&nKn(p):false},az:.3,pol:1.42,r:.064,d:'Надколенник убран. Внутри сустава – мениски и крестообразные связки. Потяните «Раздвинуть», чтобы развести бедренную и большеберцовую кости.'},
      {n:'Капсула и сумки',L:'bone conn',f:p=>{const l=p.layer.id;return l==='bone'?RX.knB.test(p.en):l==='conn'?(RX.knC.test(p.en)||/patellar ligament/i.test(p.en))&&nKn(p):false},az:.5,pol:1.5,r:.1,d:'Суставная капсула, жировое тело и синовиальные сумки колена.'},
-     {n:'Сосуды и нервы',L:'bone art ven nerves',f:p=>L(p,'bone')?RX.knB.test(p.en):rgNear(KC,.12)(p),az:2.7,pol:1.5,r:.15,d:'Подколенные артерия и вена, коленные артерии; большеберцовый и общий малоберцовый нервы в подколенной ямке.'}]},
+     {n:'Сосуды и нервы',L:'bone art ven nerves',f:p=>L(p,'bone')?RX.knB.test(p.en):rgNear(KC,.12)(p)&&RX.knV.test(p.en),az:2.7,pol:1.5,r:.15,d:'Подколенные артерия и вена, коленные артерии; большеберцовый и общий малоберцовый нервы в подколенной ямке.'}]},
    {name:'Стопа',side:1,t:()=>FC.clone(),r:.13,az:.6,pol:1.2,steps:[
      {n:'Мышцы стопы',L:'muscle bone conn',f:p=>L(p,'muscle')?p.c[1]<.075&&catReg(p)==='ll':L(p,'bone')?RX.ftB.test(p.en):nFt(p),az:.6,pol:1.2,d:'Короткие разгибатели на тыле стопы и мышцы подошвы.'},
      {n:'Подошва',L:'muscle bone',f:p=>L(p,'muscle')?p.c[1]<.075&&catReg(p)==='ll':RX.ftB.test(p.en),az:.3,pol:2.55,d:'Вид снизу: мышцы подошвы в несколько слоёв поддерживают свод стопы.'},
@@ -1105,7 +1107,7 @@ if(window.claude&&typeof claude.use==='function'){
     d.onState(({state})=>$('bMic').classList.toggle('on',state==='listening'))}).catch(()=>{})}
 
 /* ---------- загрузка: геометрия лежит в PNG-контейнерах, распаковываем без потерь ---------- */
-async function loadBin(url,bytes){const res=await fetch(url);if(!res.ok)throw new Error(url);const ab=await res.arrayBuffer();
+async function loadBin(url,bytes){const res=await fetch(url,{cache:'no-cache'});if(!res.ok)throw new Error(url);const ab=await res.arrayBuffer();
   const dv=new DataView(ab),w=dv.getUint32(16),h=dv.getUint32(20);
   if(window.DecompressionStream){const idat=[];let o=8;while(o<ab.byteLength){const len=dv.getUint32(o),type=String.fromCharCode(dv.getUint8(o+4),dv.getUint8(o+5),dv.getUint8(o+6),dv.getUint8(o+7));
       if(type==='IDAT')idat.push(new Uint8Array(ab,o+8,len));o+=12+len}
@@ -1119,7 +1121,7 @@ function recolor(){const mvc=mv.on&&mv.mode==='act'&&!mv.gapsOn;parts.forEach((p
   for(let j=0;j<3;j++){colData[i*4+j]=Math.min(255,c[j]*k);colDataB[i*4+j]=Math.min(255,cb[j]*k)}});tCol.needsUpdate=tColB.needsUpdate=true;dirty=true}
 function hex(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
 async function load(){
-  const r=await fetch('data/manifest.json');if(!r.ok)throw new Error('manifest');M=await r.json();groups=M.groups;
+  const r=await fetch('data/manifest.json',{cache:'no-cache'});if(!r.ok)throw new Error('manifest');M=await r.json();groups=M.groups;
   U.uMin.value.fromArray(M.min);U.uExt.value.fromArray(M.ext);
   const sysIds=M.systems.map(s=>s[0]);
   parts=M.parts.map((a,i)=>{const sysId=sysIds[a[1]],layer=layerOfSys[sysId];let rgb=hex(layer.color);
