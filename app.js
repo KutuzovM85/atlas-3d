@@ -620,7 +620,7 @@ const CAT=[
  ['hn_glands','hn','org','Железы головы: гипофиз, шишковидное тело','endo brain',p=>/pituitary|pineal|hypothalam/i.test(p.en),'bone brain',1.3],
 
  ['th_top','th','top','Грудная клетка: все слои',CAT_ALL,cR('th'),'skin',.4],
- ['th_bone','th','bone','Рёбра, грудина и грудные позвонки','bone',cR('th'),'heart resp',.4],
+ ['th_bone','th','bone','Рёбра, грудина и грудные позвонки','bone',p=>catReg(p)==='th'||/(^| )rib$|costal cartilage|thoracic vertebra$/i.test(p.en),'heart resp',.4],
  ['th_conn','th','conn','Суставы и связки грудной клетки','conn',cR('th'),'bone',.4],
  ['th_msup','th','mus','Грудные мышцы','muscle',cRe(/pectoralis|serratus anterior|subclavius/i),'bone skin',.4],
  ['th_mdeep','th','mus','Межрёберные мышцы и диафрагма','muscle',cRe(/intercostal|transversus thoracis|subcostal|levatores costarum|diaphragm/i),'bone heart resp',.4],
