@@ -1,6 +1,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
+const AV=window.ATLAS_V?'?v='+window.ATLAS_V:'';
 const stage=$('stage'),hint=$('hint'),bar=$('bar');
 function fail(msg){$('fail').hidden=false;if(msg)$('fail').textContent=msg;hint.hidden=true}
 function store(k,v){try{if(v===undefined){const s=localStorage.getItem(k);return s?JSON.parse(s):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
@@ -252,7 +253,7 @@ function applyShift(){const w=stage.clientWidth,h=stage.clientHeight;if(Math.abs
 function fitDist(r,rh){layoutFree();const t=Math.tan(camera.fov*Math.PI/360);return Math.max(r/t*freeK,(rh||r)/(t*camera.aspect))*1.06}
 function bodyDist(s){if(s==null)s=spread;const e=S1(s),dE=fitDist(M.ext[1]*.5*(1+e*.85),M.ext[0]*.52*(1+e*1.7));if(s<=.6)return dE;
   if(flatDirty)computeFlat();return dE+(fitDist(flat.h*.55,flat.w*.52)-dE)*S2(s)}
-function refit(){if(!M||anim||stage.dataset.mv==='1')return;const F=camFrame(shown),dir=camera.position.clone().sub(controls.target);
+function refit(){if(!M||anim||stage.dataset.mv==='1'||stage.dataset.ses==='1')return;const F=camFrame(shown),dir=camera.position.clone().sub(controls.target);
   if(F.t)controls.target.copy(F.t);camera.position.copy(controls.target).add(dir.setLength(F.d));folS=shown;dirty=true}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();applyShift();dirty=true;labelsStale=true;flatDirty=true;refit()}
 function flyTo(target,dist,az,pol){const dir=camera.position.clone().sub(controls.target),h=dir.length(),curAz=Math.atan2(dir.x,dir.z);
@@ -391,7 +392,7 @@ function hipContact(i,v,S,wL,yq,z0){const hc=U.uHC.value;if(!(hc>0))return v;con
    идут вместе с ними и плавно переходят к брюшной стенке. Список частей – M.vcap. */
 let VCAP=null;const FLD_SYS=new Set(['arterial','venous','lymphnodes','nerves','lymphatic']);
 /* готовые веса (data/vcap.png, по системам) – без расчёта при загрузке; расчёт ниже – если данных нет */
-async function vcapLoad(){if(VCAP||!M.vcapd)return false;const t0=performance.now(),buf=await loadBin('data/vcap.png',M.vcapd.n),m=new Map();let o=0,nv=0;
+async function vcapLoad(){if(VCAP||!M.vcapd)return false;const t0=performance.now(),buf=await loadBin('data/vcap.png'+AV,M.vcapd.n),m=new Map();let o=0,nv=0;
   for(const [id,V] of M.vcapd.s){const za=new Uint8Array(buf,o,V);o+=V;const me=meshes[id];if(!me)continue;const g=me.geometry,pos=g.attributes.position.array;
     if(g.attributes.position.count!==V)throw new Error('vcap '+id);g.setAttribute('fz',new THREE.BufferAttribute(za,1,true));let vo=0;
     for(let i=0;i<parts.length;i++){const p=parts[i];if(p.sysId!==id)continue;for(let j=0;j<p.v;j++){const v=vo+j;if(za[v]<255){nv++;m.set(i+':'+pos[v*3]+'_'+pos[v*3+1]+'_'+pos[v*3+2],za[v]/255)}}vo+=p.v}}
@@ -728,7 +729,7 @@ function catBarShow(){const P=catCur,bar=$('catBar');if(!P){bar.hidden=true;retu
   if(P.L.length>1)P.L.forEach(id=>{const l=layerById[id];if(!P.ids.some(i=>parts[i].layer===l))return;const b=document.createElement('button');b.type='button';b.style.setProperty('--c',l.color);b.innerHTML='<i></i>'+l.name;b.setAttribute('aria-pressed',l.on);
     b.addEventListener('click',()=>{setLayer(l,!l.on);b.setAttribute('aria-pressed',l.on);if(!l.on&&[...sel].some(i=>parts[i].layer===l)){isolated=false;select(-1)}else paint()});ch.appendChild(b)});
   bar.hidden=false;layoutFree()}
-function catThumb(P){const im=document.createElement('img');im.alt='';im.loading='lazy';im.src='data/thumbs/'+P.id+'.jpg';im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{className:'ph'}))};return im}
+function catThumb(P){const im=document.createElement('img');im.alt='';im.loading='lazy';im.src='data/thumbs/'+P.id+'.jpg'+AV;im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{className:'ph'}))};return im}
 function catRender(reg){const box=$('catBody'),L=catBuild();box.textContent='';catRegOpen=reg||null;box.scrollTop=0;
   $('catBack').hidden=!reg;$('catHead').textContent=reg?CAT_REG.find(r=>r[0]===reg)[1]:'Разделы атласа';
   if(!reg){const g=document.createElement('div');g.className='cgrid';
@@ -856,7 +857,7 @@ function absLayer(k,quiet){abK=k;const B=ABL[k],C=$('legcap');[...$('legend').ch
 const IRIS=[['серо-голубой',[.36,.52,.68]],['карий',[.42,.25,.12]],['зелёный',[.36,.5,.3]],['серый',[.5,.55,.58]]];let irisK=+store('atlas.iris.v1')||0,pupilT=.002;if(!IRIS[irisK])irisK=0;U.uIris.value.fromArray(IRIS[irisK][1]);
 const GLANDS=['','эндокринная железа','экзокринная железа','железа смешанной секреции'];
 const DEPTH=['','1-й слой, поверхностный','2-й слой','3-й слой','4-й слой','5-й слой','6-й слой','7-й слой, самый глубокий'];
-function showCard(){const card=$('card');if(primary<0||quiz){card.hidden=true;hint.hidden=hintDone||!!quiz;return}
+function showCard(){const card=$('card');if(primary<0||quiz||SES&&SES.on){card.hidden=true;hint.hidden=hintDone||!!quiz;return}
   const p=parts[primary],multi=sel.size>1;
   $('cSys').textContent=p.layer.name+(p.depth&&!multi?' · '+DEPTH[p.depth]:'')+(p.host>=0&&!multi?(p.kind===1?' · начало':' · прикрепление'):'')+(p.gland&&!multi?' · '+GLANDS[p.gland]:'')+(p.lobe&&!multi?' · '+BRAIN[p.lobe].n.toLowerCase():'')+(multi?' · выбрано структур: '+sel.size:'');$('cName').textContent=multi&&p.gname?p.gname:title(p);
   let gLa='';if(multi&&p.gname){const gn=p.gname.replace(/ \((слева|справа)\)$/,'');for(const i of sel){const q=parts[i];if(q.la&&q.ru===gn){gLa=q.la;break}}}
@@ -912,7 +913,7 @@ function pick(x,y){const w=stage.clientWidth,h=stage.clientHeight;camera.setView
   const id=px[0]+px[1]*256;return id<parts.length?id:-1}
 let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};anim=null;if(loaded&&!hintDone){hintDone=true;hint.hidden=true}});
-renderer.domElement.addEventListener('pointerup',e=>{if(!down)return;const dd=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(dd>7||!parts.length||reel)return;if(mv.on&&mv.cmp&&mv.mode==='act')return;
+renderer.domElement.addEventListener('pointerup',e=>{if(!down)return;const dd=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(dd>7||!parts.length||reel)return;if(SES&&SES.on){const q=renderer.domElement.getBoundingClientRect();sesTap(e.clientX-q.left,e.clientY-q.top);return}if(mv.on&&mv.cmp&&mv.mode==='act')return;
   const r=renderer.domElement.getBoundingClientRect();tap(pick(Math.round(e.clientX-r.left),Math.round(e.clientY-r.top)))});
 function tap(id){if(mv.on&&mv.mode==='mus'){mvMark(id);return}if(quiz){if(quiz.mode==='find'&&id>=0)quizAnswer(id);return}
   if(id>=0){if(!(sel.size===1&&sel.has(id))){isolated=false;select(id)}}else if(!isolated)select(-1)}
@@ -939,7 +940,7 @@ function drawLabels(){labelsBox.textContent='';if(!labelsOn||!loaded||reel||(mv.
 /* ---------- панель: вкладки, слои, переключатели ---------- */
 let openPane='view';
 function showPane(p){openPane=p;$('tabs').querySelectorAll('button').forEach(x=>{const on=x.dataset.p===p;x.setAttribute('aria-selected',on);x.setAttribute('aria-expanded',on);$('p-'+x.dataset.p).hidden=!on})}
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){showPane(openPane===b.dataset.p?null:b.dataset.p);if(openPane==='move'&&!mv.on)moveSet(true)}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){showPane(openPane===b.dataset.p?null:b.dataset.p);sesTab(openPane);if(openPane==='move'&&!mv.on)moveSet(true)}});
 function setPeel(k){peel=k;$('peel').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.k===k));if(k>0&&!layerById.muscle.on)setLayer(layerById.muscle,true);
   if([...sel].some(i=>peeled(parts[i]))){isolated=false;select(-1)}else paint()}
 $('peel').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPeel(+b.dataset.k)});
@@ -957,7 +958,7 @@ $('spread').addEventListener('change',()=>{if(spread>.6)setView(0)});
 function setView(k){$('views').querySelectorAll('button[data-a]').forEach((x,i)=>x.setAttribute('aria-pressed',i===k))}
 $('views').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
   $('views').querySelectorAll('button[data-a]').forEach(x=>x.setAttribute('aria-pressed',x===b));flyTo(null,null,parseFloat(b.dataset.a))});
-function resetAll(){if(mv.on)mvQuiet();abK=0;regStep=-1;legendShow(null);hidden.clear();marks.clear();tourHide.clear();focus=null;foc=null;ghostFn=null;catClear();lymphFocus=false;bloodV=false;U.uDim.value=0;U.uInfl.value=.0008;U.uInflN.value=.0003;isolated=false;LAYERS.forEach(l=>setLayer(l,LDEF.includes(l.id)));peel=0;setPeel(0);setSpread(0);setClip(-1);select(-1);
+function resetAll(){if(SES&&SES.on){sesSet(false);return}if(mv.on)mvQuiet();abK=0;regStep=-1;legendShow(null);hidden.clear();marks.clear();tourHide.clear();focus=null;foc=null;ghostFn=null;catClear();lymphFocus=false;bloodV=false;U.uDim.value=0;U.uInfl.value=.0008;U.uInflN.value=.0003;isolated=false;LAYERS.forEach(l=>setLayer(l,LDEF.includes(l.id)));peel=0;setPeel(0);setSpread(0);setClip(-1);select(-1);
   setView(0);if(REGIONS.length){markRegion(0);flyTo(HOME,bodyDist(),0)}}
 $('bReset').addEventListener('click',resetAll);
 
@@ -1149,7 +1150,7 @@ function recolor(){const mvc=mv.on&&mv.mode==='act'&&!mv.gapsOn;parts.forEach((p
   for(let j=0;j<3;j++){colData[i*4+j]=Math.min(255,c[j]*k);colDataB[i*4+j]=Math.min(255,cb[j]*k)}});tCol.needsUpdate=tColB.needsUpdate=true;dirty=true}
 function hex(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
 async function load(){
-  const r=await fetch('data/manifest.json',{cache:'no-cache'});if(!r.ok)throw new Error('manifest');M=await r.json();groups=M.groups;
+  const r=await fetch('data/manifest.json'+AV,AV?{}:{cache:'no-cache'});if(!r.ok)throw new Error('manifest');M=await r.json();groups=M.groups;
   U.uMin.value.fromArray(M.min);U.uExt.value.fromArray(M.ext);
   const sysIds=M.systems.map(s=>s[0]);
   parts=M.parts.map((a,i)=>{const sysId=sysIds[a[1]],layer=layerOfSys[sysId];let rgb=hex(layer.color);
@@ -1180,7 +1181,7 @@ async function load(){
   computeOffsets();buildRegions();flyTo(HOME,bodyDist(),0);paint();
   /* сначала то, что включено при открытии; файлы качаются по три сразу, разбираются по очереди */
   const total=M.systems.reduce((s,x)=>s+x[3],0),fst={};let done=0;parts.forEach((p,i)=>{if(!(p.sysId in fst))fst[p.sysId]=i});
-  const ord=M.systems.filter(x=>layerOfSys[x[0]].on).concat(M.systems.filter(x=>!layerOfSys[x[0]].on)),jobs=[],get=k=>{if(k<ord.length&&!jobs[k]){const f=()=>loadBin('data/'+ord[k][0]+'.png',ord[k][3]),w=t=>new Promise(r=>setTimeout(r,t));/* обрыв связи: ещё две попытки */jobs[k]=f().catch(()=>w(800).then(f)).catch(()=>w(2500).then(f));jobs[k].catch(()=>{})}};
+  const ord=M.systems.filter(x=>layerOfSys[x[0]].on).concat(M.systems.filter(x=>!layerOfSys[x[0]].on)),jobs=[],get=k=>{if(k<ord.length&&!jobs[k]){const f=()=>loadBin('data/'+ord[k][0]+'.png'+AV,ord[k][3]),w=t=>new Promise(r=>setTimeout(r,t));/* обрыв связи: ещё две попытки */jobs[k]=f().catch(()=>w(800).then(f)).catch(()=>w(2500).then(f));jobs[k].catch(()=>{})}};
   for(let k=0;k<ord.length;k++){const [id,V,I,bytes,X]=ord[k];
     hint.textContent='Загрузка: '+layerOfSys[id].name.toLowerCase()+'…';
     get(k);get(k+1);get(k+2);const buf=await jobs[k];jobs[k]=1;
@@ -1195,7 +1196,7 @@ async function load(){
     {const gm=new THREE.Mesh(g,mat(1,false,2));gm.frustumCulled=false;gm.renderOrder=4;gm.visible=false;scene.add(gm);ghostMeshes[id]=gm}
     if(id==='sensory'){glassMesh=new THREE.Mesh(g,mat(1,false,1));glassMesh.frustumCulled=false;glassMesh.renderOrder=2;scene.add(glassMesh)}
     done+=bytes;bar.style.width=Math.round(done/total*100)+'%';paint()}
-  loaded=true;try{sk2Build()}catch(e){console.warn('sk2',e)}vcapLoad().then(ok=>{if(!ok)vcapBuild()}).catch(e=>{console.warn('vcap',e);try{vcapBuild()}catch(e2){}});bar.style.opacity=0;hint.textContent='Вращайте пальцем · нажмите на структуру';legendShow(regionLegend());paint();if(mv.want&&!$('p-move').hidden)moveSet(true);mv.want=false}
+  loaded=true;try{sk2Build()}catch(e){console.warn('sk2',e)}vcapLoad().then(ok=>{if(!ok)vcapBuild()}).catch(e=>{console.warn('vcap',e);try{vcapBuild()}catch(e2){}});bar.style.opacity=0;hint.textContent='Вращайте пальцем · нажмите на структуру';legendShow(regionLegend());paint();if(mv.want&&!$('p-move').hidden)moveSet(true);mv.want=false;sesReady()}
 load().catch(e=>{console.error(e);fail('Не удалось загрузить модель. Обновите страницу или проверьте соединение.')});
 
 /* ---------- цикл: рисуем только когда что-то изменилось ---------- */
@@ -4119,5 +4120,622 @@ let hsQ=0;function hsAll(){hsQ=0;document.querySelectorAll('.scroll,.chips,.crow
 hsAll();new MutationObserver(()=>{if(!hsQ)hsQ=requestAnimationFrame(hsAll)}).observe(document.body,{childList:true,subtree:true});
 /* верхние чипы переносятся на вторую строку – подпись под ними опускается на их высоту */
 new ResizeObserver(()=>{const L=$('legend'),C=$('legcap'),t=(L.hidden||!L.offsetHeight?74:L.offsetTop+L.offsetHeight+6)+'px';if(C.style.top!==t){C.style.top=t;layoutFree()}}).observe($('legend'));
-window.__atlas={get M(){return M},vcap:()=>VCAP&&VCAP.t,vcapOn:v=>{if(VCAP){VCAP.off=!v}},vcapDump:()=>{const o={};for(const id of FLD_SYS){const m=meshes[id];if(m&&m.geometry.attributes.fz){const a=m.geometry.attributes.fz.array;let b='';for(let i=0;i<a.length;i+=8192)b+=String.fromCharCode.apply(null,a.subarray(i,i+8192));o[id]=btoa(b)}}return o},mvApply:k=>mvApply(k),get parts0(){return parts},catBuild:()=>catBuild().map(P=>P.id+':'+P.ids.length),catApply:id=>{catApply(id);snap()},catIds:()=>catBuild().map(P=>P.id),sk2Rebuild:it=>{SK2IT=it;SK2=null;sk2Build();dirty=true},layers:ids=>{LAYERS.forEach(l=>setLayer(l,ids.includes(l.id)));focus=null;paint()},fly:(t,d,az,pol)=>{flyTo(new THREE.Vector3(t[0],t[1],t[2]),d,az,pol);snap()},ghost:on=>{ghostFn=on&&catCur?catCur.gf:null;paint()},setSk2:v=>{U.uSk2.value=v?1:0;dirty=true},get meshes(){return meshes},get U(){return U},setSUV:v=>{SUV=v},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,pick,hidden,paint,LAYERS,setLayer,stage,U};
+/* ================= СЕАНС: справочные данные ================= */
+/* источники: n – как показать, u – ссылка */
+const SSRC={
+ abmp:{n:'Р. Вернер, «Опасные зоны без опасности», журнал ABMP, 2020',u:'https://www-b.abmp.com/massage-and-bodywork-magazine/issues/mayjune-2020/take-the-danger-out-of-endangerment-sites'},
+ ny:{n:'Штат Нью-Йорк, управление профессий: меры предосторожности в массаже',u:'https://www.op.nysed.gov/professions/massage-therapy/precautions-massagebodywork-therapy'},
+ nccih:{n:'NCCIH (США): массаж – что нужно знать',u:'https://www.nccih.nih.gov/health/massage-therapy-what-you-need-to-know'},
+ yin:{n:'Yin и соавт., 2014: нежелательные события при массаже, обзор',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4145795/'},
+ dvt:{n:'NHS: тромбоз глубоких вен',u:'https://www.nhs.uk/conditions/deep-vein-thrombosis-dvt/'},
+ mi:{n:'NHS: признаки инфаркта',u:'https://www.nhs.uk/conditions/heart-attack/symptoms/'},
+ cad:{n:'Chaibi, Russell: расслоение артерий шеи, обзор',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC7857472/'},
+ ces:{n:'NHS, памятка: синдром конского хвоста',u:'https://royalfree.nhs.uk/patients-and-visitors/patient-information-leaflets/cauda-equina-syndrome'},
+ trunk:{n:'Pastore, Katzman, 2012: мышечная боль туловища и таза, таблица 2',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC3492521/'},
+ fpn:{n:'Family Practice Notebook: расположение триггерных точек',u:'https://fpnotebook.com/Rheum/Exam/TrgrPntLctn.htm'},
+ zhai:{n:'Zhai и соавт., 2024: триггерные точки и отражённая боль',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC11266154/'},
+ bron:{n:'Bron и соавт., 2007: мышцы плеча, таблица 1',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC2565638/'},
+ tth:{n:'Мышцы, связанные с головной болью напряжения, обзор',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC5380302/'},
+ rel:{n:'Rathbone и соавт., 2017: точность поиска триггерных точек руками, метаанализ',u:'https://pubmed.ncbi.nlm.nih.gov/28098584/'},
+ derm:{n:'StatPearls: дерматомы',u:'https://www.ncbi.nlm.nih.gov/books/NBK535401/'}
+};
+/* области кожи: группа, название, направление наружу, точки внутри тела (левая сторона), радиус; одна точка – круг, две – полоса */
+const F_=[0,0,1],B_=[0,0,-1],L_=[1,0,0],M_=[-1,0,0],T_=[0,1,0],D_=[0,-1,0];
+const ZN={
+ fore:['head','Лоб',F_,[[.018,1.668,.03],[.03,1.66,.03]],.02],
+ temp:['head','Висок',L_,[[.03,1.622,.015]],.021],
+ eye:['head','Вокруг глаза',F_,[[.031,1.604,.03]],.021],
+ cheek:['head','Щека и челюсть',[.75,0,.65],[[.03,1.558,.03],[.032,1.535,.022]],.021],
+ ear:['head','Ухо',L_,[[.045,1.59,-.012]],.02],
+ bear:['head','За ухом',[.75,0,-.65],[[.035,1.573,-.04]],.017],
+ occ:['head','Затылок',[.2,.1,-1],[[.022,1.6,-.05],[.03,1.58,-.045]],.024],
+ vert:['head','Темя',T_,[[.02,1.66,-.03]],.035],
+ nf:['neck','Шея спереди',[.45,0,.9],[[.018,1.475,-.01],[.018,1.505,-.01]],.021],
+ nl:['neck','Шея сбоку',[1,0,-.1],[[.025,1.505,-.025],[.03,1.465,-.025]],.021],
+ nb:['neck','Шея сзади',[.25,0,-1],[[.015,1.535,-.035],[.018,1.465,-.04]],.024],
+ st:['sh','Надплечье',[.05,1,-.35],[[.065,1.40,-.045],[.105,1.39,-.035]],.026],
+ sf:['sh','Плечевой сустав спереди',[.25,0,1],[[.155,1.385,-.02],[.158,1.35,-.02]],.028],
+ sl:['sh','Плечевой сустав сбоку',[1,.1,0],[[.165,1.375,-.025],[.175,1.32,-.027]],.03],
+ sb:['sh','Плечевой сустав сзади',[.2,0,-1],[[.15,1.385,-.04],[.155,1.345,-.04]],.03],
+ im:['th','Между лопаткой и позвоночником',B_,[[.034,1.40,-.055],[.036,1.29,-.065]],.02],
+ sc:['th','Лопатка',B_,[[.1,1.37,-.055],[.1,1.31,-.055]],.03],
+ mb:['th','Спина ниже лопаток',B_,[[.045,1.235,-.055],[.045,1.17,-.05]],.032],
+ cu:['ch','Грудь под ключицей',[.15,.25,1],[[.06,1.375,.02],[.105,1.37,.01]],.02],
+ cp:['ch','Грудь',F_,[[.075,1.31,.03],[.075,1.275,.03]],.036],
+ cs:['ch','Грудина',F_,[[0,1.37,.03],[0,1.275,.05]],.018],
+ sd:['ch','Боковая поверхность груди',[1,0,.15],[[.08,1.25,.01],[.08,1.18,.01]],.034],
+ ax:['sh','Подмышка',D_,[[.153,1.235,-.028]],.026],
+ uf:['arm','Рука выше локтя спереди',F_,[[.185,1.27,-.02],[.2,1.18,-.02]],.024],
+ ub:['arm','Рука выше локтя сзади',B_,[[.185,1.27,-.03],[.2,1.17,-.035]],.026],
+ um_:['arm','Рука выше локтя изнутри',[-1,0,.1],[[.178,1.195,-.022],[.198,1.15,-.022]],.02],
+ ul:['arm','Рука выше локтя снаружи',L_,[[.185,1.26,-.025],[.205,1.17,-.025]],.022],
+ ef:['arm','Локтевой сгиб',F_,[[.213,1.12,-.02]],.022],
+ el:['arm','Локоть снаружи',[1,0,-.15],[[.222,1.115,-.03]],.019],
+ em:['arm','Локоть изнутри',[-1,0,-.1],[[.205,1.12,-.032]],.017],
+ eb:['arm','Локоть сзади',B_,[[.212,1.12,-.035]],.02],
+ ff_:['arm','Предплечье, сторона ладони',F_,[[.226,1.06,-.015],[.242,.95,0]],.023],
+ fb:['arm','Предплечье, тыльная сторона',B_,[[.23,1.06,-.02],[.246,.95,-.002]],.023],
+ fl_:['arm','Предплечье со стороны большого пальца',L_,[[.24,1.06,-.015],[.255,.95,.005]],.019],
+ fm:['arm','Предплечье со стороны мизинца',M_,[[.22,1.06,-.02],[.235,.95,0]],.019],
+ wf:['hand','Запястье, сторона ладони',F_,[[.247,.89,.02]],.018],
+ wb:['hand','Запястье, тыльная сторона',B_,[[.247,.89,.015]],.018],
+ wl:['hand','Запястье у большого пальца',[1,0,.2],[[.262,.892,.018]],.014],
+ hp:['hand','Ладонь',[-.05,0,1],[[.252,.84,.035]],.024],
+ hb:['hand','Тыл кисти',[0,0,-1],[[.252,.835,.03]],.026],
+ h1:['hand','Большой палец',[.6,0,.8],[[.303,.838,.05],[.317,.808,.064]],.015],
+ h2:['hand','Указательный и средний пальцы',[0,-.1,1],[[.292,.783,.044],[.268,.783,.049]],.019],
+ h4:['hand','Безымянный палец',[0,-.2,1],[[.247,.786,.049],[.249,.75,.082]],.011],
+ h5:['hand','Мизинец',[-.4,-.2,1],[[.229,.797,.049],[.224,.763,.073]],.012],
+ lb:['low','Поясница',B_,[[.036,1.105,-.04],[.038,1.03,-.045]],.03],
+ si:['low','Крестцово-подвздошная область',B_,[[.043,.985,-.06]],.024],
+ sa:['low','Крестец',B_,[[0,.975,-.06],[0,.925,-.07]],.022],
+ bu:['hip','Ягодица, верхняя часть',[.35,.15,-1],[[.085,.965,-.04]],.034],
+ bl:['hip','Ягодица, нижняя часть',[.15,0,-1],[[.075,.885,-.05]],.036],
+ is:['hip','Седалищный бугор',[0,-.45,-1],[[.058,.835,-.06]],.02],
+ gt:['hip','Наружная поверхность таза',[1,0,-.1],[[.12,.925,-.02],[.13,.89,-.02]],.028],
+ ic:['hip','Передний край таза',[.55,.1,1],[[.095,.985,0]],.022],
+ gr:['hip','Пах',[.2,0,1],[[.055,.9,.01],[.075,.92,.01]],.02],
+ pu:['abd','Лобок',F_,[[0,.9,.01]],.018],
+ ep:['abd','Под грудиной',F_,[[0,1.215,.04]],.026],
+ hy:['abd','Подреберье',[.35,0,1],[[.07,1.165,.03]],.03],
+ um:['abd','Живот вокруг пупка',F_,[[0,1.05,.02]],.034],
+ fl:['abd','Бок',[1,0,.1],[[.08,1.09,0],[.08,1.05,0]],.03],
+ la:['abd','Низ живота',F_,[[.05,.985,.01],[.035,.96,.01]],.028],
+ tf:['leg','Бедро спереди',F_,[[.085,.8,-.01],[.075,.6,-.01]],.036],
+ tl:['leg','Бедро снаружи',L_,[[.105,.79,-.02],[.09,.59,-.02]],.03],
+ tm:['leg','Бедро изнутри',M_,[[.065,.78,-.01],[.06,.6,-.015]],.03],
+ tb:['leg','Бедро сзади',B_,[[.078,.77,-.03],[.073,.6,-.03]],.036],
+ kf:['knee','Колено спереди',F_,[[.08,.46,-.01]],.03],
+ km:['knee','Колено изнутри',M_,[[.06,.455,-.02]],.024],
+ kl:['knee','Колено снаружи',L_,[[.09,.455,-.02]],.022],
+ pop:['knee','Под коленом',B_,[[.073,.462,-.03]],.028],
+ sf_:['sin','Голень спереди',[.1,0,1],[[.075,.38,-.02],[.073,.19,-.02]],.022],
+ sl_:['sin','Голень снаружи',[1,0,.1],[[.09,.37,-.03],[.085,.17,-.025]],.024],
+ cf:['sin','Икра',B_,[[.072,.37,-.045],[.07,.27,-.045]],.034],
+ sm:['sin','Голень изнутри',M_,[[.062,.36,-.025],[.06,.17,-.022]],.022],
+ ac:['foot','Ахиллово сухожилие',B_,[[.073,.15,-.04],[.073,.09,-.045]],.014],
+ am:['foot','Внутренняя лодыжка',M_,[[.06,.07,-.018]],.018],
+ al:['foot','Наружная лодыжка',L_,[[.09,.065,-.03]],.018],
+ he:['foot','Пятка',[0,-.35,-1],[[.07,.03,-.05]],.022],
+ so:['foot','Подошва, свод',D_,[[.072,.035,.01],[.085,.03,.045]],.02],
+ fo:['foot','Подошва под пальцами',D_,[[.097,.022,.078],[.135,.018,.06]],.018],
+ df:['foot','Тыл стопы',T_,[[.085,.04,.03],[.1,.022,.07]],.022],
+ t1:['foot','Большой палец стопы',[-.1,1,.2],[[.105,.014,.105],[.113,.012,.12]],.011],
+ t2:['foot','Остальные пальцы стопы',[.1,1,.2],[[.135,.013,.1],[.158,.01,.08]],.014]
+};
+/* корешки по ключевым точкам дерматомов */
+const ROOT={occ:'C2',bear:'C2–C3',nl:'C3',cu:'C3–C4',st:'C4',sl:'C5',ul:'C5',ef:'C5',fl_:'C6',h1:'C6',h2:'C7',h4:'C7–C8',h5:'C8',fm:'T1',um_:'T1–T2',ax:'T2',cp:'T4',ep:'T6–T7',um:'T10',la:'T11–T12',gr:'T12–L1',tf:'L2–L3',km:'L3',kf:'L3–L4',sm:'L4',am:'L4',sl_:'L5',df:'L5',t1:'L5',t2:'L5',al:'S1',he:'S1',so:'S1',fo:'L5–S1',pop:'S2',tb:'S2',is:'S3'};
+/* нервы: n, зоны, поиск в модели, где чаще бывает тесно */
+const NRV=[
+ {n:'Срединный нерв',z:['h1','h2','h4','hp'],rx:/median nerve/i,w:'Проходит через канал на запястье и между головками круглого пронатора.'},
+ {n:'Локтевой нерв',z:['h5','h4','em'],rx:/ulnar nerve/i,w:'Лежит почти под кожей в борозде за внутренней стороной локтя.'},
+ {n:'Лучевой нерв',z:['hb','fb','wl','el'],rx:/radial nerve/i,w:'Огибает плечевую кость сзади и проходит через супинатор под локтем.'},
+ {n:'Подмышечный нерв',z:['sl'],rx:/axillary nerve/i,w:'Огибает шейку плечевой кости под дельтовидной мышцей.'},
+ {n:'Плечевое сплетение',z:['st','sl','ul','fl_','h1','h2','h5','fm','um_'],rx:/brachial plexus/i,w:'Выходит между лестничными мышцами, идёт под ключицей и под малой грудной.'},
+ {n:'Большой затылочный нерв',z:['occ','vert'],rx:/occipital nerve/i,w:'Проходит через мышцы под краем затылка. В модели этого нерва нет.'},
+ {n:'Тройничный нерв',z:['fore','eye','cheek','temp'],rx:/^(maxillary nerve|mental nerve|infra-?orbital|.*supra-?orbital nerve|mandibular nerve|ophthalmic nerve)/i,w:'Ветви выходят на лицо над глазом, под глазом и на подбородке.'},
+ {n:'Межрёберные нервы',z:['cp','sd','ep','hy','mb','um'],rx:/intercostal nerve/i,w:'Идут вдоль нижнего края рёбер и дальше в стенку живота.'},
+ {n:'Наружный кожный нерв бедра',z:['tl'],rx:/lateral femoral cutaneous nerve/i,w:'Проходит у передней верхней ости таза, под поясом брюк.'},
+ {n:'Бедренный нерв и его кожная ветвь',z:['tf','kf','km','sm'],rx:/(^femoral nerve$|saphenous nerve)/i,w:'Выходит на бедро под паховой связкой рядом с артерией.'},
+ {n:'Запирательный нерв',z:['tm','km'],rx:/obturator nerve/i,w:'Идёт из таза к приводящим мышцам.'},
+ {n:'Седалищный нерв',z:['bl','tb','pop','cf','sl_','so'],rx:/^(sciatic nerve|tibial nerve|common fibular nerve)$/i,w:'Выходит из таза под грушевидной мышцей; похожую боль даёт и корешок в пояснице.'},
+ {n:'Общий малоберцовый нерв',z:['sl_','df','t1','t2'],rx:/(common|deep|superficial) (fibular|peroneal) nerve/i,w:'Огибает малоберцовую кость сразу под её головкой, прямо под кожей.'},
+ {n:'Большеберцовый нерв',z:['so','fo','he','am'],rx:/(^tibial nerve$|plantar nerve)/i,w:'Проходит за внутренней лодыжкой вместе с артерией.'}
+];
+/* куда может отдавать мышца: зоны и источники */
+const REF={
+ trapU:[['nl','nb','temp','fore'],['fpn']],lev:[['nb','im'],['fpn']],scm:[['ear','bear','fore','occ','cheek','eye'],['fpn','zhai']],splen:[['temp','eye','vert'],['fpn']],
+ nkExt:[['occ','eye'],['fpn']],semisp:[['occ','eye'],['fpn']],jaw:[['cheek','temp','eye'],['fpn','tth']],serr:[['sd','im'],['fpn']],
+ pecMaj:[['cp','um_','fm'],['fpn']],pecMin:[['cp','sf','um_','fm'],['fpn','bron']],infra:[['sf','sl','uf','ul'],['fpn','zhai']],supra:[['sl','el'],['fpn']],
+ rhom:[['im'],['zhai']],tri:[['sl','sb'],['zhai']],tmin:[['sl','sb'],['zhai']],tmaj:[['sl','sb'],['zhai']],subsc:[['wb'],['zhai']],scal:[['cp','im','h1','h5'],['zhai']],
+ delA:[['sf','sl'],['bron']],delM:[['sf','sl'],['bron']],bic:[['sf'],['bron']],cbr:[['sf'],['bron']],lat:[['sf'],['bron']],
+ wext:[['el'],['zhai']],supi:[['el'],['zhai']],thL:[['wl'],['zhai']],
+ recAbd:[['mb','lb','cs'],['trunk']],obl:[['ep','gr','la'],['trunk']],trAbd:[['gr','la'],['trunk']],ilio:[['mb','lb','si','bu','tf','gr'],['trunk']],
+ ql:[['lb','si','bl','ic','la','gr','gt'],['trunk','fpn']],erL:[['la','bu'],['fpn']],gmax:[['bu','bl','sa','tb'],['trunk','fpn']],gmed:[['bu','sa','gt'],['trunk']],
+ gmin:[['bl','tl','sl_','al'],['trunk','zhai']],addH:[['gr','tm','km','sf_'],['trunk']],ham:[['bl','is','tb','pop','cf'],['trunk']],bfem:[['cf','pop'],['fpn','trunk']],
+ rf:[['kf','tf'],['fpn']],vmo:[['km'],['fpn']],quad:[['kf','tf','km'],['fpn','zhai']],calf:[['cf','so','he','si'],['fpn']],tibP:[['am'],['zhai']],toeF:[['am'],['zhai']],
+ pir:[['sl_'],['zhai']],rotH:[['tm'],['zhai']]
+};
+/* когда боль в этом месте – не к массажисту */
+const FLAG={
+ heart:{n:'Боль или давление в груди',t:'Отдаёт в руку, шею, челюсть, спину или живот, есть одышка, холодный пот, тошнота – вызвать скорую (103 или 112). Массаж не начинать.',s:'mi'},
+ neck:{n:'Внезапная необычная боль в шее или голове',t:'Особенно с одной стороны, не меняется от движений головы, с головокружением, двоением, нарушением речи или глотания, слабостью или онемением – шею не трогать, скорая (103 или 112).',s:'cad'},
+ ces:{n:'Онемение в промежности, проблемы с мочой или стулом',t:'Вместе с болью в пояснице или слабостью в обеих ногах – срочно в больницу (103 или 112).',s:'ces'},
+ dvt:{n:'Одна нога или рука опухла, болит, горячая',t:'Кожа покраснела или потемнела, видны вздутые вены – возможен тромб. Не массировать, срочно к врачу. При одышке или боли в груди – скорая.',s:'dvt'},
+ aor:{n:'Заметная пульсация в животе',t:'Живот не продавливать, направить к врачу.',s:'abmp'},
+ joint:{n:'Сустав горячий, красный, опухший',t:'Сам сустав не трогать. Если есть температура или боль сильная – к врачу.',s:'ny'},
+ num:{n:'Онемение или слабость нарастают',t:'Рука или нога слабеет, немеет всё сильнее – сначала к врачу.',s:'ny'}
+};
+const FLAGS={head:['neck','heart'],neck:['neck','heart','num'],sh:['heart','num','joint'],th:['heart'],ch:['heart'],arm:['heart','dvt','num'],hand:['num','joint'],low:['ces','num'],hip:['ces','num'],abd:['heart','aor'],leg:['dvt','num'],knee:['dvt','joint'],sin:['dvt','num'],foot:['dvt','joint']};
+/* какими движениями проверить: сцены «Движения» */
+const TST={head:['te_neck','te_dnf'],neck:['te_neck','te_dnf','te_arm'],sh:['te_arm','te_scap','te_apley','te_pmin'],th:['te_rot','te_arm','te_scap'],ch:['te_pmin','te_rot'],arm:['te_arm','te_neck'],hand:['te_neck'],low:['te_bend','te_slr','te_thomas','te_bridge'],hip:['te_one','te_thomas','te_ober','te_bridge'],abd:['te_core','te_rot'],leg:['te_slr','te_thomas','te_sls'],knee:['te_squat','te_sls','te_lunge'],sin:['te_heel','te_lunge'],foot:['te_lunge','te_heel','te_one']};
+/* ---------- опасные зоны ---------- lvl 2 – не давить, 1 – плоско и мягко; mid – одна по средней линии */
+const DZ=[
+ {id:'eye',n:'Глаза',l:2,d:F_,p:[[.031,1.604,.03]],r:.017,w:'Глазное яблоко не защищено.',h:'С контактными линзами лицом вниз не укладывать.',rx:/^$/},
+ {id:'fac',n:'За мочкой уха',l:2,d:[1,0,-.25],p:[[.035,1.563,-.02]],r:.013,w:'Здесь выходит лицевой нерв, рядом шиловидный отросток.',h:'Обойти, не заводить пальцы за угол челюсти.',rx:/^Facial nerve|styloid process|external carotid/i},
+ {id:'gon',n:'Край затылка',l:1,d:[.2,0,-1],p:[[.024,1.568,-.045]],r:.016,w:'Через мышцы проходит большой затылочный нерв (в модели его нет).',h:'Работать можно, но не держать давление долго в одной точке: может начаться головная боль.',rx:/occipital nerve|occipital artery/i},
+ {id:'ant',n:'Шея спереди',l:2,d:[.45,0,.9],p:[[.02,1.465,-.01],[.024,1.515,-.01]],r:.019,w:'Сонная артерия, яремная вена, блуждающий нерв, гортань, щитовидная железа, лимфатические узлы.',h:'Без отдельного обучения не работать. Почувствовали пульс – сразу убрать руку: давление на сонную артерию вызывает головокружение и обморок.',rx:/(common|internal|external) carotid artery|internal jugular vein|vagus nerve|thyroid gland|hyoid bone|thyroid cartilage/i},
+ {id:'pos',n:'Боковой треугольник шеи',l:2,d:[.75,.45,.1],p:[[.04,1.44,-.018]],r:.019,w:'Над ключицей лежат плечевое сплетение, наружная яремная вена, добавочный нерв, подключичная артерия.',h:'Плоскими пальцами, без нажима вниз под ключицу. Прострел или мурашки в руке – сразу сменить давление.',rx:/(trunk|roots|division).*brachial plexus|external jugular vein|accessory nerve|subclavian (artery|vein)/i},
+ {id:'cla',n:'Под ключицей',l:1,d:[.1,.1,1],p:[[.1,1.372,0],[.126,1.366,-.005]],v:[.35,.12,1],r:.014,w:'Под ключицей и малой грудной мышцей идут сосуды и нервы руки.',h:'Без нажима пальцем в глубину.',rx:/cord of brachial plexus|axillary (artery|vein)$|subclavian (artery|vein)|cephalic vein/i},
+ {id:'bre',n:'Молочная железа',l:1,d:[.1,0,1],p:[[.075,1.285,.03]],r:.042,w:'Железистая ткань и лимфатические сосуды.',h:'Обходить. Грудную мышцу прорабатывать от ключицы, грудины и подмышки, заранее объяснив клиенту.',rx:/pectoralis major$|mammary gland/i},
+ {id:'xip',n:'Мечевидный отросток',l:2,mid:1,d:F_,p:[[0,1.247,.05]],r:.014,w:'Тонкий отросток над печенью.',h:'Особенно опасен резкий нажим вниз.',rx:/xiphoid process|left lobe of liver|^liver/i},
+ {id:'liv',n:'Подреберье',l:1,d:[.35,0,1],p:[[.07,1.155,.03]],r:.032,w:'Справа печень, слева селезёнка и желудок. Увеличенные органы выходят из-под рёбер.',h:'Глубоко под рёбра не давить.',rx:/^spleen$|segment|gallbladder|^liver|^stomach/i},
+ {id:'aor',n:'Середина живота',l:2,mid:1,d:F_,p:[[0,1.12,.02],[0,1.035,.02]],r:.02,w:'У позвоночника лежит брюшная аорта.',h:'Почувствовали пульс – убрать руку и переставить. Если пульсация видна снаружи – живот не трогать, к врачу.',rx:/abdominal aorta|inferior vena cava/i},
+ {id:'kid',n:'Почки и нижние рёбра',l:1,d:B_,p:[[.06,1.135,-.04],[.065,1.105,-.035]],r:.026,w:'Почки прикрыты только мышцами, концы двух нижних рёбер ни к чему не прикреплены.',h:'Без ударных приёмов и без сильного нажима на концы рёбер.',rx:/kidney$|(eleventh|twelfth) rib$/i},
+ {id:'spi',n:'Остистые отростки',l:1,mid:1,d:B_,p:[[0,1.42,-.05],[0,1.22,-.05],[0,1.02,-.05]],r:.009,w:'Кость прямо под кожей.',h:'Работать по мышцам сбоку, не по самим отросткам.',rx:/vertebra$/i},
+ {id:'axi',n:'Подмышка',l:2,d:D_,p:[[.153,1.235,-.028]],r:.022,w:'Подмышечные артерия и вена, пучки сплетения, лимфатические узлы.',h:'К подлопаточной – только медленно и плоско, прижимаясь к лопатке. Пульс или мурашки – убрать руку.',rx:/axillary (artery|vein|nerve|nodes)|cord of brachial plexus|brachial (artery)$|axillary nodes/i},
+ {id:'bra',n:'Внутренняя сторона руки выше локтя',l:1,d:[-1,0,.15],p:[[.178,1.195,-.02],[.194,1.15,-.018]],r:.013,w:'Плечевая артерия, вены, срединный и локтевой нервы лежат между двуглавой и трёхглавой.',h:'Широко и мягко, без продольного нажима в борозду.',rx:/brachial artery$|basilic vein|median nerve$|ulnar nerve$|musculocutaneous nerve/i},
+ {id:'rad',n:'Рука выше локтя сзади-снаружи',l:1,d:[.75,0,-.65],p:[[.182,1.205,-.032]],r:.016,w:'Лучевой нерв прижат к кости.',h:'Не давить поперёк кости; мурашки в кисти – сменить место.',rx:/^radial nerve$|deep brachial artery$/i},
+ {id:'cub',n:'Локтевой сгиб',l:2,d:F_,p:[[.208,1.125,-.02]],r:.017,w:'Плечевая артерия, срединный нерв и подкожные вены.',h:'Обойти.',rx:/brachial artery$|median nerve$|median cubital vein|(basilic|cephalic) vein$/i},
+ {id:'uln',n:'Борозда за внутренней стороной локтя',l:2,d:[-.75,0,-.65],p:[[.2,1.122,-.036]],r:.011,w:'Локтевой нерв лежит почти под кожей.',h:'При нажиме отдаёт в мизинец.',rx:/^ulnar nerve$/i},
+ {id:'car',n:'Запястье',l:1,d:F_,p:[[.247,.888,.02]],r:.014,w:'Срединный нерв и сухожилия в узком канале.',h:'Если у клиента немеют пальцы – сюда не давить.',rx:/^median nerve$|flexor retinaculum/i},
+ {id:'fem',n:'Пах',l:2,d:[.1,0,1],p:[[.058,.885,.005],[.064,.845,.005]],r:.021,w:'Бедренные артерия, вена и нерв, паховые лимфатические узлы.',h:'Приводящие прорабатывать ниже, на верхнюю треть с нажимом не заходить.',rx:/^(left|right)? ?femoral (artery|vein|nerve)$|inguinal node/i},
+ {id:'sci',n:'Ниже грушевидной мышцы',l:1,d:[.1,0,-1],p:[[.072,.885,-.05]],r:.02,w:'Из таза выходит седалищный нерв.',h:'Плоской ладонью или предплечьем. Прострел в ногу – сразу сместиться.',rx:/^sciatic nerve$|piriformis$/i},
+ {id:'pop',n:'Подколенная ямка',l:2,d:B_,p:[[.075,.475,-.03],[.072,.445,-.03]],r:.022,w:'Подколенные артерия и вена, большеберцовый и малоберцовый нервы, малая подкожная вена.',h:'Проходить лёгким поглаживанием.',rx:/popliteal (artery|vein)$|^(tibial|common fibular) nerve$|small saphenous vein/i},
+ {id:'fib',n:'Под головкой малоберцовой кости',l:2,d:[1,0,-.35],p:[[.1,.425,-.035]],r:.012,w:'Общий малоберцовый нерв огибает кость под кожей.',h:'Начинать на ладонь ниже: давление на нерв ослабляет подъём стопы.',rx:/common fibular nerve$/i},
+ {id:'gsv',n:'Большая подкожная вена',l:1,d:[-1,0,.25],p:[[.05,.361,-.012],[.071,.243,-.007],[.065,.142,-.009],[.064,.105,0]],r:.009,w:'Крупная вена сразу под кожей.',h:'Лёгкие поглаживания вверх. Вздутые узлы обходить.',rx:/great saphenous vein$/i},
+ {id:'ssv',n:'Малая подкожная вена',l:1,d:B_,p:[[.068,.37,-.045],[.075,.1,-.04]],r:.008,w:'Идёт по середине икры под кожей.',h:'Вздутые узлы обходить; при боли и отёке одной ноги не массировать.',rx:/small saphenous vein$/i},
+ {id:'tar',n:'За внутренней лодыжкой',l:1,d:[-1,0,-.5],p:[[.06,.065,-.035]],r:.012,w:'Большеберцовый нерв и артерия у самой кожи.',h:'Плоским пальцем, без точечного нажима.',rx:/^tibial nerve$|posterior tibial artery$/i}
+];
+/* важные структуры, о которых предупреждаем в столбике под рукой */
+const DNG=[[/carotid artery$/i,2],[/internal jugular vein/i,2],[/external jugular vein/i,1],[/vagus nerve/i,2],[/subclavian (artery|vein)$/i,2],[/axillary (artery|vein)$/i,2],[/axillary nerve$/i,1],[/brachial artery$/i,2],[/^(median|ulnar|radial) nerve$/i,2],[/musculocutaneous nerve/i,1],[/femoral (artery|vein)$/i,2],[/^femoral nerve$/i,2],[/popliteal (artery|vein)$/i,2],[/^(tibial|common fibular|sciatic) nerve$/i,2],[/posterior tibial artery$/i,1],[/abdominal aorta$|inferior vena cava$/i,2],[/vertebral artery$/i,2],[/^facial nerve/i,2],[/occipital nerve$/i,1],[/accessory nerve/i,1],[/(trunk|cord|roots|division).*brachial plexus/i,2],[/saphenous vein$/i,1],[/thyroid gland/i,2],[/kidney$/i,1],[/(cervical|axillary|inguinal).*node/i,1],[/^facial artery|facial vein$/i,1],[/radial artery$|ulnar artery$/i,1],[/deep branch of radial nerve/i,1],[/xiphoid process/i,1]];
+/* ---------- опрос перед сеансом ---------- */
+const ASK=[
+ {id:'mi',t:'Боль в груди',g:2,q:'Сейчас есть боль или давление в груди, одышка, холодный пот?',a:'Вызвать скорую: 103 или 112. Сеанс не начинать.',s:['mi']},
+ {id:'cad',t:'Внезапная боль в шее или голове',g:2,q:'Недавно внезапно появилась сильная необычная боль в шее или голове, головокружение, двоение, трудно говорить или глотать?',a:'Шею не трогать, вызвать скорую: 103 или 112.',s:['cad']},
+ {id:'ces',t:'Онемение в промежности или слабость ног',g:2,q:'Онемели промежность или внутренняя сторона бёдер, появились проблемы с мочеиспусканием или стулом, слабеют обе ноги?',a:'Срочно в больницу: 103 или 112.',s:['ces']},
+ {id:'dvt',t:'Отёк и боль одной ноги или руки',g:2,q:'Одна нога или рука опухла, болит, горячая или покраснела?',a:'Не массировать: возможен тромб. Срочно к врачу, при одышке – скорая.',s:['dvt','ny']},
+ {id:'fev',t:'Температура или инфекция',g:2,q:'Температура 38 °C и выше, острая инфекция?',a:'Перенести сеанс.',s:['ny']},
+ {id:'tra',t:'Травма или операция',g:2,q:'Свежая травма, подозрение на перелом, недавняя операция?',a:'Перенести до разрешения врача.',s:['ny']},
+ {id:'alc',t:'Притуплённые ощущения',g:2,q:'Алкоголь или другие вещества, из-за которых притуплены ощущения?',a:'Сеанс не проводить.',s:['ny']},
+ {id:'bl',t:'Лекарства, разжижающие кровь',g:1,q:'Принимает лекарства, разжижающие кровь, или легко появляются синяки?',a:'Глубокое давление не применять.',s:['ny','nccih']},
+ {id:'thr',t:'Тромбоз в прошлом',g:1,q:'Был тромбоз или воспаление вен?',a:'До ответа врача ноги не массировать.',s:['ny','dvt']},
+ {id:'ht',t:'Сердце, давление, отёки',g:1,q:'Болезнь сердца, высокое давление, которое не удаётся держать, отёки из-за сердца или почек?',a:'По отёкам не работать.',s:['ny']},
+ {id:'onc',t:'Онкология',g:1,q:'Онкологическое заболевание сейчас или идёт лечение?',a:'Место опухоли не трогать.',s:['ny']},
+ {id:'ost',t:'Хрупкие кости',g:1,q:'Остеопороз или долгий приём гормонов, от которых слабеют кости?',a:'Без сильного нажима и рывков: возможен перелом.',s:['ny','nccih']},
+ {id:'pre',t:'Беременность',g:1,q:'Беременность?',a:'В первые три месяца живот и крестец глубоко не прорабатывать, на позднем сроке на спину не укладывать.',s:['ny','abmp']},
+ {id:'dia',t:'Сниженная чувствительность',g:1,q:'Диабет или места с плохой чувствительностью?',a:'Давить легче обычного: клиент может не почувствовать боль.',s:['ny']},
+ {id:'ner',t:'Нервы, паралич, травма головы',g:1,q:'Повреждение нерва, паралич, недавняя травма головы?',a:'Без разрешения врача не начинать.',s:['ny','yin']},
+ {id:'aor',t:'Аорта',g:1,q:'Врач говорил про расширение аорты или в животе видна пульсация?',a:'Живот не трогать.',s:['abmp']},
+ {id:'var',t:'Варикоз',g:0,q:'Варикозные узлы?',a:'Узлы обходить, вокруг – лёгкие поглаживания.',s:['ny']},
+ {id:'ski',t:'Кожа',g:0,q:'Раны, ожоги, свежие рубцы, синяки, сыпь, кожная инфекция?',a:'Эти места обойти. Если сыпь заразная – перенести сеанс.',s:['ny']},
+ {id:'imp',t:'Протез или имплант',g:0,q:'Протез, пластины, имплант?',a:'Место обойти, давление рядом уменьшить.',s:['ny']},
+ {id:'joi',t:'Горячий сустав',g:0,q:'Есть горячий опухший сустав?',a:'Сам сустав не трогать, работать только с мышцами вокруг.',s:['ny']},
+ {id:'alg',t:'Аллергия',g:0,q:'Аллергия на масла, кремы, запахи?',a:'Взять средство без запаха, проверить на небольшом участке кожи.',s:[]},
+ {id:'len',t:'Линзы',g:0,q:'Контактные линзы?',a:'Попросить снять или не укладывать лицом вниз.',s:['abmp']}
+];
+const ASKG=['Обойти место или изменить приём','Сначала согласовать с врачом','Сеанс не начинать'],ONE=/^te_(bend|squat|dnf|core|wall|scap)$/;
+/* ---------- приёмы: положение клиента, рука, движение для проверки, простые слова для клиента ---------- */
+/* p: pr – на животе, su – на спине, si – на боку, se – сидя; h: th большие пальцы, fi пальцы, pa ладонь, fo предплечье, pi щипок; no – руками не достать, adv – только после отдельного обучения */
+const TPOS={pr:'На животе',su:'На спине',si:'На боку',se:'Сидя'},THND={th:'Большой палец',fi:'Подушечки пальцев',pa:'Ладонь',fo:'Предплечье',pi:'Щипковый захват'};
+const TECH={
+ trapU:{p:['se','pr'],h:'pi',d:'Захватите валик между шеей и плечом и отведите его от шеи. Вглубь, к ключице, не давить.',c:'Попросите приподнять плечо к уху.',m:'Мышца от шеи к плечу',s:'Поднимает плечо и держит его, когда вы несёте сумку.'},
+ trapM:{p:['pr'],h:'pa',d:'Ладонь между лопаткой и позвоночником, движение от позвоночника к лопатке и обратно.',c:'Попросите свести лопатки.',m:'Мышца между лопатками',s:'Сводит лопатки и не даёт плечам уходить вперёд.'},
+ trapL:{p:['pr'],h:'pa',d:'От нижних грудных позвонков вверх и наружу, к лопатке.',c:'Лёжа на животе попросите поднять вытянутую вперёд руку.',m:'Нижняя мышца лопатки',s:'Тянет лопатку вниз и помогает поднять руку над головой.'},
+ lev:{p:['pr','se'],h:'th',d:'Палец у верхнего угла лопатки, движение поперёк тяжа. На шее – мягче.',c:'Попросите приподнять плечо и чуть повернуть голову в эту же сторону.',m:'Мышца от шеи к лопатке',s:'Поднимает лопатку, помогает наклонять и поворачивать шею.'},
+ rhom:{p:['pr'],h:'th',d:'Рука клиента свешена – лопатка отходит, и мышца открывается. От позвоночника косо вниз к краю лопатки.',c:'Кисть за поясницей: попросите оторвать её от спины.',m:'Мышца между лопаткой и позвоночником',s:'Притягивает лопатку к позвоночнику.'},
+ serr:{p:['si'],h:'fi',d:'Рука клиента вытянута вперёд. Плоскими пальцами по зубцам на рёбрах, не вдавливая между рёбрами.',c:'Попросите потянуться вытянутой рукой вперёд.',m:'Мышца на рёбрах под рукой',s:'Прижимает лопатку к рёбрам и выводит руку вперёд, когда вы толкаете.'},
+ delA:{p:['su'],h:'pa',d:'Ладонью или плоскими пальцами от ключицы вниз по плечу.',c:'Попросите поднять прямую руку вперёд.',m:'Плечо спереди',s:'Поднимает руку вперёд.'},
+ delM:{p:['se','si'],h:'pa',d:'От края плеча вниз, до середины плечевой кости.',c:'Попросите отвести руку в сторону.',m:'Плечо сбоку',s:'Поднимает руку в сторону.'},
+ delP:{p:['pr'],h:'pa',d:'От ости лопатки вниз и наружу.',c:'Попросите отвести руку назад.',m:'Плечо сзади',s:'Отводит руку назад.'},
+ supra:{p:['pr','se'],h:'th',d:'Через трапециевидную, вдоль верхнего края ости лопатки – от позвоночника к плечу.',c:'Попросите начать отводить руку в сторону.',m:'Мышца над лопаткой',s:'Помогает начать подъём руки и удерживает плечо в суставе.'},
+ infra:{p:['pr'],h:'th',d:'Ниже ости лопатки, движение вдоль волокон – к плечевому суставу.',c:'Локоть согнут: попросите повернуть предплечье наружу.',m:'Мышца на лопатке',s:'Поворачивает плечо наружу и удерживает сустав.'},
+ tmin:{p:['pr'],h:'th',d:'Узкая полоса по наружному краю лопатки, над большой круглой.',c:'Локоть согнут: попросите повернуть предплечье наружу.',m:'Маленькая мышца у края лопатки',s:'Поворачивает плечо наружу.'},
+ subsc:{p:['su'],h:'fi',d:'Рука отведена. Пальцы медленно скользят по задней стенке подмышки к передней поверхности лопатки. Мурашки в руке – сразу убрать давление.',c:'Попросите прижать ладонь к животу.',m:'Мышца под лопаткой',s:'Поворачивает плечо внутрь.'},
+ pecMaj:{p:['su'],h:'pa',d:'От грудины и ключицы к плечу. Ткань молочной железы обходят.',c:'Попросите прижать ладони одну к другой перед собой.',m:'Грудная мышца',s:'Сводит руки перед собой и толкает.'},
+ pecMin:{p:['su'],h:'fi',d:'Через большую грудную, ниже ключицы и ближе к плечу, плоскими пальцами к рёбрам. Мурашки в руке – сразу убрать давление.',c:'Попросите оторвать плечо от стола вперёд.',m:'Маленькая мышца под грудной',s:'Тянет плечо вперёд и вниз.'},
+ lat:{p:['pr','si'],h:'pi',d:'Край у подмышки – щипком, широкую часть – ладонью от поясницы к подмышке.',c:'Попросите прижать руку к телу и потянуть назад.',m:'Широкая мышца спины',s:'Тянет руку вниз и назад, как при подтягивании.'},
+ tmaj:{p:['pr'],h:'pi',d:'Вместе с широчайшей, щипком за заднюю стенку подмышки.',c:'Попросите прижать руку к телу и повернуть её внутрь.',m:'Мышца от лопатки к руке',s:'Тянет руку назад и поворачивает внутрь.'},
+ bic:{p:['su'],h:'pi',d:'Щипком или ладонью от локтя к плечу. Внутренний край не продавливать.',c:'Попросите согнуть локоть ладонью вверх.',m:'Бицепс',s:'Сгибает локоть и поворачивает ладонь вверх.'},
+ brach:{p:['su'],h:'th',d:'С наружной стороны, под двуглавой. С внутренней стороны проходят сосуды и нервы.',c:'Попросите согнуть локоть ладонью вниз.',m:'Мышца под бицепсом',s:'Сгибает локоть.'},
+ cbr:{p:['su'],h:'fi',d:'Рука отведена. Плоскими пальцами под короткой головкой двуглавой; рядом артерия и нервы.',c:'Попросите прижать плечо к телу и чуть вперёд.',m:'Мышца на внутренней стороне плеча',s:'Приводит руку к телу.'},
+ tri:{p:['pr'],h:'pa',d:'Рука свешена с края стола. Ладонью или щипком от локтя к плечу.',c:'Попросите разогнуть локоть против вашей руки.',m:'Трицепс',s:'Разгибает локоть, когда вы отталкиваетесь.'},
+ wext:{p:['su','se'],h:'th',d:'Предплечье лежит ладонью вниз. От запястья к локтю вдоль мышц.',c:'Попросите поднять кисть вверх.',m:'Мышцы предплечья сверху',s:'Поднимают кисть и выпрямляют пальцы.'},
+ wflex:{p:['su'],h:'pa',d:'Предплечье лежит ладонью вверх. От запястья к локтю вдоль мышц.',c:'Попросите согнуть кисть и сжать пальцы.',m:'Мышцы предплечья со стороны ладони',s:'Сгибают кисть и сжимают пальцы.'},
+ pron:{p:['su'],h:'th',d:'Косой валик ниже локтевого сгиба. Под ним проходит срединный нерв – давить мягко.',c:'Попросите повернуть ладонь вниз.',m:'Мышца, поворачивающая ладонь вниз',s:'Поворачивает ладонь вниз.'},
+ supi:{p:['su','se'],h:'th',d:'Через разгибатели, снаружи под локтем. Сквозь мышцу проходит ветвь лучевого нерва – давить мягко.',c:'Попросите повернуть ладонь вверх.',m:'Мышца, поворачивающая ладонь вверх',s:'Поворачивает ладонь вверх.'},
+ then:{p:['su','se'],h:'th',d:'Возвышение у основания большого пальца, от запястья к пальцу.',c:'Попросите прижать большой палец к мизинцу.',m:'Мышцы у основания большого пальца',s:'Двигают большой палец.'},
+ thL:{p:['su','se'],h:'th',d:'Вдоль предплечья к основанию большого пальца.',c:'Попросите отвести большой палец.',m:'Длинные мышцы большого пальца',s:'Отводят и сгибают большой палец.'},
+ handI:{p:['su','se'],h:'fi',d:'Между пястными костями с тыльной стороны кисти.',c:'Попросите развести пальцы.',m:'Маленькие мышцы между костями кисти',s:'Разводят и сводят пальцы.'},
+ hypo:{p:['su','se'],h:'th',d:'Мягкое возвышение со стороны мизинца.',c:'Попросите отвести мизинец.',m:'Мышцы у основания мизинца',s:'Двигают мизинец.'},
+ scm:{p:['su'],h:'pi',d:'Мягким щипком приподнимают мышцу от шеи. Внутрь от её переднего края не заходить: там сонная артерия.',c:'Попросите повернуть голову в другую сторону.',m:'Косая мышца спереди шеи',s:'Поворачивает и наклоняет голову.'},
+ scal:{p:['su'],h:'fi',d:'Плоскими пальцами сзади от косой мышцы шеи, без нажима вниз под ключицу. Мурашки в руке – сразу убрать давление.',c:'Попросите глубоко вдохнуть.',m:'Боковые мышцы шеи',s:'Наклоняют шею вбок и помогают вдоху.'},
+ nkExt:{p:['pr','su'],h:'th',d:'По бокам от позвонков, от основания шеи к затылку.',c:'Попросите чуть приподнять голову от подголовника.',m:'Мышцы шеи сзади',s:'Держат голову и разгибают шею.'},
+ splen:{p:['pr','su'],h:'th',d:'Косо от нижних шейных позвонков вверх, к кости за ухом.',c:'Попросите повернуть голову в эту же сторону.',m:'Мышцы шеи сзади и сбоку',s:'Поворачивают и запрокидывают голову.'},
+ semisp:{p:['pr','su'],h:'th',d:'Продольный валик рядом с позвонками.',c:'Попросите прижать затылок к вашей руке.',m:'Длинные мышцы шеи сзади',s:'Удерживают и запрокидывают голову.'},
+ subocc:{p:['su'],h:'fi',d:'Голова лежит на ладонях, пальцы под краем затылка: давит вес самой головы. Долго в одной точке не держать.',c:'Попросите посмотреть одними глазами вверх.',m:'Маленькие мышцы под затылком',s:'Делают точные движения головой.'},
+ longC:{no:1,c:'Попросите кивнуть, втянув подбородок.',m:'Глубокие мышцы спереди шеи',s:'Удерживают шею и помогают кивнуть.'},
+ hyo:{adv:1,p:['su'],h:'fi',d:'Рядом гортань, щитовидная железа и сонные артерии: без отдельного обучения не массируют.',c:'Попросите глотнуть.',m:'Мышцы под подбородком',s:'Помогают глотать и открывать рот.'},
+ jaw:{p:['su'],h:'fi',d:'Плоскими пальцами от скулы к углу челюсти. За мочку уха не заходить.',c:'Попросите сжать зубы.',m:'Жевательные мышцы',s:'Сжимают челюсти.'},
+ face:{p:['su'],h:'fi',d:'Лёгкими движениями пальцев, глаза обходить.',c:'Попросите поднять брови или улыбнуться.',m:'Мышцы лица',s:'Двигают лицо: улыбка, брови, губы.'},
+ eye:{no:1,c:'Попросите посмотреть в стороны.',m:'Мышцы глаза',s:'Поворачивают глаз и поднимают веко.'},
+ phar:{no:1,c:'Попросите глотнуть.',m:'Мышцы горла и языка',s:'Помогают глотать и говорить.'},
+ erT:{p:['pr'],h:'fo',d:'Вдоль позвоночника, отступив от него на ширину пальца.',c:'Попросите приподнять голову и грудь от стола.',m:'Длинные мышцы вдоль спины',s:'Держат спину прямо.'},
+ erL:{p:['pr'],h:'fo',d:'Вдоль позвоночника от таза к рёбрам. На концы нижних рёбер не давить.',c:'Попросите приподнять ногу от стола.',m:'Мышцы поясницы',s:'Разгибают поясницу и держат корпус при наклоне.'},
+ lumbD:{p:['pr'],h:'th',d:'Отдельно руками не выделяются: работают через длинные мышцы рядом с позвонками.',c:'Попросите слегка приподнять ногу.',m:'Короткие мышцы поясницы',s:'Удерживают соседние позвонки.'},
+ ql:{p:['si'],h:'th',d:'На боку, рука над головой. Сбоку от длинных мышц спины, между ребром и гребнем таза, к позвоночнику. Не на самое нижнее ребро.',c:'Попросите подтянуть таз к рёбрам.',m:'Глубокая мышца поясницы сбоку',s:'Наклоняет корпус вбок и держит таз.'},
+ serrP:{no:1,c:'Попросите глубоко вдохнуть.',m:'Тонкие мышцы под лопаткой и у нижних рёбер',s:'Помогают движению рёбер при дыхании.'},
+ obl:{p:['si','su'],h:'pa',d:'Плоской ладонью по боку между рёбрами и тазом.',c:'Попросите потянуться плечом к противоположному колену.',m:'Косые мышцы живота',s:'Поворачивают и наклоняют корпус.'},
+ trunk:{p:['si'],h:'pa',d:'Плоской ладонью по боку между рёбрами и тазом.',c:'Попросите наклониться вбок.',m:'Мышцы бока',s:'Наклоняют корпус вбок.'},
+ recAbd:{p:['su'],h:'pa',d:'Колени согнуты. Мягко ладонью вдоль, середину живота не продавливать.',c:'Попросите приподнять голову и лопатки.',m:'Пресс',s:'Сгибает корпус и держит живот.'},
+ trAbd:{no:1,c:'Попросите мягко втянуть низ живота.',m:'Глубокая мышца живота',s:'Подтягивает живот, как пояс.'},
+ ilio:{adv:1,p:['su'],h:'fi',d:'Лежит за органами живота, рядом крупные сосуды: руками – только после отдельного обучения. Безопаснее растяжка и движение.',c:'Попросите приподнять колено к животу.',m:'Глубокая мышца от поясницы к бедру',s:'Поднимает бедро и наклоняет корпус вперёд.'},
+ diaph:{adv:1,p:['su'],h:'fi',d:'Доступен только край под рёбрами на выдохе; мечевидный отросток не трогать.',c:'Попросите вдохнуть животом.',m:'Дыхательная мышца',s:'Главная мышца вдоха.'},
+ icE:{p:['si'],h:'fi',d:'Плоским пальцем вдоль промежутка между рёбрами, на само ребро не давить.',c:'Попросите глубоко вдохнуть.',m:'Мышцы между рёбрами',s:'Поднимают рёбра на вдохе.'},
+ icI:{no:1,c:'Попросите сильно выдохнуть.',m:'Внутренние мышцы между рёбрами',s:'Опускают рёбра при сильном выдохе.'},
+ pfl:{no:1,c:'Проверяет врач или специалист по тазовому дну.',m:'Мышцы тазового дна',s:'Поддерживают органы таза.'},
+ gmax:{p:['pr'],h:'fo',d:'Предплечьем или ладонью от крестца косо вниз и наружу.',c:'Попросите сжать ягодицы.',m:'Большая мышца ягодицы',s:'Разгибает бедро: помогает вставать и подниматься по лестнице.'},
+ gmed:{p:['si'],h:'th',d:'Между ног подушка. Ниже гребня таза, веером к кости сбоку бедра.',c:'Попросите приподнять верхнюю ногу.',m:'Боковая мышца ягодицы',s:'Держит таз ровно, когда вы идёте и стоите на одной ноге.'},
+ gmin:{p:['si'],h:'th',d:'Через среднюю ягодичную, чуть кпереди.',c:'Попросите приподнять верхнюю ногу и повернуть её внутрь.',m:'Глубокая боковая мышца ягодицы',s:'Держит таз при ходьбе.'},
+ pir:{p:['pr'],h:'pa',d:'Через расслабленную ягодицу, посередине между крестцом и костью сбоку бедра. Прострел в ногу – сразу сместиться.',c:'Лёжа на животе, колено согнуто: попросите увести стопу внутрь против вашей руки.',m:'Глубокая мышца ягодицы',s:'Поворачивает бедро наружу.'},
+ rotH:{p:['pr'],h:'pa',d:'Глубоко под ягодичной, ниже грушевидной; рядом седалищный нерв – плоско и мягко.',c:'Лёжа на животе, колено согнуто: попросите увести стопу внутрь против вашей руки.',m:'Глубокие мышцы тазобедренного сустава',s:'Поворачивают бедро наружу.'},
+ tfl:{p:['si','su'],h:'th',d:'Короткое брюшко сразу ниже передней ости таза, вниз к наружной стороне бедра.',c:'Попросите приподнять ногу вперёд и в сторону.',m:'Мышца сбоку таза',s:'Помогает поднять ногу вперёд и в сторону.'},
+ addH:{p:['su'],h:'pa',d:'Нога согнута и отведена, колено на подушке. Ладонью от колена вверх, не доходя до паха. Объясните и получите согласие.',c:'Попросите сжать колени.',m:'Внутренняя сторона бедра',s:'Сводит ноги вместе.'},
+ quad:{p:['su'],h:'fo',d:'Ладонью или предплечьем от колена вверх.',c:'Попросите прижать колено к столу.',m:'Передняя сторона бедра',s:'Разгибает колено.'},
+ rf:{p:['su'],h:'pa',d:'По середине бедра от колена вверх.',c:'Попросите поднять прямую ногу.',m:'Средняя мышца спереди бедра',s:'Разгибает колено и поднимает бедро.'},
+ vmo:{p:['su'],h:'th',d:'Мягкая «капля» над внутренним краем коленной чашечки.',c:'Попросите полностью выпрямить колено.',m:'Мышца над коленом изнутри',s:'Помогает выпрямить колено.'},
+ ham:{p:['pr'],h:'fo',d:'Под голенями валик. От колена к ягодице; подколенную ямку обходить.',c:'Попросите согнуть колено против вашей руки.',m:'Задняя сторона бедра',s:'Сгибает колено и отводит бедро назад.'},
+ bfem:{p:['pr'],h:'pa',d:'Наружная часть задней стороны бедра, от колена вверх.',c:'Попросите согнуть колено, повернув голень наружу.',m:'Наружная мышца сзади бедра',s:'Сгибает колено.'},
+ pes:{p:['su','pr'],h:'pa',d:'Плоской ладонью от внутренней стороны колена вверх.',c:'Попросите согнуть колено, повернув голень внутрь.',m:'Мышцы от таза к внутренней стороне колена',s:'Сгибают колено и поворачивают голень внутрь.'},
+ pop:{adv:1,p:['pr'],h:'th',d:'Лежит в подколенной ямке рядом с артерией и нервом: в ямку не давят.',c:'Колено согнуто: попросите повернуть голень внутрь.',m:'Маленькая мышца под коленом',s:'Помогает начать сгибание колена.'},
+ calf:{p:['pr'],h:'pa',d:'Стопа свешена или на валике. От ахиллова сухожилия вверх, подколенную ямку обходить.',c:'Попросите потянуть носок от себя.',m:'Икра',s:'Поднимает на носки и толкает вперёд при ходьбе.'},
+ tibA:{p:['su'],h:'th',d:'Сразу снаружи от края большеберцовой кости, вдоль голени.',c:'Попросите потянуть носок на себя.',m:'Мышца спереди голени',s:'Поднимает носок, чтобы стопа не цеплялась за пол.'},
+ tibP:{adv:1,p:['pr','si'],h:'fi',d:'Сама мышца глубоко за икрой. Доступно сухожилие за внутренней лодыжкой, рядом нерв и артерия.',c:'Попросите повернуть стопу подошвой внутрь.',m:'Глубокая мышца голени',s:'Поддерживает свод стопы.'},
+ per:{p:['si','su'],h:'th',d:'По наружной стороне голени. Начинать на ладонь ниже головки малоберцовой кости: там проходит нерв.',c:'Попросите приподнять наружный край стопы.',m:'Мышцы сбоку голени',s:'Удерживают стопу, чтобы она не подворачивалась.'},
+ toeF:{p:['pr'],h:'pa',d:'Глубоко под икрой: работают через неё или по сухожилиям за лодыжкой.',c:'Попросите согнуть пальцы стопы.',m:'Мышцы, сгибающие пальцы стопы',s:'Прижимают пальцы к полу.'},
+ toeE:{p:['su'],h:'th',d:'Рядом с мышцей спереди голени, чуть наружу.',c:'Попросите поднять пальцы стопы.',m:'Мышцы, поднимающие пальцы стопы',s:'Поднимают пальцы стопы.'},
+ footI:{p:['pr','su'],h:'th',d:'Вдоль свода от пятки к пальцам, большим пальцем или кулаком.',c:'Попросите приподнять свод стопы, не поджимая пальцы.',m:'Маленькие мышцы подошвы',s:'Поддерживают свод стопы.'},
+ footD:{p:['su'],h:'th',d:'На тыле стопы ближе к наружной лодыжке, лёгким движением.',c:'Попросите поднять пальцы стопы.',m:'Мышцы на тыле стопы',s:'Помогают поднять пальцы.'}
+};
+const MGR=[['Шея и голова',['scm','scal','splen','semisp','nkExt','subocc','longC','hyo','jaw','face']],['Плечевой пояс',['trapU','trapM','trapL','lev','rhom','serr','supra','infra','tmin','tmaj','subsc','pecMaj','pecMin','lat']],['Рука',['delA','delM','delP','bic','brach','cbr','tri','wext','wflex','pron','supi','thL','then','hypo','handI']],['Спина и живот',['erT','erL','lumbD','ql','serrP','obl','trunk','recAbd','trAbd','ilio','diaph','icE','icI']],['Таз и бедро',['gmax','gmed','gmin','pir','rotH','tfl','addH','quad','rf','vmo','ham','bfem','pes','pfl']],['Голень и стопа',['calf','pop','tibA','tibP','per','toeF','toeE','footI','footD']]];
+
+/* ================= СЕАНС: рабочий режим массажиста ================= */
+var SES={on:false,tool:null,pt:null,R:.011,dz:false,dzCur:-1,col:null,dep:0,mk:null,sd:2,q:'',cur:-1,ver:null,step:0,S:null,tm:null,cli:null,ready:false,muscOnly:false};
+const SE=(tag,cls,txt,par,fn)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(tag==='button'){e.type='button';if(fn)e.addEventListener('click',fn)}if(par)par.appendChild(e);return e};
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z),v3a=a=>new THREE.Vector3(a[0],a[1],a[2]);
+const sideTx=s=>s===1?', слева':s===2?', справа':'';
+/* ---------- геометрия: кожа и границы структур на процессоре ---------- */
+let SKN=null,PBX=null;
+/* кожа сеанса – отдельная сетка: один наружный лист, посаженный на мышцы (в общей модели кожа местами отстоит от них на 3–4 см); при загрузке делится пополам по изогнутым нормалям */
+let sesBuf=null;async function sesLoad(){if(sesBuf)return;sesBuf=await loadBin('data/sesskin.png'+AV,M.ses[2])}
+function skinData(){if(SKN)return SKN;const V=M.ses[0],F=M.ses[1],Q=new Uint16Array(sesBuf,0,V*3),N8=new Int8Array(sesBuf,V*6,V*3),T=new Uint16Array(sesBuf,V*9+(V%2),F),em=new Map();let pos=[],nor=[],idx=[];for(let j=0;j<V*3;j++){pos.push(Q[j]/65535*M.ext[j%3]+M.min[j%3]);nor.push(N8[j]/127)}
+  const mid=(a,b)=>{const k=a<b?a*65536+b:b*65536+a;let m=em.get(k);if(m!==undefined)return m;m=pos.length/3;em.set(k,m);let da=0,db=0;for(let i=0;i<3;i++){const v=pos[b*3+i]-pos[a*3+i];da+=v*nor[a*3+i];db+=v*nor[b*3+i]}let l=0;const n=[];for(let i=0;i<3;i++){pos.push((pos[a*3+i]+pos[b*3+i])/2-nor[a*3+i]*da/8+nor[b*3+i]*db/8);const q=nor[a*3+i]+nor[b*3+i];n.push(q);l+=q*q}l=Math.sqrt(l)||1;n.forEach(q=>nor.push(q/l));return m};
+  for(let k=0;k<F;k+=3){const a=T[k],b=T[k+1],c=T[k+2],x=mid(a,b),y=mid(b,c),z=mid(c,a);idx.push(a,x,z,x,b,y,z,y,c,x,y,z)}
+  const nv=pos.length/3;pos=new Float32Array(pos);nor=new Float32Array(nor);idx=new Uint32Array(idx);
+  /* сетка для поиска ближайшей точки кожи */
+  const cs=.02,grid=new Map(),key=(x,y,z)=>Math.floor(x/cs)*73856093^Math.floor(y/cs)*19349663^Math.floor(z/cs)*83492791;
+  for(let j=0;j<nv;j++){const q=key(pos[j*3],pos[j*3+1],pos[j*3+2]);let L=grid.get(q);if(!L)grid.set(q,L=[]);L.push(j)}
+  SKN={pos,nor,idx,nv,cs,grid,key};return SKN}
+function skinNear(x,y,z,max){const S=skinData(),c=S.cs,R=Math.ceil((max||.06)/c);let bd=1e9,bj=-1;for(let r=0;r<=R;r++){for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(let d=-r;d<=r;d++){if(Math.max(Math.abs(a),Math.abs(b),Math.abs(d))!==r)continue;const L=S.grid.get(S.key(x+a*c,y+b*c,z+d*c));if(L)for(const j of L){const q=(S.pos[j*3]-x)**2+(S.pos[j*3+1]-y)**2+(S.pos[j*3+2]-z)**2;if(q<bd){bd=q;bj=j}}}if(bj>=0&&Math.sqrt(bd)<=r*c)break}return bj<0?null:[bj,Math.sqrt(bd)]}
+/* луч по коже: out – ищем выход изнутри наружу, иначе первое попадание снаружи */
+function skinRay(o,d,out){const S=skinData(),P=S.pos,I=S.idx,ox=o.x,oy=o.y,oz=o.z,dx=d.x,dy=d.y,dz=d.z;let bt=1e9,bi=-1,bu=0,bv=0;
+  for(let k=0;k<I.length;k+=3){const a=I[k]*3,b=I[k+1]*3,c=I[k+2]*3,ax=P[a],ay=P[a+1],az=P[a+2],e1x=P[b]-ax,e1y=P[b+1]-ay,e1z=P[b+2]-az,e2x=P[c]-ax,e2y=P[c+1]-ay,e2z=P[c+2]-az,px=dy*e2z-dz*e2y,py=dz*e2x-dx*e2z,pz=dx*e2y-dy*e2x,det=e1x*px+e1y*py+e1z*pz;if(det>-1e-12&&det<1e-12)continue;
+    const q=1/det,tx=ox-ax,ty=oy-ay,tz=oz-az,u=(tx*px+ty*py+tz*pz)*q;if(u<0||u>1)continue;const qx=ty*e1z-tz*e1y,qy=tz*e1x-tx*e1z,qz=tx*e1y-ty*e1x,v=(dx*qx+dy*qy+dz*qz)*q;if(v<0||u+v>1)continue;const t=(e2x*qx+e2y*qy+e2z*qz)*q;if(t>1e-5&&t<bt){bt=t;bi=k;bu=u;bv=v}}
+  if(bi<0)return null;const p=V3(ox+dx*bt,oy+dy*bt,oz+dz*bt);return{p,n:skinNormal(p,d,out?1:-1),t:bt}}
+/* сглаженная нормаль: среднее по коже вокруг точки */
+function skinNormal(p,d,s){const S=skinData(),n=V3(0,0,0),R=.016,c=S.cs;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let e=-1;e<=1;e++){const L=S.grid.get(S.key(p.x+a*c,p.y+b*c,p.z+e*c));if(L)for(const j of L){const x=S.pos[j*3]-p.x,y=S.pos[j*3+1]-p.y,z=S.pos[j*3+2]-p.z,q=x*x+y*y+z*z;if(q>R*R)continue;const nx=S.nor[j*3],ny=S.nor[j*3+1],nz=S.nor[j*3+2];if(d&&(nx*d.x+ny*d.y+nz*d.z)*s<-.2)continue;const w=1-Math.sqrt(q)/R;n.x+=nx*w;n.y+=ny*w;n.z+=nz*w}}
+  if(n.lengthSq()<1e-8){if(d)n.copy(d).multiplyScalar(s);else n.set(0,0,1)}return n.normalize()}
+function partBoxes(){if(PBX)return PBX;const B=new Float32Array(parts.length*6),vo=new Int32Array(parts.length),io=new Int32Array(parts.length),cv={},ci={};
+  parts.forEach((p,i)=>{p._i=i;const s=p.sysId,m=meshes[s];cv[s]=cv[s]||0;ci[s]=ci[s]||0;vo[i]=cv[s];io[i]=ci[s];if(m){const P=m.geometry.attributes.position.array;let a=65535,b=65535,c=65535,d=0,e=0,f=0;for(let j=cv[s]*3,z=(cv[s]+p.v)*3;j<z;j+=3){const x=P[j],y=P[j+1],w=P[j+2];if(x<a)a=x;if(x>d)d=x;if(y<b)b=y;if(y>e)e=y;if(w<c)c=w;if(w>f)f=w}
+      [a,b,c,d,e,f].forEach((v,k)=>{B[i*6+k]=v/65535*M.ext[k%3]+M.min[k%3]})}cv[s]+=p.v;ci[s]+=p.n});PBX={B,vo,io};return PBX}
+const COLSYS=/^(muscular|skeletal|arterial|venous|nerves|lymphnodes|connective|joints|fascia|cardiac|respiratory|digestive|urinary|endocrine|lymphatic)$/,THIN=/^(arterial|venous|nerves|lymphnodes)$/;
+const FASOK=/iliotibial|plantar (aponeurosis|fascia)|palmar aponeurosis|posterior layer of thoracolumbar/i,ORG={test:p=>/^(cardiac|respiratory|digestive|urinary|lymphatic|reproductive)$/.test(p.sysId)&&/lung|liver|hepat|stomach|gastric|colon|jejun|ileum|duoden|caecum|rectum|kidney|spleen|bladder|pancrea|ventricle|atrium|heart|thymus|trachea|oesophag|esophag/i.test(p.en)};
+const colPart=p=>p.loaded&&COLSYS.test(p.sysId)&&!(p.sx&&p.sx!==SEX)&&!(p.sysId==='fascia'&&!FASOK.test(p.en))&&!(p.sysId==='lymphnodes'&&!/node/i.test(p.en))&&!/bursa|synovial|membrane of/i.test(p.en);
+function nearParts(a,b,pad){const {B}=partBoxes(),lo=[Math.min(a.x,b.x)-pad,Math.min(a.y,b.y)-pad,Math.min(a.z,b.z)-pad],hi=[Math.max(a.x,b.x)+pad,Math.max(a.y,b.y)+pad,Math.max(a.z,b.z)+pad],out=[];for(let i=0;i<parts.length;i++){const k=i*6;if(B[k]>hi[0]||B[k+3]<lo[0]||B[k+1]>hi[1]||B[k+4]<lo[1]||B[k+2]>hi[2]||B[k+5]<lo[2])continue;if(colPart(parts[i]))out.push(i)}return out}
+let _lb=new Float32Array(3000);
+function toLocal(i,o,u,v,w){const p=parts[i],P=meshes[p.sysId].geometry.attributes.position.array,{vo}=partBoxes(),n=p.v*3;if(_lb.length<n)_lb=new Float32Array(n*1.3|0);const ex=M.ext[0]/65535,ey=M.ext[1]/65535,ez=M.ext[2]/65535,mx=M.min[0]-o.x,my=M.min[1]-o.y,mz=M.min[2]-o.z;for(let j=0,k=vo[i]*3;j<n;j+=3,k+=3){const x=P[k]*ex+mx,y=P[k+1]*ey+my,z=P[k+2]*ez+mz;_lb[j]=x*u.x+y*u.y+z*u.z;_lb[j+1]=x*v.x+y*v.y+z*v.z;_lb[j+2]=x*w.x+y*w.y+z*w.z}return _lb}
+function frameAt(h){const w=h.n.clone().negate(),u=Math.abs(w.y)>.86?V3(1,0,0):V3(0,1,0).cross(w);u.addScaledVector(w,-u.dot(w)).normalize();if(u.x<0&&Math.abs(u.x)>.3||Math.abs(u.x)<=.3&&u.z<0)u.negate();return{w,u,v:w.clone().cross(u).normalize()}}
+/* столбик тканей под рукой: лучи внутрь по нормали кожи в пределах площадки */
+function columnAt(h,R,D){D=D||.13;const F=frameAt(h),O=h.p,end=O.clone().addScaledVector(F.w,D),ids=nearParts(O,end,R),{vo,io}=partBoxes(),rays=[[0,0]];for(let k=0;k<8;k++){const a=k*Math.PI/4;rays.push([Math.cos(a)*R*.8,Math.sin(a)*R*.8]);if(R>.02)rays.push([Math.cos(a+.39)*R*.42,Math.sin(a+.39)*R*.42])}
+  const nr=rays.length,bw=new Float32Array(nr).fill(9),out=[];
+  for(const i of ids){const p=parts[i],L=toLocal(i,O,F.u,F.v,F.w),I=meshes[p.sysId].geometry.index.array,i0=io[i],v0=vo[i],hits=[],thin=THIN.test(p.sysId);
+    for(let k=i0,z=i0+p.n;k<z;k+=3){const a=(I[k]-v0)*3,b=(I[k+1]-v0)*3,c=(I[k+2]-v0)*3,ax=L[a],ay=L[a+1],bx=L[b],by=L[b+1],cx=L[c],cy=L[c+1];if(Math.min(ax,bx,cx)>R||Math.max(ax,bx,cx)<-R||Math.min(ay,by,cy)>R||Math.max(ay,by,cy)<-R)continue;const den=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(den)<1e-14)continue;
+      for(let r=0;r<nr;r++){const x=rays[r][0],y=rays[r][1],s=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/den;if(s<0||s>1)continue;const t=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/den;if(t<0||s+t>1)continue;const w=s*L[a+2]+t*L[b+2]+(1-s-t)*L[c+2];if(w>-.012&&w<D+.03)(hits[r]=hits[r]||[]).push(w)}}
+    let near=null;if(thin){for(let j=0,z=p.v*3;j<z;j+=3){const q=L[j]*L[j]+L[j+1]*L[j+1];if(q<R*R&&L[j+2]>-.004&&L[j+2]<D){let rb=0,rd=9;for(let r=0;r<nr;r++){const e=(L[j]-rays[r][0])**2+(L[j+1]-rays[r][1])**2;if(e<rd){rd=e;rb=r}}if(!near||L[j+2]<near[0])near=[L[j+2],rb,near?Math.max(near[2],L[j+2]):L[j+2]];else if(L[j+2]>near[2])near[2]=L[j+2]}}}
+    if(!hits.length&&!near)continue;hits.forEach(x=>x&&x.sort((a,b)=>a-b));
+    if(p.sysId==='skeletal')hits.forEach((x,r)=>{if(x&&x[0]<bw[r])bw[r]=Math.max(0,x[0])});out.push({i,p,hits,near})}
+  const G=new Map(),deep=new Map();
+  for(const e of out){let w0=9,w1=0,vis=false;e.hits.forEach((x,r)=>{if(!x)return;const a=Math.max(0,x[0]);if(e.p.sysId==='skeletal'||a<=bw[r]+.0015){vis=true;if(a<w0)w0=a;}const bz=x.length>1?x[1]:x[0];if(vis&&bz>w1&&a<=bw[r]+.0015)w1=bz});
+    if(e.hits[0]&&e.hits[0].length>1&&e.hits[0][0]<=bw[0]+.0015)w1=e.hits[0][1];
+    if(e.near&&e.near[0]<=bw[e.near[1]]+.002){vis=true;w0=Math.min(w0,Math.max(0,e.near[0]));w1=Math.max(w1,Math.min(e.near[2],w0+.012))}
+    const T=vis?G:deep,nm=e.p.ru||e.p.en,k=e.p.sysId+'|'+nm;let g=T.get(k);if(!g){g={n:nm,sys:e.p.sysId,ids:[],w0:9,w1:0,c0:!!e.hits[0],p:e.p,dg:0};T.set(k,g)}g.ids.push(e.i);g.w0=Math.min(g.w0,vis?w0:e.near?e.near[0]:Math.min(...e.hits.flat()));g.w1=Math.max(g.w1,w1);g.c0=g.c0||!!e.hits[0];for(const d of DNG)if(d[0].test(e.p.en))g.dg=Math.max(g.dg,d[1])}
+  let L=[...G.values()].sort((a,b)=>a.w0-b.w0);const og=L.find(g=>ORG.test(g.p)&&!/trachea/i.test(g.p.en)),cutW=Math.min(.075,og?og.w0-.0005:9);L.filter(g=>g.w0>cutW).forEach(g=>{if(ORG.test(g.p)||g.dg===2)deep.set(g.sys+'|'+g.n,g)});L=L.filter(g=>g.w0<=cutW);const mb=L.find(g=>g.sys==='skeletal');
+  return{h,R,F,L,deep:[...deep.values()].filter(g=>(ORG.test(g.p)||g.dg===2)&&g.w0<.11&&!/(artery|vein|duct|calyx|pelvis of|ureter|mesentery|mesocolon|parenchyma)/i.test(g.dg===2?'':g.p.en)).sort((a,b)=>a.w0-b.w0),bone:mb?mb.w0:null}}
+const ORGN=[[/lung|bronch/i,'лёгкое'],[/liver|hepat/i,'печень'],[/gallbladder/i,'желчный пузырь'],[/ventricle|atrium|heart/i,'сердце'],[/duoden/i,'двенадцатиперстная кишка'],[/stomach|gastric/i,'желудок'],[/colon|caecum|rectum/i,'толстая кишка'],[/jejun|ileum/i,'тонкая кишка'],[/kidney/i,'почка'],[/spleen/i,'селезёнка'],[/pancrea/i,'поджелудочная железа'],[/bladder/i,'мочевой пузырь'],[/thymus/i,'тимус'],[/trachea/i,'трахея'],[/oesophag|esophag/i,'пищевод']],orgN=g=>{if(g.dg===2)return g.n.toLowerCase();const q=ORGN.find(o=>o[0].test(g.p.en));return q?q[1]:g.n.toLowerCase()};
+/* цвет структуры на срезе */
+function secCol(p){const s=p.sysId;if(s==='muscular'){let h=0;const n=(p.ru||p.en);for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))>>>0;const t=h%7;return['#a8443b','#c0574a','#8f3a36','#b76a54','#9c4d46','#c9705c','#84403a'][t]}
+  return{skeletal:'#e6dcc0',arterial:'#ff5b4d',venous:'#5f9be0',nerves:'#ffe06a',lymphnodes:'#7fd08a',connective:'#cfdcd6',joints:'#bfd0cc',fascia:'#ddd3bf',cardiac:'#b5544d',respiratory:'#d9a4ae',digestive:'#c79f73',urinary:'#b57a60',endocrine:'#c9ab66',lymphatic:'#8a5a78'}[s]||'#999'}
+/* срез под точкой: плоскость через нормаль кожи; заливка по чётности пересечений в каждом столбце */
+function sectionDraw(cv,C,sel,depth){const W2=.05,dpr=Math.min(2,window.devicePixelRatio||1),cw=cv.clientWidth||220,ch=cv.clientHeight||200;cv.width=cw*dpr;cv.height=ch*dpr;const g=cv.getContext('2d'),top=.012,sc=dpr*Math.min(Math.max(cw/(2*W2),ch/.105),ch/.07),X=x=>cw*dpr/2+x*sc,Y=w=>(w+top)*sc,hw=cw*dpr/2/sc,hh=ch*dpr/sc-top;
+  g.fillStyle='#0d141d';g.fillRect(0,0,cv.width,cv.height);const F=C.F,O=C.h.p,NX=Math.min(260,Math.round(cw)),dx=2*hw/NX;
+  const cut=(get,nI,I,i0,v0,L)=>{const cols=new Array(NX),seg=[];for(let k=i0,z=i0+nI;k<z;k+=3){const q=[(I[k]-v0)*3,(I[k+1]-v0)*3,(I[k+2]-v0)*3],s=[L[q[0]+1],L[q[1]+1],L[q[2]+1]];if(s[0]>0===s[1]>0&&s[1]>0===s[2]>0)continue;const P=[];for(let e=0;e<3;e++){const a=e,b=(e+1)%3;if(s[a]>0===s[b]>0)continue;const t=s[a]/(s[a]-s[b]);P.push([L[q[a]]+(L[q[b]]-L[q[a]])*t,L[q[a]+2]+(L[q[b]+2]-L[q[a]+2])*t])}if(P.length<2)continue;let[A,B]=P;if(A[0]>B[0])[A,B]=[B,A];if(B[0]<-hw||A[0]>hw)continue;seg.push([A,B]);const c0=Math.max(0,Math.ceil((A[0]+hw)/dx-.5)),c1=Math.min(NX-1,Math.floor((B[0]+hw)/dx-.5));for(let c=c0;c<=c1;c++){const x=(c+.5)*dx-hw,t=(x-A[0])/Math.max(1e-9,B[0]-A[0]);(cols[c]=cols[c]||[]).push(A[1]+(B[1]-A[1])*t)}}return{cols,seg}};
+  const fill=(R,col,al)=>{g.fillStyle=col;g.globalAlpha=al==null?1:al;const wpx=dx*sc+.7;for(let c=0;c<NX;c++){const a=R.cols[c];if(!a)continue;a.sort((x,y)=>x-y);for(let j=0;j+1<a.length;j+=2){if(a[j]>hh)break;g.fillRect(X(c*dx-hw),Y(a[j]),wpx,Math.max(1,(a[j+1]-a[j])*sc))}}g.globalAlpha=1},
+   line=(R,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.lineCap='round';g.beginPath();R.seg.forEach(([A,B])=>{g.moveTo(X(A[0]),Y(A[1]));g.lineTo(X(B[0]),Y(B[1]))});g.stroke()};
+  /* кожа и подкожный слой */
+  const S=skinData(),L=new Float32Array(S.nv*3);for(let j=0;j<S.nv*3;j+=3){const x=S.pos[j]-O.x,y=S.pos[j+1]-O.y,z=S.pos[j+2]-O.z;L[j]=x*F.u.x+y*F.u.y+z*F.u.z;L[j+1]=x*F.v.x+y*F.v.y+z*F.v.z;L[j+2]=x*F.w.x+y*F.w.y+z*F.w.z}
+  const sk=cut(0,S.idx.length,S.idx,0,0,L);fill(sk,'#6d5140');
+  const a=O.clone().addScaledVector(F.u,-hw),b=O.clone().addScaledVector(F.u,hw).addScaledVector(F.w,hh),c2=O.clone().addScaledVector(F.u,hw),d2=O.clone().addScaledVector(F.u,-hw).addScaledVector(F.w,hh);
+  const lo=a.clone().min(b).min(c2).min(d2),hi=a.clone().max(b).max(c2).max(d2),ids=nearParts(lo,hi,.001),{vo,io}=partBoxes(),ord={muscular:0,fascia:1,digestive:1,respiratory:1,urinary:1,lymphatic:1,cardiac:1,endocrine:2,connective:2,joints:2,skeletal:3,venous:4,arterial:5,nerves:6,lymphnodes:4};
+  ids.sort((x,y)=>(ord[parts[x].sysId]||0)-(ord[parts[y].sysId]||0));const hot=[];
+  for(const i of ids){const p=parts[i];if(p.sysId==='fascia')continue;const Lc=toLocal(i,O,F.u,F.v,F.w),R=cut(0,p.n,meshes[p.sysId].geometry.index.array,io[i],vo[i],Lc);if(!R.seg.length)continue;const col=secCol(p),thin=THIN.test(p.sysId);fill(R,col);line(R,thin?col:'rgba(10,14,20,.55)',thin?2.2*dpr:.8*dpr);if(sel&&sel.has(i))hot.push(R)}
+  line(sk,'#e9c4a2',2.4*dpr);hot.forEach(R=>line(R,'#4fd1c5',2.2*dpr));
+  /* палец или ладонь сверху и ось давления */
+  g.fillStyle='rgba(79,209,197,.95)';const rp=C.R*sc;g.beginPath();g.roundRect?g.roundRect(X(0)-rp,Y(-.0105),rp*2,.0075*sc,3*dpr):g.rect(X(0)-rp,Y(-.0105),rp*2,.0075*sc);g.fill();
+  g.strokeStyle='rgba(79,209,197,.55)';g.lineWidth=dpr;g.setLineDash([4*dpr,4*dpr]);g.beginPath();[-rp,rp].forEach(q=>{g.moveTo(X(0)+q,Y(-.003));g.lineTo(X(0)+q,cv.height)});g.stroke();g.setLineDash([]);
+  if(depth>0){g.strokeStyle='#fff';g.lineWidth=1.6*dpr;g.beginPath();g.moveTo(X(0)-rp*1.5-6*dpr,Y(depth));g.lineTo(X(0)+rp*1.5+6*dpr,Y(depth));g.stroke()}
+  /* шкала */
+  g.fillStyle='rgba(233,238,245,.8)';g.font=10*dpr+'px sans-serif';g.textAlign='left';g.strokeStyle='rgba(233,238,245,.5)';g.lineWidth=dpr;for(let k=0;k<=6;k++){const y=Y(k*.01);if(y>cv.height-2)break;g.beginPath();g.moveTo(0,y);g.lineTo((k%2?4:8)*dpr,y);g.stroke();if(k&&k%2===0)g.fillText(k+' см',10*dpr,y+3.5*dpr)}}
+/* ---------- кожа сеанса, пятна на коже, стрелки ---------- */
+const SVS='attribute vec4 aA,aB,aC,aN;varying vec4 kA,kB,kC,kN;varying vec3 vN,vV,vP,vM;void main(){kA=aA;kB=aB;kC=aC;kN=aN;vP=position;vM=normal;vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}';
+const SFS='precision highp float;uniform float uA;uniform vec2 uH;uniform vec3 uCol;varying vec3 vN,vV,vP;void main(){if(uH.x>.5&&abs(vP.x)>.17&&vP.y>.66&&vP.y<1.22)discard;if(vP.y<.80&&vP.x*uH.y<-.002)discard;vec3 base=uCol;if(uA>.9){float cl=smoothstep(.772,.776,vP.y+.02*vP.z)*(1.-smoothstep(.985,.989,vP.y-.05*vP.z))*(1.-smoothstep(.185,.19,abs(vP.x)));base=mix(uCol,vec3(.20,.27,.36),cl);}vec3 n=normalize(vN),v=normalize(vV),L=normalize(vec3(.35,.55,.75));if(dot(n,v)<0.)n=-n;float w=max((dot(n,L)+.35)/1.35,0.),f=max(dot(n,normalize(vec3(-.6,.1,.5))),0.),fr=pow(1.-max(dot(n,v),0.),2.5);vec3 c=base*(.24+.68*w+.18*f)+vec3(.2,.26,.36)*fr*.12;gl_FragColor=vec4(c,clamp(uA+(1.-uA)*fr*.35*step(uA,.98)*min(1.,uA*4.),0.,1.));}';
+const DFS='precision highp float;varying vec4 kA,kB,kC,kN;varying vec3 vP,vM,vN,vV;void main(){vec3 a=kA.xyz,ab=kB.xyz-a;float t=dot(vP-a,ab)/max(dot(ab,ab),1e-9);float jn=floor(kB.w+.5);if((t<0.&&(jn==1.||jn==3.))||(t>=1.&&jn>1.5))discard;t=clamp(t,0.,1.);float d=distance(vP,a+ab*t)/kA.w;if(d>1.)discard;float nf=smoothstep(-.1,.25,dot(normalize(vM),normalize(kN.xyz)));float e=1.-smoothstep(.95,1.,d),k=kN.w,al;if(k<.5)al=kC.a*(.62+.38*smoothstep(.78,.9,d));else if(k<1.5){vec3 g=fract(vP*150.)-.5;al=min(1.,kC.a*max(.42,1.1*smoothstep(.48,.38,length(g)))*(1.-.25*smoothstep(.4,1.,d)));}else al=max(kC.a*.35,kC.a*smoothstep(.8,.88,d));float w=.72+.28*max(dot(normalize(vN),normalize(vec3(.35,.55,.75))),0.);gl_FragColor=vec4(kC.rgb*w,al*e*nf);if(gl_FragColor.a<.01)discard;}';
+let sesSkin=null,sesPre=null,sesDec=null,sesArr=null;
+function sesMeshes(){if(sesSkin)return;const S=skinData(),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(S.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(S.nor,3));g.setIndex(new THREE.BufferAttribute(S.idx,1));
+  const mk=(o,cw)=>new THREE.ShaderMaterial({uniforms:{uA:{value:o},uH:{value:new THREE.Vector2()},uCol:{value:new THREE.Color(.80,.66,.56)}},vertexShader:SVS.replace(/attribute vec4[^;]*;|varying vec4 kA[^;]*;|kA=aA;kB=aB;kC=aC;kN=aN;/g,''),fragmentShader:SFS,transparent:true,side:THREE.DoubleSide,depthWrite:!cw?true:false});
+  sesPre=new THREE.Mesh(g,mk(1,0));sesPre.material.colorWrite=false;sesPre.renderOrder=4.5;sesSkin=new THREE.Mesh(g,mk(.3,1));sesSkin.renderOrder=5;
+  sesDec=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.ShaderMaterial({vertexShader:SVS,fragmentShader:DFS,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6}));sesDec.renderOrder=6;
+  sesArr=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.96,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-12}));sesArr.renderOrder=7;
+  [sesPre,sesSkin,sesDec,sesArr].forEach(m=>{m.frustumCulled=false;m.visible=false;scene.add(m)})}
+/* пятно: a, b – концы полосы, r, c – цвет 0..1, al, n – куда смотрит, k: 0 заливка с ободком, 1 точки, 2 кольцо */
+function sesDecals(L){sesMeshes();const S=skinData(),P=S.pos,I=S.idx,o={p:[],n:[],A:[],B:[],C:[],N:[]},near=new Uint8Array(S.nv);
+  for(const q of L){const a=q.a,b=q.b||q.a,ab=b.clone().sub(a),l2=Math.max(ab.lengthSq(),1e-9),lim=(q.r+.016)**2;for(let j=0;j<S.nv;j++){const x=P[j*3]-a.x,y=P[j*3+1]-a.y,z=P[j*3+2]-a.z;const t=Math.max(0,Math.min(1,(x*ab.x+y*ab.y+z*ab.z)/l2)),d=(x-ab.x*t)**2+(y-ab.y*t)**2+(z-ab.z*t)**2;near[j]=d<lim?1:0}
+    for(let k=0;k<I.length;k+=3){if(!(near[I[k]]||near[I[k+1]]||near[I[k+2]]))continue;for(let e=0;e<3;e++){const j=I[k+e]*3;o.p.push(P[j],P[j+1],P[j+2]);o.n.push(S.nor[j],S.nor[j+1],S.nor[j+2]);o.A.push(a.x,a.y,a.z,q.r);o.B.push(b.x,b.y,b.z,q.j||0);o.C.push(q.c[0],q.c[1],q.c[2],q.al==null?.75:q.al);o.N.push(q.n.x,q.n.y,q.n.z,q.k||0)}}}
+  const g=new THREE.BufferGeometry(),at=(n,a,s)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,s));at('position',o.p,3);at('normal',o.n,3);at('aA',o.A,4);at('aB',o.B,4);at('aC',o.C,4);at('aN',o.N,4);sesDec.geometry.dispose();sesDec.geometry=g;sesDec.visible=o.p.length>0&&SES.on;dirty=true}
+/* стрелки вдоль волокон: лента по коже */
+function sesArrows(L){sesMeshes();const p=[],c=[];
+  for(const q of L){const ax=q.ax.clone().addScaledVector(q.n,-q.ax.dot(q.n));if(ax.lengthSq()<1e-6)continue;ax.normalize();const sd=q.n.clone().cross(ax).normalize(),rows=q.rows||[0];
+    for(const off of rows){const pts=[],st=.005,N=Math.round(q.len*(off?.72:1)/st);for(let s=-N;s<=N;s++){const o=q.p.clone().addScaledVector(ax,s*st).addScaledVector(sd,off).addScaledVector(q.n,.06),h=skinRay(o,q.n.clone().negate());if(h&&h.t<.11&&h.n.dot(q.n)>.05){pts.push({p:h.p.clone().addScaledVector(h.n,.0016),n:h.n,s})}else if(pts.length&&s>0)break;else pts.length=0}
+      if(pts.length<5)continue;const wd=off?.0011:.0017,col=q.c,push=(A,B,C)=>{p.push(A.x,A.y,A.z,B.x,B.y,B.z,C.x,C.y,C.z);for(let k=0;k<3;k++)c.push(col[0],col[1],col[2])},hd=off?0:3;
+      const T=i=>{const A=pts[Math.max(0,i-1)].p,B=pts[Math.min(pts.length-1,i+1)].p,t=B.clone().sub(A).normalize();return[t,pts[i].n.clone().cross(t).normalize()]};
+      for(let i=hd;i+1<pts.length-hd;i++){const a=pts[i].p,b=pts[i+1].p,na=T(i)[1].multiplyScalar(wd),nb=T(i+1)[1].multiplyScalar(wd),a1=a.clone().add(na),a2=a.clone().sub(na),b1=b.clone().add(nb),b2=b.clone().sub(nb);push(a1,b1,a2);push(b1,b2,a2)}
+      if(hd)for(const e of[0,pts.length-1]){const i=e?pts.length-1-hd:hd,s=T(i)[1].multiplyScalar(.0055);push(pts[e].p,pts[i].p.clone().add(s),pts[i].p.clone().sub(s))}}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));sesArr.geometry.dispose();sesArr.geometry=g;sesArr.visible=p.length>0&&SES.on;dirty=true}
+/* ---------- области кожи ---------- */
+const znC=new Map();
+function snapZone(d,pts,r,sd){const f=sd===2?-1:1,dir=V3(d[0]*f,d[1],d[2]).normalize(),H=[],Q=[];pts.forEach((q,i)=>{if(i){const a=pts[i-1],m=Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1],q[2]-a[2])/.035);for(let k=1;k<m;k++)Q.push([0,1,2].map(j=>a[j]+(q[j]-a[j])*k/m))}Q.push(q)});for(const q of Q){const h=skinRay(V3(q[0]*f,q[1],q[2]),dir,true);if(h)H.push(h)}return H.length?{H,r,n:H.reduce((a,h)=>a.add(h.n),V3(0,0,0)).normalize()}:null}
+function zone(id,sd){const k=id+sd;if(znC.has(k))return znC.get(k);const z=ZN[id],q=snapZone(z[2],z[3],z[4],sd);znC.set(k,q);return q}
+function dzone(j,sd){const k='dz'+j+'_'+sd;if(znC.has(k))return znC.get(k);const z=DZ[j],q=snapZone(z.d,z.p,z.r,sd);znC.set(k,q);return q}
+const segD=(p,a,b)=>{const ab=b.clone().sub(a),t=Math.max(0,Math.min(1,p.clone().sub(a).dot(ab)/Math.max(ab.lengthSq(),1e-9)));return p.distanceTo(a.clone().addScaledVector(ab,t))};
+const zoneD=(z,p)=>{let m=9;for(let i=0;i<z.H.length;i++)m=Math.min(m,z.H.length===1?p.distanceTo(z.H[0].p):i+1<z.H.length?segD(p,z.H[i].p,z.H[i+1].p):9);return m};
+const zoneDec=(z,c,al,k)=>z.H.length<2?[{a:z.H[0].p,r:z.r,c,al,n:z.n,k}]:z.H.slice(1).map((h,i,A)=>({a:z.H[i].p,b:h.p,r:z.r,c,al,n:z.n,k,j:(i?1:0)+(i<A.length-1?2:0)}));
+const sideAt=p=>p.x>.006?1:p.x<-.006?2:0;
+function zoneAt(h){let b=null;for(const id in ZN)for(const sd of[1,2]){const z=zone(id,sd);if(!z||z.n.dot(h.n)<-.1)continue;const d=zoneD(z,h.p)-z.r*.6+(1-z.n.dot(h.n))*.012;if(!b||d<b.d)b={id,sd,d}}if(!b)return null;const mid=Math.abs(ZN[b.id][3][0][0])<.004;b.sd=mid?0:b.sd;b.n=ZN[b.id][1]+sideTx(b.sd);b.g=ZN[b.id][0];return b}
+const dzAt=h=>{const o=[];DZ.forEach((z,j)=>{for(const sd of z.mid?[1]:[1,2]){const q=dzone(j,sd);if(q&&q.n.dot(h.n)>-.1&&zoneD(q,h.p)<q.r+.004)o.push(j)}});return o};
+/* ---------- мышца: место руки и ход волокон ---------- */
+const msC=new Map(),MIDK=new Set(['diaph','pfl','phar']),bothK=k=>MIDK.has(k),XTR={erT:/longissimus thoracis/i},spC=new Map();
+/* части мышцы одной стороны; в «Движении» часть ключей двусторонняя, в сеансе сторона нужна всегда */
+function sesParts(k,sd){const ck=k+sd;if(spC.has(ck))return spC.get(ck);let L=mkParts(k,0).slice();if(XTR[k])parts.forEach((p,i)=>{if(p.loaded&&p.sysId==='muscular'&&XTR[k].test(p.en)&&!L.includes(i))L.push(i)});if(!bothK(k)&&sd)L=L.filter(i=>Math.abs(parts[i].c[0])<.004||sideOf(parts[i])===sd);spC.set(ck,L);return L}
+const armB=p=>p.sysId==='skeletal'&&Math.abs(p.c[0])>.17&&p.c[1]>.7&&p.c[1]<1.42&&!/scapula|clavicle|rib/i.test(p.en),MGI={};MGR.forEach((g,j)=>g[1].forEach(k=>{MGI[k]=j}));
+/* что мешает смотреть: руки перед туловищем и ногами, вторая нога, рёбра над подлопаточной и диафрагмой */
+const hideB=(p,k,sd)=>{const g=MGI[k];if(g>=3&&armB(p))return true;return g>=4&&!bothK(k)&&p.sysId==='skeletal'&&p.c[1]<.84&&Math.abs(p.c[0])>.012&&sideOf(p)!==sd},GHB={subsc:/rib$|costal|humerus$|clavicle$|sternum|manubrium|radius$|ulna$|xiphoid/i,diaph:/rib$|costal|sternum|manubrium|xiphoid/i,longC:/mandible|maxilla|hyoid|clavicle$/i},ghB=(p,k)=>!!GHB[k]&&p.sysId==='skeletal'&&GHB[k].test(p.en);
+/* где автоматический выбор неудобен для руки – место задано областью */
+const SP=(p,d,ax,v)=>({p,d,ax,v}),SPOT={scm:SP([.03,1.5,0],[.9,0,.5]),scal:SP([.04,1.455,-.012],[.8,.4,.25]),splen:SP([.03,1.5,-.045],[.6,0,-.8]),semisp:SP([.018,1.515,-.045],[.2,0,-1]),nkExt:SP([.02,1.485,-.045],[.3,0,-1]),subocc:SP([.022,1.548,-.05],[.25,-.15,-1]),jaw:SP([.042,1.55,.022],[1,0,.35]),hyo:SP([.01,1.48,0],[.35,0,1]),face:SP([.035,1.56,.03],[.5,0,.9]),
+ trapU:SP([.075,1.4,-.035],[0,1,-.25]),trapM:SP([.06,1.42,-.05],B_),trapL:SP([.04,1.27,-.06],B_),lev:SP([.055,1.41,-.05],[0,.6,-.8]),rhom:SP([.045,1.335,-.06],B_),serr:SP([.1,1.22,.01],[1,0,.3],[0,.35,-1]),supra:SP([.095,1.39,-.05],[0,.7,-.7]),infra:SP([.1,1.34,-.06],B_),tmin:SP([.135,1.33,-.05],[.35,0,-1]),tmaj:SP([.13,1.29,-.05],[.4,0,-1]),subsc:{z:'ax',v:[.35,-.15,1]},pecMaj:SP([.09,1.34,.02],[.1,.2,1]),pecMin:SP([.11,1.355,0],[.1,0,1]),lat:SP([.105,1.24,-.045],[.6,0,-.8]),
+ delA:SP([.16,1.375,0],[.3,0,1]),delM:{z:'sl'},delP:{z:'sb'},bic:SP([.19,1.235,-.01],F_),brach:SP([.205,1.165,-.02],[.8,0,.6]),cbr:SP([.181,1.285,-.012],[-.15,0,1]),tri:SP([.185,1.24,-.04],B_),wext:SP([.235,1.05,-.03],[.5,0,-.85]),wflex:SP([.225,1.04,-.01],[-.5,0,.85]),pron:SP([.222,1.075,-.01],F_),supi:SP([.24,1.085,-.025],[.8,0,-.5]),thL:SP([.257,.935,0],[.7,0,-.7]),then:SP([.285,.855,.04],[.1,0,1]),hypo:SP([.235,.84,.03],F_),handI:SP([.262,.835,.03],B_),
+ erT:SP([.034,1.25,-.06],B_),erL:SP([.035,1.08,-.05],B_),lumbD:SP([.02,1.05,-.05],B_),ql:SP([.075,1.07,-.03],[.7,0,-.7]),obl:SP([.09,1.075,.02],[.8,0,.6],[-.3,-.75,.6]),longC:SP([.02,1.5,0],[.3,0,1]),trunk:SP([.085,1.085,0],[1,0,-.1],[0,1,0]),recAbd:SP([.035,1.12,.03],F_),ilio:SP([.07,.985,.01],[.3,0,1]),icE:SP([.1,1.2,.01],L_,[0,-.75,.65]),
+ gmax:SP([.07,.9,-.05],B_,[.75,-.66,0]),gmed:SP([.11,.965,-.02],[.85,.2,-.5]),gmin:SP([.115,.945,-.022],[1,.1,-.12]),pir:SP([.07,.925,-.05],B_),rotH:SP([.085,.875,-.05],[.2,0,-1]),tfl:SP([.11,.94,.02],[.8,0,.6]),addH:SP([.055,.73,-.005],[-.8,0,.5]),quad:SP([.09,.66,-.01],[.2,0,1]),rf:SP([.085,.72,0],F_),vmo:SP([.06,.515,-.01],[-.4,0,.9]),ham:SP([.07,.68,-.03],B_),bfem:SP([.09,.62,-.03],[.45,0,-1]),pes:SP([.06,.5,-.02],[-1,0,-.1],null,[-.75,.1,.66]),pop:{z:'pop'},
+ calf:SP([.07,.33,-.045],B_),tibA:SP([.085,.32,-.02],[.5,0,.85]),tibP:SP([.065,.09,-.03],[-1,0,-.4],null,[-.8,.1,-.6]),per:SP([.1,.28,-.035],[1,0,-.1]),toeF:SP([.065,.17,-.035],[-.7,0,-.7],null,[-.7,.1,-.7]),toeE:SP([.088,.25,-.022],[.8,0,.6]),footI:SP([.08,.03,.03],D_),footD:SP([.105,.04,.02],[.3,1,.1])};
+function musSpot(k,sd){const ck=k+sd;if(msC.has(ck))return msC.get(ck);const ids=sesParts(k,sd);let best=null;if(ids.length){const {vo}=partBoxes(),T=TECH[k]||{},ov=SPOT[k];let c=V3(0,0,0),tot=0;
+    const use=bothK(k)?ids.filter(i=>sd===0||parts[i].side===sd||!parts[i].side):ids,L=use.length?use:ids;L.forEach(i=>{c.addScaledVector(v3a(parts[i].c),parts[i].v);tot+=parts[i].v});c.multiplyScalar(1/tot);
+    if(ov){const z=ov.z?zone(ov.z,sd||2):snapZone(ov.d,[ov.p],.02,sd||2);if(z){const h=z.H[0],q=ov.z?z.H[z.H.length>>1]:h;let bi=L[0],bd=9;L.forEach(i=>{const d=v3a(parts[i].c).distanceTo(q.p)-parts[i].r*.7;if(d<bd){bd=d;bi=i}});best={p:q.p,n:q.n,i:bi,v:ov.v?V3(ov.v[0]*(sd===2?-1:1),ov.v[1],ov.v[2]).normalize():null}}}
+    if(!best){let bs=9;for(const i of L){const p=parts[i],P=meshes[p.sysId].geometry.attributes.position.array,st=Math.max(1,Math.floor(p.v/420)),a=v3a(p.ax&&p.ax.length?p.ax:[0,1,0]),w=p.v/tot;let lo=9,hi=-9;const Q=[];for(let j=0;j<p.v;j+=st){const q=(vo[i]+j)*3,x=P[q]/65535*M.ext[0]+M.min[0],y=P[q+1]/65535*M.ext[1]+M.min[1],z=P[q+2]/65535*M.ext[2]+M.min[2],t=x*a.x+y*a.y+z*a.z;lo=Math.min(lo,t);hi=Math.max(hi,t);Q.push([x,y,z,t])}
+        for(const q of Q){const t=(q[3]-lo)/(hi-lo||1);if(t<.25||t>.75)continue;if(bothK(k)&&sd&&(sd===1?q[0]<.01:q[0]>-.01))continue;const s=skinNear(q[0],q[1],q[2],.08);if(!s)continue;const e=s[1]+Math.abs(t-.5)*.03+Math.hypot(q[0]-c.x,q[1]-c.y,q[2]-c.z)*.12-Math.min(.012,w*.012);if(e<bs){bs=e;best={v:V3(q[0],q[1],q[2]),j:s[0],i}}}}
+      if(best){const S=skinData(),q=V3(S.pos[best.j*3],S.pos[best.j*3+1],S.pos[best.j*3+2]);best.p=q;best.n=skinNormal(q)}}
+    if(best){const p=parts[best.i];best.ax=v3a(ov&&ov.ax?(sd===2?[-ov.ax[0],ov.ax[1],ov.ax[2]]:ov.ax):p.ax&&p.ax.length?p.ax:[0,1,0]);best.k=k;best.sd=sd;const C=columnAt(best,T.h==='pa'||T.h==='fo'?.026:.014),own=g=>g.sys==='muscular'&&(g.ids.some(i=>ids.includes(i))||/^er[TL]$/.test(k)&&/longissimus thoracis|iliocostalis|spinalis thoracis/i.test(g.p.en)),mine=C.L.filter(own);best.dep=mine.length?mine[0].w0:null;if(mine.length){const j=mine[0].ids.find(i=>ids.includes(i))||mine[0].ids[0],a=parts[j].ax;if(a&&a.length&&!(ov&&ov.ax)){best.i=j;best.ax=v3a(a)}}best.end=mine.length?Math.max(...mine.map(g=>g.w1)):null;best.over=C.L.filter(g=>g.sys==='muscular'&&!own(g)&&best.dep!=null&&g.w0<best.dep-.001).map(g=>g.n);
+      const lim=(best.end==null?.03:Math.min(best.end,best.dep+.025))+.012;best.risk=C.L.filter(g=>g.dg===2&&g.w0<lim).map(g=>g.n);if(best.risk.includes('Седалищный нерв'))best.risk=best.risk.filter(n=>!/^(Большеберцовый|Общий малоберцовый) нерв$/.test(n));best.dz=[];const pr=T.h==='pa'||T.h==='fo'?.02:.01;DZ.forEach((z,j)=>{for(const s of z.mid?[1]:[1,2]){const q=dzone(j,s);if(q&&q.n.dot(best.n)>-.1&&zoneD(q,best.p)<q.r+pr&&!best.dz.includes(j))best.dz.push(j)}})}}
+  msC.set(ck,best);return best}
+const keyTitle=(k,sd)=>MK[k].n+(bothK(k)?'':sideTx(sd));
+const SCM={scm:'a_nrot',splen:'a_nrot',scal:'a_nside',lev:'a_shrug',pecMin:'a_prot',serr:'a_prot',supra:'a_abd',trapL:'a_abd',delA:'a_flex',cbr:'a_flex',delP:'a_habd',lat:'a_ext',tmaj:'a_ext',infra:'a_er',tmin:'a_er',subsc:'a_ir',pecMaj:'a_hadd',ilio:'a_hflex',tfl:'a_habdh',obl:'a_trot',recAbd:'a_ppost',trAbd:'a_bro',erT:'a_tflex',erL:'a_tflex',lumbD:'a_tflex',ql:'a_tside',trunk:'a_tside',thL:'a_grip',then:'a_grip',handI:'a_grip',diaph:'a_brb',pes:'a_kflex',pop:'a_kflex',per:'a_apf',tibP:'a_apf',toeF:'a_apf',footI:'f_raise',longC:'n_tuck'};
+/* движение, в котором мышца главная */
+function sceneFor(k){if(SCM[k]){const i=scnById(SCM[k]);if(i>=0)return i}for(const[q,lv]of[[k+'S','A'],[k,'A'],[k+'S','S'],[k,'S']])for(let i=0;i<SCN.length;i++){const s=SCN[i];if(!s.abc)continue;for(const v of s.vars)for(const f of v.ph)if(f[2]&&f[2][q]===lv)return i}return -1}
+const scnById=id=>SCN.findIndex(s=>s.id===id);
+/* ---------- вид модели ---------- */
+const OPQ={L:['muscle','bone'],skin:1,show:()=>false};
+const CR=[.93,.33,.29],CA=[.96,.68,.25],CV=[.74,.52,1],CT=[.31,.82,.77];
+function sesView(o){sel.clear();marks.clear();hidden.clear();tourHide.clear();(o.sel||[]).forEach(i=>sel.add(i));(o.mk||[]).forEach(i=>marks.set(i,179));primary=-1;isolated=false;xraySel=false;LAYERS.forEach(l=>setLayer(l,o.L.includes(l.id)));focus=o.show?p=>o.show(p,p._i):null;ghostFn=o.ghost||null;sesMeshes();const a=o.skin;sesSkin.visible=a>0;sesPre.visible=a>0;sesSkin.material.uniforms.uA.value=a;sesSkin.material.depthWrite=a>.98;[sesSkin,sesPre].forEach(q=>q.material.uniforms.uH.value.set(o.arm?1:0,o.leg||0));showCard();paint()}
+function sesFly(p,n,r){const az=Math.atan2(n.x,n.z),pol=Math.max(.75,Math.min(2.25,Math.acos(Math.max(-1,Math.min(1,n.y)))));flyTo(p.clone().addScaledVector(n,-.03),fitDist(r,r),az,pol)}
+const isLeg=p=>p.y<.85;
+function sesPaint(){if(!SES.on)return;const T=SES.tool,S=SES.S,D=[],A=[];let V={L:['muscle','bone'],skin:.34};
+  const mark=(h,r,c)=>{D.push({a:h.p,r,c,al:.85,n:h.n,k:0})};
+  if(T==='hand'){if(SES.dz){V=OPQ;DZ.forEach((z,j)=>{if(SES.dzCur>=0&&j!==SES.dzCur)return;for(const sd of z.mid?[1]:[1,2]){const q=dzone(j,sd);if(q)D.push(...zoneDec(q,j===SES.dzCur?[1,.95,.85]:z.l===2?CR:CA,j===SES.dzCur?.95:.72,0))}});
+      if(SES.dzCur>=0){const z=DZ[SES.dzCur],q=[];parts.forEach((p,i)=>{if(p.loaded&&z.rx.test(p.en)&&/^(arterial|venous|nerves|lymphnodes|skeletal|muscular|endocrine|urinary|digestive|lymphatic|connective|reproductive)$/.test(p.sysId)&&!(p.sx&&p.sx!==SEX)&&(!SES.dzSd||!p.side||p.side===SES.dzSd))q.push(i)});const Q=new Set(q);V={L:['muscle','bone','art','ven','nerves','lymph','endo','dig','uro','conn'],skin:.16,sel:q.filter(i=>/^(muscular|skeletal|digestive|urinary|endocrine|lymphatic)$/.test(parts[i].sysId)),show:(p,i)=>Q.has(i),ghost:(p,i)=>p.sysId==='skeletal'&&!Q.has(i)}}}
+    else if(SES.col){const C=SES.col;D.push({a:C.h.p,r:C.R,c:CT,al:.9,n:C.h.n,k:2});const hot=SES.hot;if(hot&&hot.ids.length){const up=new Set();C.L.forEach(g=>{if(g.w0<hot.w0-.0005&&g!==hot)g.ids.forEach(i=>up.add(i))});const mine=new Set(hot.ids),lay=parts[hot.ids[0]].layer.id,L=['muscle','bone'];if(!L.includes(lay))L.push(lay);
+        V={L,skin:.12,sel:hot.ids,show:(p,i)=>mine.has(i)||(p.layer.id==='bone')||(p.layer.id==='muscle'&&!up.has(i)&&!(p.sysId==='muscular'&&up.size&&lay!=='muscle')),ghost:(p,i)=>up.has(i)||(p.layer.id==='muscle'&&lay!=='muscle')}}}}
+  else if(T==='pain'){V=OPQ;S.marks.forEach((m,i)=>{const h={p:v3a(m.p),n:v3a(m.n)},t=(m.i||0)/10;D.push({a:h.p,r:.016+.006*t,c:[1,.42-.3*t,.2-.05*t],al:i===SES.cur?.95:.6,n:h.n,k:i===SES.cur?0:2})});
+    if(SES.ver&&SES.cur>=0){const v=SES.ver;let ids=[];if(v.k)ids=sesParts(v.k,v.sd);else if(v.rx)parts.forEach((p,i)=>{if(p.loaded&&p.sysId==='nerves'&&v.rx.test(p.en)&&(!v.sd||!p.side||p.side===v.sd))ids.push(i)});const Q=new Set(ids);V={L:['muscle','bone','nerves'],skin:.2,sel:ids,show:(p,i)=>Q.has(i)||p.layer.id==='bone',ghost:(p,i)=>p.sysId==='muscular'&&!Q.has(i)};(v.z||[]).forEach(id=>{const z=zone(id,v.sd||2);if(z)D.unshift(...zoneDec(z,CV,.8,1))})}}
+  else if(T==='mus'){if(SES.mk){const k=SES.mk,sd=SES.sd,ids=sesParts(k,sd),Q=new Set(ids),m=musSpot(k,sd),t=TECH[k]||{};V={L:['muscle','bone','attach'],skin:.13,sel:ids,show:(p,i)=>Q.has(i)||(p.layer.id==='bone'&&!hideB(p,k,sd)&&!ghB(p,k))||(p.sysId==='attach'&&(p.links||[]).some(j=>Q.has(j))),ghost:(p,i)=>(p.sysId==='muscular'&&!Q.has(i)&&!(MGI[k]>=3&&Math.abs(p.c[0])>.185&&p.c[1]<1.36&&p.c[1]>.7)&&!(MGI[k]>=4&&p.c[1]<.8&&sideOf(p)!==sd))||ghB(p,k),arm:MGI[k]>=3,leg:MGI[k]>=4&&!bothK(k)?(sd===1?1:-1):0};
+      if(m&&!t.no){const big=t.h==='pa'||t.h==='fo';D.push({a:m.p,r:big?.03:.014,c:CT,al:.8,n:m.n,k:2});if(k!=='diaph'&&k!=='subsc')A.push({p:m.p,n:m.n,ax:m.ax,len:big?.055:.04,rows:big?[-.016,0,.016]:[-.011,0,.011],c:[1,1,1]})}
+      if(SES.ref&&REF[k])REF[k][0].forEach(id=>{const z=zone(id,sd||2);if(z)D.push(...zoneDec(z,CV,.85,1))})}
+    else V={L:['muscle','bone'],skin:0}}
+  else if(T==='cli'){const P=S.plan;if(SES.step===3&&P.length){const ids=[],now=SES.tm?P[SES.tm.i]:null,hot=[];P.forEach(x=>{const q=sesParts(x.k,x.sd);(now===x?hot:ids).push(...q)});const Q=new Set([...ids,...hot]),low=P.every(x=>MGI[x.k]>=3);V={L:['muscle','bone'],skin:.15,arm:low,sel:now?hot:[],mk:ids,show:(p,i)=>Q.has(i)||(p.layer.id==='bone'&&!(low&&armB(p))),ghost:(p,i)=>p.sysId==='muscular'&&!Q.has(i)}}else{V=OPQ;S.marks.forEach(m=>{const t=((SES.step>=4?m.i2:m.i)||0)/10;D.push({a:v3a(m.p),r:.016+.006*t,c:[1,.42-.3*t,.2],al:.9,n:v3a(m.n),k:0})})}}
+  else V={L:['muscle','bone'],skin:.34};
+  sesView(V);sesDecals(D);sesArrows(A)}
+
+/* ================= СЕАНС: экран ================= */
+const SKEY='atlas.session.v2',newS=()=>({v:2,id:Date.now(),name:'',date:new Date().toISOString(),ask:{},marks:[],note:'',t0:{},t1:{},plan:[],after:''});
+SES.S=(()=>{const s=store(SKEY+'.cur');return s&&s.v===2&&Array.isArray(s.marks)&&Array.isArray(s.plan)?Object.assign(newS(),s):newS()})();
+const sesSave=()=>{store(SKEY+'.cur',SES.S)},sesList=()=>{const l=store(SKEY+'.list');return Array.isArray(l)?l:[]};
+const ICO={hand:'<path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-.5V3.5a1.5 1.5 0 0 1 3 0V10m0 .2V5.5a1.5 1.5 0 0 1 3 0V14c0 4-2.4 7-6.3 7-2.6 0-4-1-5.2-3L4.300 14.200a1.500 1.500 0 0 1 2.500-1.600L9 15"/>',pain:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',mus:'<path d="M3 12c3.500-6 14.500-6 18 0-3.500 6-14.500 6-18 0Z"/><path d="M6 12c3-2.700 9-2.700 12 0M6 12c3 2.700 9 2.700 12 0"/>',cli:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.500 10h7M8.500 14h7M8.500 18h4"/>'};
+const TLN=[['hand','Под рукой','Что лежит под пальцем и на какой глубине'],['pain','Где болит','Версии: мышцы, нервы, когда к врачу'],['mus','Мышца','Где, как взять, куда вести, чем проверить'],['cli','Клиент','Опрос, план, до и после']];
+const sesT=$('sesTools'),sesB=$('sesBody');
+TLN.forEach(t=>{const b=SE('button','',null,sesT,()=>sesTool(SES.tool===t[0]?null:t[0]));b.dataset.t=t[0];b.setAttribute('role','tab');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICO[t[0]]+'</svg><b></b><small></small>';b.querySelector('b').textContent=t[1];b.querySelector('small').textContent=t[2]});
+const flipB=$('sesFlip');flipB.addEventListener('click',()=>{const d=camera.position.clone().sub(controls.target),h=d.length();flyTo(null,null,Math.atan2(d.x,d.z)+Math.PI,Math.acos(Math.max(-1,Math.min(1,d.y/h))))});
+function sesSet(on){if(on===SES.on)return;if(on){if(!loaded||!sesBuf){SES.want=true;if(loaded){hint.hidden=false;hint.textContent='Готовлю режим сеанса…';sesLoad().then(()=>{hint.hidden=true;if(SES.want&&!$('p-ses').hidden)sesSet(true)}).catch(()=>{hint.textContent='Не удалось загрузить данные сеанса. Проверьте соединение и нажмите «Сеанс» ещё раз.'})}return}SES.want=false;if(mv.on)mvQuiet();if(quiz)$('qStop').click();SES.on=false;resetAll();SES.on=true;stage.dataset.ses='1';document.body.classList.add('ses');flipB.hidden=false;hint.hidden=true;hintDone=true;partBoxes();sesMeshes();sesTool(SES.tool,true)}
+  else{SES.on=false;SES.want=false;delete stage.dataset.ses;document.body.classList.remove('ses');flipB.hidden=true;[sesPre,sesSkin,sesDec,sesArr].forEach(m=>{if(m)m.visible=false});focus=null;ghostFn=null;sel.clear();marks.clear();tmStop();resetAll()}}
+function sesTab(p){store('atlas.tab',p==='ses'?'ses':'');if(p==='ses'){if(!SES.on)sesSet(true)}else if(p&&SES.on)sesSet(false)}
+function sesTool(t,keep){SES.tool=t;SES.ver=null;if(t!=='cli')tmStop();sesT.classList.toggle('mini',!!t);sesT.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));if(!t){sesPaint();flyTo(HOME,bodyDist(),0)}else if(t==='mus'){if(SES.mk)sesMus(SES.mk,SES.sd,true);else{sesPaint();if(!keep)flyTo(HOME,bodyDist(),0)}}else{sesPaint();if(t==='hand'&&SES.col&&!SES.dz)sesFly(SES.col.h.p,SES.col.h.n,SES.R>.02?.17:.13);else if(t==='cli'&&!(SES.step===3))flyTo(HOME,bodyDist(),0)}sesRender();sesB.scrollTop=0}
+function sesReady(){SES.ready=true;offlineInit();if(store('atlas.tab')==='ses'&&!$('p-view').hidden&&!mv.on&&spread===0&&region===0){showPane('ses')}if(SES.want||(!$('p-ses').hidden)){SES.want=false;sesSet(true)}}
+/* касание модели */
+function sesTap(x,y){const T=SES.tool;if(T==='mus'){const id=pick(x,y),k=id>=0?keyOfPart(id):null;if(k)sesMus(k,sideOf(parts[id])||SES.sd,false,true);return}
+  if(T==='cli'&&SES.step!==1)return;
+  const w=stage.clientWidth,h=stage.clientHeight,nd=V3(x/w*2-1,1-y/h*2,.5).applyMatrix4(camera.projectionMatrixInverse).applyMatrix4(camera.matrixWorld),o=camera.position.clone(),d=nd.sub(o).normalize(),hit=skinRay(o,d);if(!hit)return;
+  if(hit.n.dot(d)>0)hit.n=skinNormal(hit.p,d,-1);
+  if(!T){SES.tool='hand';sesT.classList.add('mini');sesT.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==='hand'))}
+  if(SES.tool==='hand'){if(SES.dz){const J=[];DZ.forEach((z,j)=>{for(const sd of z.mid?[1]:[1,2]){const q=dzone(j,sd);if(q&&q.n.dot(hit.n)>-.2){const e=zoneD(q,hit.p)-q.r;if(e<.012)J.push([e,j,z.mid?0:sd])}}});if(J.length){J.sort((a,b)=>a[0]-b[0]);sesDz(J[0][1],J[0][2])}return}sesHand(hit)}
+  else{const S=SES.S,m={p:hit.p.toArray(),n:hit.n.toArray(),i:5,t:''},z=zoneAt(hit);m.z=z?z.id:'';m.sd=z?z.sd:sideAt(hit.p);const near=S.marks.findIndex(q=>v3a(q.p).distanceTo(hit.p)<.03);if(near>=0)SES.cur=near;else if(S.marks.length>=5){m.i=S.marks[SES.cur>=0?SES.cur:0].i;S.marks[SES.cur>=0?SES.cur:0]=m}else{S.marks.push(m);SES.cur=S.marks.length-1}SES.ver=null;sesSave();sesPaint();sesRender()}}
+/* ---------- общие куски ---------- */
+const mm=w=>w<.0015?'сразу под кожей':w<.0095?'с '+Math.round(w*1000)+' мм':'с '+(w*100).toFixed(1).replace('.',',')+' см';
+const noteBox=(cls,t,par,b)=>{const d=SE('div','snote '+cls,null,par);if(b)SE('b','',b,d);SE('span','',t,d);return d};
+const srcP=(ids,par,pre)=>{const p=SE('p','src',pre||'Источники: ',par);[...new Set(ids)].filter(k=>SSRC[k]).forEach((k,i)=>{if(i)p.append('; ');const a=SE('a','',SSRC[k].n,p);a.href=SSRC[k].u;a.target='_blank';a.rel='noopener'});return p};
+const btnR=(par,L)=>{const r=SE('div','srow',null,par);L.forEach(b=>{if(!b)return;const e=SE('button','btn'+(b[2]?' '+b[2]:''),b[0],r,b[1]);if(b[3]!=null)e.setAttribute('aria-pressed',b[3])});return r};
+const inPlan=(k,sd)=>SES.S.plan.findIndex(x=>x.k===k&&(bothK(k)||x.sd===sd));
+function planAdd(k,sd){const j=inPlan(k,sd);if(j>=0)SES.S.plan.splice(j,1);else SES.S.plan.push({k,sd:bothK(k)?0:sd,m:3});sesSave()}
+const goMove=(i,sd)=>{if(i<0)return;const sc=SCN[i];showPane('move');sesTab('move');if(sd)mv.side=sd;mv.mode='act';if(!mv.on)moveSet(true);mvScene(i);return sc};
+function sesRender(){const T=SES.tool;sesB.textContent='';sesB.hidden=!T;if(!T)return;({hand:rHand,pain:rPain,mus:rMus,cli:rCli})[T](sesB)}
+const soft=t=>{const y=sesB.scrollTop;t();sesB.scrollTop=y};
+/* ---------- под рукой ---------- */
+function sesHand(h){SES.dzCur=-1;SES.col=columnAt(h,SES.R);SES.zn=zoneAt(h);SES.dep=0;SES.hot=null;sesPaint();sesRender();sesB.scrollTop=0}
+function sesDep(w){SES.dep=w;const C=SES.col;let b=null;if(w>0)for(const g of C.L){if(g.w0<=w+.0004&&g.w1>=w-.0004&&(!b||(g.c0&&!b.c0)||(g.c0===b.c0&&g.w0>b.w0)))b=g}if(!b&&w>0)b=[...C.L].reverse().find(g=>g.w0<=w)||null;const ch=b!==SES.hot;SES.hot=b;return ch}
+function rHand(B){const C=SES.col;
+  const top=btnR(B,[['Палец',()=>{SES.R=.011;SES.dz=false;if(C)sesHand(C.h);else{sesPaint();sesRender()}},'',!SES.dz&&SES.R<.02],['Ладонь',()=>{SES.R=.036;SES.dz=false;if(C)sesHand(C.h);else{sesPaint();sesRender()}},'',!SES.dz&&SES.R>.02],['Опасные зоны',()=>{SES.dz=!SES.dz;SES.dzCur=-1;if(SES.dz)flyTo(HOME,bodyDist());sesPaint();sesRender()},'',SES.dz]]);
+  if(SES.dz){rDz(B);return}
+  if(!C){SE('p','slead','Коснитесь места на теле – покажу, что под ним лежит и на какой глубине.',B);return}
+  SE('h3','sh',SES.zn?SES.zn.n:'Выбранное место',B);
+  const dz=dzAt(C.h),dl=C.L.filter(g=>g.dg===2);
+  dz.forEach(j=>{const z=DZ[j];noteBox(z.l===2?'red':'amb',z.h,B,(z.l===2?'Не давить: ':'Мягко: ')+z.n.toLowerCase()+'. ')});
+  if(!dz.length&&dl.length)noteBox('amb','Под рукой '+dl.map(g=>g.n.toLowerCase()).slice(0,4).join(', ')+'. Давите плоско, при пульсе под пальцем или мурашках сместитесь.',B,'Рядом крупные сосуды или нервы. ');
+  const row=SE('div','scol',null,B),cv=SE('canvas','scut',null,row);cv.setAttribute('role','img');cv.setAttribute('aria-label','Срез тканей под рукой. Нажмите, чтобы увеличить');row.classList.toggle('big',!!SES.big);cv.addEventListener('click',()=>{SES.big=!SES.big;row.classList.toggle('big',SES.big);requestAnimationFrame(()=>cv._draw())});const ls=SE('div','slist',null,row);
+  const mx=Math.max(.02,Math.min(.09,C.L.length?Math.max(...C.L.slice(0,16).map(g=>Math.min(g.w1,.09))):.03));
+  const rows=[],hotF=()=>{rows.forEach(([g,e])=>e.setAttribute('aria-pressed',g===SES.hot));sectionDraw(cv,C,SES.hot?new Set(SES.hot.ids):null,SES.dep)};
+  const big=C.L.filter(g=>!(THIN.test(g.sys)&&!g.dg)),small=C.L.filter(g=>THIN.test(g.sys)&&!g.dg);
+  const add=(g,par)=>{const e=SE('button','sit',null,par,()=>{const same=SES.hot===g;SES.hot=same?null:g;SES.dep=same?0:Math.min(mx,(g.w0+Math.min(g.w1,mx))/2);sl.value=SES.dep/mx*1000;out();sesPaint();hotF()});e.setAttribute('aria-pressed',false);const i=SE('i','',null,e);i.style.background=secCol(g.p);const t=SE('span','',null,e);SE('b','',g.n+(g.dg?' ⚠':''),t);SE('small','',mm(g.w0),t);const bar=SE('u','',null,e),q=SE('s','',null,bar);q.style.left=Math.min(96,g.w0/mx*100)+'%';q.style.width=Math.max(4,Math.min(100-g.w0/mx*100,(g.w1-g.w0)/mx*100))+'%';q.style.background=secCol(g.p);rows.push([g,e])};
+  big.slice(0,14).forEach(g=>add(g,ls));if(!big.length)SE('p','cap','В модели здесь нет отдельных структур до кости.',ls);
+  if(small.length||big.length>14){const rest=big.slice(14).concat(small),b=SE('button','btn sm','Ещё мелкие ветви: '+rest.length,ls,()=>{b.remove();rest.forEach(g=>add(g,ls));hotF()})}
+  if(C.deep.length)SE('p','cap','Глубже: '+[...new Set(C.deep.map(orgN))].slice(0,6).join(', ')+'.',ls);
+  const sd=SE('div','sld',null,B);const lb=SE('label','','Глубина',sd);lb.htmlFor='sesDep';const sl=SE('input','',null,sd);sl.type='range';sl.id='sesDep';sl.min=0;sl.max=1000;sl.value=SES.dep/mx*1000;const o=SE('output','','',sd);
+  const out=()=>{o.textContent=SES.dep?(SES.dep*100).toFixed(1).replace('.',',')+' см':'–'};out();let raf=0;sl.addEventListener('input',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const ch=sesDep(sl.value/1000*mx);out();if(ch)sesPaint();hotF()})});
+  const ks=[];C.L.forEach(g=>{if(g.sys==='muscular')g.ids.forEach(i=>{const k=keyOfPart(i);if(k&&!ks.some(q=>q[0]===k))ks.push([k,sideOf(parts[i])||SES.sd])})});
+  if(ks.length){SE('p','cap','Открыть карточку мышцы:',B);const r=SE('div','scroll',null,B);ks.slice(0,8).forEach(([k,s])=>SE('button','btn',MK[k].n,r,()=>sesMus(k,s)))}
+  SE('p','src','Глубина измерена по модели худощавого человека: слой кожи и клетчатки около 5–10 мм. Если слой у клиента толще, всё лежит глубже. Мелкие сосуды и нервы у людей проходят по-разному.',B);
+  requestAnimationFrame(()=>{hotF()});cv._draw=hotF}
+function sesDz(j,sd){SES.dzCur=j;SES.dzSd=sd;sesPaint();const q=dzone(j,sd||1);if(q){const c=q.H.reduce((a,h)=>a.add(h.p),V3(0,0,0)).multiplyScalar(1/q.H.length);const v=DZ[j].v;sesFly(c,v?V3(v[0]*(sd===2?-1:1),v[1],v[2]).normalize():q.n,Math.max(.12,q.r*3.2,q.H.length>1?q.H[0].p.distanceTo(q.H[q.H.length-1].p)*.75:0))}sesRender();sesB.scrollTop=0}
+function rDz(B){const j=SES.dzCur;if(j<0){SE('p','slead','Коснитесь отмеченного места или выберите из списка.',B);const lg=SE('p','cap slg',null,B);lg.innerHTML='<i style="background:rgb(237,84,74)"></i>не давить <i style="background:rgb(245,173,64)"></i>плоско и мягко';const r=SE('div','chw',null,B);DZ.forEach((z,q)=>{const b=SE('button','btn',z.n,r,()=>sesDz(q,z.mid?0:(SES.dzSd||1)));b.style.borderColor=z.l===2?'#8a3f3b':'#7a5c2c'})}
+  else{const z=DZ[j];SE('h3','sh',z.n,B);noteBox(z.l===2?'red':'amb',z.h,B,z.l===2?'Не давить. ':'Плоско и мягко. ');SE('p','stx',z.w,B);btnR(B,[['‹ Все зоны',()=>{SES.dzCur=-1;sesPaint();flyTo(HOME,bodyDist());sesRender()}],z.mid?null:[SES.dzSd===2?'Показать слева':'Показать справа',()=>sesDz(j,SES.dzSd===2?1:2)]])}
+  SE('p','src','Опасная зона – не запрет касаться: широкое мягкое давление обычно допустимо. Описания составлены по источнику и анатомии модели, врач их не проверял.',B);srcP(['abmp','ny'],B)}
+/* ---------- где болит ---------- */
+const PKIND=['ноет','острая','жжёт','немеет, мурашки','отдаёт'];
+const SUBK={rf:'quad',vmo:'quad',bfem:'ham',semisp:'nkExt',splen:'nkExt'};
+function painVers(m){const h={p:v3a(m.p),n:v3a(m.n)},C=columnAt(h,.022),sd=m.sd||sideAt(h.p)||SES.sd,loc=[],o={loc,ref:[],nrv:[],root:ROOT[m.z]||''};
+  C.L.filter(g=>g.sys==='muscular').forEach(g=>g.ids.forEach(i=>{const k=keyOfPart(i);if(k&&!loc.some(q=>q.k===k)&&loc.length<5&&g.w0<.034)loc.push({k,sd:sideOf(parts[i])||sd,w:g.w0})}));
+  for(const k in REF)if(REF[k][0].includes(m.z))o.ref.push({k,sd,both:loc.some(q=>q.k===k||SUBK[k]===q.k),s:REF[k][1]});o.ref.sort((a,b)=>b.both-a.both);
+  NRV.forEach(n=>{if(n.z.includes(m.z))o.nrv.push(n)});return o}
+function rPain(B){const S=SES.S;if(!S.marks.length){SES.cur=-1;SE('p','slead','Пусть клиент покажет место – коснитесь его на модели. Можно отметить до пяти мест.',B);return}
+  if(SES.cur<0||SES.cur>=S.marks.length)SES.cur=S.marks.length-1;const r=SE('div','scroll',null,B);S.marks.forEach((m,i)=>{const b=SE('button','btn',(m.z?ZN[m.z][1]:'Место')+sideTx(m.sd),r,()=>{SES.cur=i;SES.ver=null;sesPaint();sesFly(v3a(m.p),v3a(m.n),.3);sesRender()});b.setAttribute('aria-pressed',i===SES.cur)});
+  const m=S.marks[SES.cur],sl=SE('div','sld',null,B),lb=SE('label','','Сила',sl);lb.htmlFor='sesInt';const s=SE('input','',null,sl);s.type='range';s.id='sesInt';s.min=0;s.max=10;s.step=1;s.value=m.i;const o=SE('output','',m.i+' из 10',sl);s.addEventListener('input',()=>{m.i=+s.value;o.textContent=m.i+' из 10';sesSave();sesPaint()});
+  const kr=SE('div','scroll',null,B);PKIND.forEach(k=>{const b=SE('button','btn',k,kr,()=>{m.t=m.t===k?'':k;sesSave();soft(sesRender)});b.setAttribute('aria-pressed',m.t===k)});SE('button','btn','Убрать место',kr,()=>{S.marks.splice(SES.cur,1);SES.cur=S.marks.length-1;SES.ver=null;sesSave();sesPaint();sesRender()});
+  const V=painVers(m),g=m.z?ZN[m.z][0]:'',fl=(FLAGS[g]||[]);
+  if(fl.length){const d=SE('details','sdet red',null,B);SE('summary','','Сначала исключить: '+fl.map(f=>FLAG[f].n.toLowerCase()).join('; '),d);fl.forEach(f=>{const p=SE('p','stx',null,d);SE('b','',FLAG[f].n+'. ',p);p.append(FLAG[f].t)});srcP(fl.map(f=>FLAG[f].s),d);d.addEventListener('toggle',()=>{SES.fl=d.open});d.open=!!SES.fl}
+  const sect=(t,L,cap)=>{if(!L.length)return;SE('h3','sh2',t,B);if(cap)SE('p','cap',cap,B);L.forEach(x=>{const on=SES.ver&&(x.k?SES.ver.k===x.k:SES.ver.n===x.n),d=SE('div','sver'+(on?' on':''),null,B),b=SE('button','svb',null,d,()=>{SES.ver=on?null:x.k?{k:x.k,sd:x.sd,z:REF[x.k]?REF[x.k][0]:[]}:{n:x.n,rx:x.rx,sd:m.sd,z:x.z};sesPaint();if(SES.ver){const mk=x.k?musSpot(x.k,x.sd):null;if(mk){const a=v3a(m.p),c=mk.p.clone().add(a).multiplyScalar(.5),nn=mk.n.clone().add(v3a(m.n));sesFly(c,nn.lengthSq()>.15?nn.normalize():mk.n,Math.max(.22,a.distanceTo(mk.p)*.75))}}soft(sesRender)});SE('b','',x.k?MK[x.k].n:x.n,b);SE('small','',x.k?(x.w!=null?mm(x.w):'')+(x.both?'лежит здесь же':'')||'лежит в другом месте':x.w,b);if(on&&x.k){btnR(d,[['Как работать',()=>sesMus(x.k,x.sd)],[inPlan(x.k,x.sd)>=0?'В плане ✓':'В план',()=>{planAdd(x.k,x.sd);soft(sesRender)}]])}})};
+  const nerve=()=>{if(V.nrv.length||V.root){sect('Нервы',V.nrv.map(n=>({n:n.n,w:n.w,rx:n.rx,z:n.z})));if(V.root)SE('p','stx','Кожа здесь обычно связана с корешком '+V.root+'. У людей границы отличаются.',B)}},num=m.t===PKIND[3]||m.t===PKIND[2];
+  if(num){noteBox('amb','При онемении и жжении сначала проверяют нерв. Если онемение или слабость нарастают – к врачу.',B);nerve()}
+  sect('Мышцы в этом месте',V.loc);sect('Мышцы, которые могут отдавать сюда',V.ref.slice(0,12),'Фиолетовым на модели – куда обычно отдаёт выбранная мышца.');if(!num)nerve();
+  const ts=(TST[g]||[]).map(t=>scnById(t)).filter(i=>i>=0);if(ts.length){SE('h3','sh2','Чем проверить',B);const q=SE('div','scroll',null,B);ts.forEach(i=>SE('button','btn',SCN[i].n,q,()=>goMove(i,m.sd||2)))}
+  SE('p','src','Это версии для проверки, не диагноз. Карты отражённой боли составлены по наблюдениям, а поиск болезненных точек руками разные специалисты повторяют плохо.',B);srcP([...new Set(V.ref.flatMap(x=>x.s))].concat(V.root?['derm']:[],['rel']),B)}
+/* ---------- мышца ---------- */
+const POSI={pr:'<path d="M2 17h20M4 17v3M20 17v3"/><path d="M8 13.500h12.500l1 2"/><circle cx="5" cy="13.700" r="2"/>',su:'<path d="M2 17h20M4 17v3M20 17v3"/><path d="M8 13.500h12.500V11"/><circle cx="5" cy="13.200" r="2"/>',si:'<path d="M2 17h20M4 17v3M20 17v3"/><path d="M8 13c2-2.500 5-2.500 7 0l2.500-1.500L21 14"/><circle cx="5" cy="12.500" r="2"/>',se:'<circle cx="11" cy="5" r="2"/><path d="M11 8.500v6h5.500V20M8 14.500h3M8 20v-5.500"/>'};
+function sesMus(k,sd,quiet,stay){if(!MK[k])return;SES.mk=k;SES.sd=sd||SES.sd||2;SES.ref=SES.ref&&!!REF[k];if(SES.tool!=='mus'){SES.tool='mus';sesT.classList.add('mini');sesT.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==='mus'))}
+  const m=musSpot(k,SES.sd);sesPaint();if(m&&!stay){const ids=sesParts(k,SES.sd),b=new THREE.Box3();const {B}=partBoxes();ids.forEach(i=>{const q=i*6;b.expandByPoint(V3(B[q],B[q+1],B[q+2]));b.expandByPoint(V3(B[q+3],B[q+4],B[q+5]))});const s=b.getSize(V3(0,0,0)).length()*.42;sesFly(b.getCenter(V3(0,0,0)).lerp(m.p,m.v?.12:.5),m.v||m.n,Math.max(.12,Math.min(.42,s)))}
+  sesRender();sesB.scrollTop=0}
+function rMus(B){if(!SES.mk){const q=SE('input','sq',null,B);q.type='search';q.placeholder='Название мышцы';q.autocomplete='off';q.value=SES.q;const L=SE('div','',null,B),draw=()=>{L.textContent='';const s=SES.q.trim().toLowerCase();MGR.forEach(([n,ks])=>{const f=ks.filter(k=>MK[k]&&(!s||(MK[k].n+' '+((TECH[k]||{}).m||'')).toLowerCase().includes(s)));if(!f.length)return;SE('h3','sh2',n,L);const w=SE('div','chw',null,L);f.forEach(k=>SE('button','btn',MK[k].n,w,()=>sesMus(k,SES.sd)))});if(!L.childElementCount)SE('p','cap','Такой мышцы нет в списке.',L)};q.addEventListener('input',()=>{SES.q=q.value;draw()});draw();SE('p','cap','Можно коснуться мышцы на модели.',B);return}
+  const k=SES.mk,sd=SES.sd,t=TECH[k]||{},m=musSpot(k,sd),both=bothK(k);
+  btnR(B,[['‹ Список',()=>{SES.mk=null;SES.ref=false;sesPaint();flyTo(HOME,bodyDist());sesRender()}],both?null:['Справа',()=>sesMus(k,2),'',sd===2],both?null:['Слева',()=>sesMus(k,1),'',sd===1]]);
+  SE('h3','sh',MK[k].n,B);
+  if(t.no)noteBox('gry','Руками отдельно не прорабатывается. Работают движением и дыханием.',B);else if(t.adv)noteBox('red',t.d,B,'Только после отдельного обучения. ');
+  if(t.p){const r=SE('div','sps',null,B);t.p.forEach(p=>{const e=SE('span','',null,r);e.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+POSI[p]+'</svg>';e.append(TPOS[p])});if(t.h)SE('span','hnd',THND[t.h],r)}
+  const it=(h,x)=>{if(!x)return;const p=SE('p','stx',null,B);SE('b','',h+' ',p);p.append(x)};
+  if(!t.no&&m&&(m.dz.length||m.risk.length)){const z=m.dz.map(j=>DZ[j]);noteBox(z.some(q=>q.l===2)?'red':'amb',(m.risk.length?'Близко: '+[...new Set(m.risk)].slice(0,5).join(', ').toLowerCase()+'. ':'')+z.map(q=>q.n+': '+q.h.charAt(0).toLowerCase()+q.h.slice(1)).join(' '),B,'Осторожно. ')}
+  if(!t.no&&!t.adv)it('Как.',t.d);
+  it('Проверить себя.',t.c);
+  const sc=sceneFor(k);
+  btnR(B,[[inPlan(k,sd)>=0?'В плане ✓':'В план',()=>{planAdd(k,sd);soft(sesRender)},inPlan(k,sd)>=0?'':'pri'],REF[k]?[SES.ref?'Скрыть зоны боли':'Куда отдаёт',()=>{SES.ref=!SES.ref;sesPaint();if(SES.ref){const Z=REF[k][0].map(id=>zone(id,sd)).filter(Boolean),b=new THREE.Box3().expandByPoint(m.p);let n=m.n.clone();Z.forEach(z=>{z.H.forEach(h=>b.expandByPoint(h.p));n.add(z.n)});sesFly(b.getCenter(V3(0,0,0)),n.lengthSq()>.2?n.normalize():m.n,Math.max(.2,b.getSize(V3(0,0,0)).length()*.6))}soft(sesRender)},'',SES.ref]:null,sc>=0?['Показать движение',()=>goMove(sc,sd)]:null,['Показать клиенту',()=>cliOpen([[k,sd]],0)]]);
+  if(SES.ref&&REF[k]){SE('p','stx','Фиолетовым – куда чаще отдаёт: '+REF[k][0].map(id=>ZN[id][1].toLowerCase()).join(', ')+'.',B);srcP(REF[k][1],B)}
+  if(m&&m.dep!=null&&!t.no)it('Глубина.',(m.dep<.004?'Почти сразу под кожей':'Начинается '+mm(m.dep))+(m.over.length?', сверху '+[...new Set(m.over)].slice(0,3).join(', ').toLowerCase():'')+'. По модели худощавого человека.');
+  it('Где лежит.',PALP[k]);
+  SE('p','src','Белые стрелки – ход волокон, кольцо – удобное место для руки: оба посчитаны по модели. Положение и приём – обычная практика массажа, не лечебное назначение; врач тексты не проверял.',B)}
+/* ---------- клиент ---------- */
+const STEPN=['Опрос','Жалоба','До','План','После','Итог'];
+const askRes=S=>{let g=-1;const L=[[],[],[]];ASK.forEach(q=>{if(S.ask[q.id]===1){L[q.g].push(q);g=Math.max(g,q.g)}});return{g,L,left:ASK.filter(q=>S.ask[q.id]==null).length}};
+function rCli(B){const S=SES.S,st=SE('div','scroll sst',null,B);STEPN.forEach((n,i)=>{const b=SE('button','btn',(i+1)+'. '+n,st,()=>sesStep(i));b.setAttribute('aria-pressed',i===SES.step);if(i===SES.step)setTimeout(()=>{st.scrollLeft=b.offsetLeft-st.clientWidth/2+b.offsetWidth/2},40)});[cAsk,cPain,()=>cTest(B,'t0'),cPlan,cAfter,cSum][SES.step](B)}
+function sesStep(i){SES.step=i;if(i!==3)tmStop();sesPaint();if(i!==3)flyTo(HOME,bodyDist(),S0az());else if(SES.S.plan.length)planFly();sesRender();sesB.scrollTop=0}
+const S0az=()=>{const m=SES.S.marks;let z=0;m.forEach(q=>z+=q.n[2]);return z<0?Math.PI:0};
+const nextB=(B,i,t)=>btnR(B,[i>0?['‹ '+STEPN[i-1],()=>sesStep(i-1)]:null,i<5?[t||STEPN[i+1]+' ›',()=>sesStep(i+1),'pri']:null]);
+function field(B,ph,v,fn,area){const e=SE(area?'textarea':'input','sq',null,B);e.placeholder=ph;e.value=v||'';if(area)e.rows=2;e.setAttribute('aria-label',ph);e.addEventListener('input',()=>fn(e.value));return e}
+function cAsk(B){const S=SES.S;field(B,'Имя или номер клиента',S.name,v=>{S.name=v;sesSave()});
+  const L=sesList(),old=L.length?[['Прошлые сеансы: '+L.length,()=>rOld()]]:[];btnR(B,[...old,['Новый сеанс',()=>{SES.S=newS();SES.cur=-1;SES.step=0;sesSave();sesPaint();sesRender()}]]);
+  const R=askRes(S);if(R.g>=0){for(let g=2;g>=0;g--)if(R.L[g].length){const d=SE('div','snote '+['gry','amb','red'][g],null,B);SE('b','',ASKG[g]+'. ',d);R.L[g].forEach(q=>SE('span','sbl',q.t+' – '+q.a.charAt(0).toLowerCase()+q.a.slice(1),d))}}else if(!R.left)noteBox('grn','Причин отложить сеанс по ответам не видно. Опрос не заменяет врача.',B);
+  [2,1,0].forEach(g=>{SE('h3','sh2',['Мелочи, важные для приёма','Здоровье','Сегодня'][g],B);ASK.filter(q=>q.g===g).forEach(q=>{const r=SE('div','sask',null,B);SE('span','',q.q,r);const s=SE('div','seg',null,r);[['Нет',0],['Да',1]].forEach(([n,v])=>{const b=SE('button',v?'y':'',n,s,()=>{S.ask[q.id]=v;sesSave();soft(sesRender)});b.setAttribute('aria-pressed',S.ask[q.id]===v)})})});
+  if(R.left)btnR(B,[['Остальное – «нет»',()=>{ASK.forEach(q=>{if(S.ask[q.id]==null)S.ask[q.id]=0});sesSave();sesRender();sesB.scrollTop=0}]]);
+  nextB(B,0);SE('p','src','Данные о здоровье хранятся только в этом браузере и никуда не отправляются. Вместо имени лучше номер. Чтобы вести такие записи, нужно согласие клиента.',B);srcP(ASK.flatMap(q=>q.s),B)}
+function rOld(){const B=sesB;B.textContent='';btnR(B,[['‹ К опросу',()=>sesRender()],['Сохранить копию в файл',()=>dl('atlas-seansy.json',JSON.stringify({v:2,list:sesList()}))]]);const fi=SE('input','',null,B);fi.type='file';fi.accept='.json,application/json';fi.hidden=true;fi.addEventListener('change',()=>{const f=fi.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t),A=Array.isArray(d.list)?d.list.filter(x=>x&&x.v===2&&x.id&&Array.isArray(x.marks)&&Array.isArray(x.plan)):[],L=sesList(),have=new Set(L.map(x=>x.id));A.forEach(x=>{if(!have.has(x.id))L.push(Object.assign(newS(),x))});L.sort((a,b)=>b.id-a.id);store(SKEY+'.list',L);rOld()}).catch(()=>noteBox('red','Файл не подошёл.',B))});btnR(B,[['Загрузить копию',()=>fi.click()]]);
+  sesList().forEach((x,i)=>{const d=SE('details','sdet',null,B);SE('summary','',(x.name||'Без имени')+' · '+dt(x)+' · '+painTx(x),d);SE('pre','spre',sumText(x),d);btnR(d,[['Повторить план',()=>{const S=SES.S;S.name=x.name;S.plan=x.plan.map(p=>({k:p.k,sd:p.sd,m:p.m})).filter(p=>MK[p.k]);sesSave();sesStep(3)}],['Удалить',()=>{const L=sesList();L.splice(i,1);store(SKEY+'.list',L);rOld()}]])});B.scrollTop=0}
+const dt=x=>new Date(x.date).toLocaleDateString('ru-RU'),mxI=(x,f)=>x.marks.length?Math.max(...x.marks.map(m=>m[f]==null?-1:m[f])):-1,painTx=x=>{const a=mxI(x,'i'),b=mxI(x,'i2');return a<0?'без жалоб':'боль '+a+(b>=0?' → '+b:'')+' из 10'};
+function cPain(B){const S=SES.S;SE('p','slead',S.marks.length?'Коснитесь модели, чтобы добавить место.':'Коснитесь на модели места, где болит.',B);S.marks.forEach((m,i)=>{const r=SE('div','sln',null,B);SE('span','',(m.z?ZN[m.z][1]:'Место')+sideTx(m.sd)+' – '+m.i+' из 10'+(m.t?', '+m.t:''),r);SE('button','btn sm','Разобрать',r,()=>{SES.cur=i;sesTool('pain');sesFly(v3a(m.p),v3a(m.n),.3)});SE('button','btn sm','×',r,()=>{S.marks.splice(i,1);sesSave();sesPaint();soft(sesRender)}).setAttribute('aria-label','Убрать')});field(B,'Со слов клиента: когда началось, что усиливает',S.note,v=>{S.note=v;sesSave()},true);nextB(B,1)}
+const TRES=['свободно','ограничено','больно'];
+function cTest(B,f){const S=SES.S,g=[...new Set(S.marks.map(m=>m.z?ZN[m.z][0]:''))],sug=[...new Set(g.flatMap(x=>TST[x]||[]))],used=Object.keys(f==='t1'?S.t0:Object.assign({},S.t0)),ids=[...new Set(used.concat(f==='t1'?[]:sug))];
+  if(f==='t0')SE('p','slead',ids.length?'Попросите сделать движение и отметьте, как получилось.':'Отметьте место боли – предложу движения для проверки, или добавьте их сами.',B);
+  ids.forEach(id=>{const i=scnById(id);if(i<0)return;const d=SE('div','stst',null,B),h=SE('div','sln',null,d);SE('b','',SCN[i].n,h);SE('button','btn sm','Как делать',h,()=>goMove(i,2));(ONE.test(id)?[0]:[2,1]).forEach(sd=>{const r=SE('div','sln',null,d);SE('span','cap',sd===2?'Правая':sd?'Левая':'Получилось',r);const s=SE('div','seg',null,r);TRES.forEach((n,v)=>{const cur=(S[f][id]||{})[sd],b=SE('button',v?'y':'g',n,s,()=>{const o=S[f][id]=S[f][id]||{};if(o[sd]===v)delete o[sd];else o[sd]=v;if(!Object.keys(o).length)delete S[f][id];sesSave();soft(sesRender)});b.setAttribute('aria-pressed',cur===v);if(f==='t1'&&(S.t0[id]||{})[sd]===v)b.classList.add('was')})})});
+  if(f==='t0'){const all=SCN.map((s,i)=>[s,i]).filter(([s])=>/^te_/.test(s.id||'')&&!ids.includes(s.id)),sl=SE('select','sq',null,B);sl.setAttribute('aria-label','Добавить движение');SE('option','','Добавить движение…',sl).value='';all.forEach(([s])=>{SE('option','',s.n,sl).value=s.id});sl.addEventListener('change',()=>{if(sl.value){S.t0[sl.value]=S.t0[sl.value]||{[ONE.test(sl.value)?0:2]:0};sesSave();soft(sesRender)}});nextB(B,2)}}
+const tmF=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function planFly(){const P=SES.S.plan,L=SES.tm?[P[SES.tm.i]]:P,b=new THREE.Box3(),n=V3(0,0,0);L.forEach(x=>{const m=x&&musSpot(x.k,x.sd||2);if(m){b.expandByPoint(m.p);n.add(m.n)}});if(!b.isEmpty())sesFly(b.getCenter(V3(0,0,0)),n.lengthSq()>.1?n.normalize():V3(0,0,1),Math.max(.26,b.getSize(V3(0,0,0)).length()*.8))}
+let tmH=0,tmA=null;function tmStop(){if(tmH)clearInterval(tmH);tmH=0;SES.tm=null}
+function tmGo(i){const P=SES.S.plan;if(!P[i]){tmStop();sesPaint();sesRender();return}SES.tm={i,left:P[i].m*60,run:true};if(!tmH)tmH=setInterval(()=>{const T=SES.tm;if(!T||!T.run)return;T.left--;const e=$('sesTm');if(e)e.textContent=tmF(Math.max(0,T.left));if(T.left<=0){SES.S.plan[T.i].d=1;sesSave();tmBeep();tmGo(T.i+1)}},1000);sesPaint();planFly();sesRender()}
+function tmBeep(){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}try{tmA=tmA||new(window.AudioContext||window.webkitAudioContext)();const o=tmA.createOscillator(),g=tmA.createGain();o.frequency.value=660;g.gain.value=.12;o.connect(g);g.connect(tmA.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,tmA.currentTime+.5);o.stop(tmA.currentTime+.5)}catch(e){}}
+function cPlan(B){const S=SES.S,P=S.plan,T=SES.tm,R=askRes(S);if(R.g===2)noteBox('red','По ответам опроса сеанс начинать нельзя. Вернитесь к первому шагу.',B,'Стоп. ');else if(R.g===1)noteBox('amb',R.L[1].map(q=>q.t+': '+q.a.charAt(0).toLowerCase()+q.a.slice(1)).join(' '),B,'Сначала согласовать с врачом. ');
+  if(T){const x=P[T.i],d=SE('div','stm',null,B);SE('b','',keyTitle(x.k,x.sd),d);const e=SE('span','',tmF(Math.max(0,T.left)),d);e.id='sesTm';btnR(d,[[T.run?'Пауза':'Дальше',()=>{T.run=!T.run;soft(sesRender)}],[T.i+1<P.length?'Следующая':'Закончить',()=>{P[T.i].d=1;sesSave();tmGo(T.i+1)},'pri'],['Стоп',()=>{tmStop();sesPaint();sesRender()}]]);const t=TECH[x.k]||{};if(t.d)SE('p','stx',t.d,B)}
+  if(!P.length)SE('p','slead','Добавьте мышцы: из версий «Где болит» или из списка.',B);
+  P.forEach((x,i)=>{const r=SE('div','sln'+(T&&T.i===i?' cur':''),null,B),b=SE('button','slk',keyTitle(x.k,x.sd)+(x.d?' ✓':''),r,()=>sesMus(x.k,x.sd||2));b.title='Как работать';const s=SE('div','seg',null,r);SE('button','','–',s,()=>{x.m=Math.max(1,x.m-1);sesSave();soft(sesRender)}).setAttribute('aria-label','Меньше');SE('span','',x.m+' мин',s);SE('button','','+',s,()=>{x.m=Math.min(30,x.m+1);sesSave();soft(sesRender)}).setAttribute('aria-label','Больше');SE('button','btn sm','↑',r,()=>{if(i){P.splice(i-1,0,P.splice(i,1)[0]);if(T)tmStop();sesSave();sesPaint();soft(sesRender)}}).setAttribute('aria-label','Выше');SE('button','btn sm','×',r,()=>{P.splice(i,1);if(T)tmStop();sesSave();sesPaint();soft(sesRender)}).setAttribute('aria-label','Убрать')});
+  if(P.length)SE('p','cap','Всего '+P.reduce((a,x)=>a+x.m,0)+' мин',B);
+  btnR(B,[['Добавить мышцу',()=>{SES.mk=null;sesTool('mus')}],P.length&&!T&&R.g!==2?['Начать',()=>{P.forEach(x=>{delete x.d});tmGo(0)},'pri']:null,P.length?['Показать клиенту',()=>cliOpen(P.map(x=>[x.k,x.sd||2]),0)]:null]);nextB(B,3)}
+function cAfter(B){const S=SES.S;if(S.marks.length)SE('p','slead','Сколько боли осталось?',B);S.marks.forEach(m=>{if(m.i2==null)m.i2=m.i;const s=SE('div','sld',null,B);SE('label','',(m.z?ZN[m.z][1]:'Место')+sideTx(m.sd),s).style.gridColumn='1 / -1';SE('span','cap','было '+m.i,s);const r=SE('input','',null,s),o=SE('output','','стало '+m.i2,s);r.type='range';r.min=0;r.max=10;r.value=m.i2;r.setAttribute('aria-label','Боль после');r.addEventListener('input',()=>{m.i2=+r.value;o.textContent='стало '+m.i2;sesSave();sesPaint()})});sesSave();
+  if(Object.keys(S.t0).length){SE('h3','sh2','Повторите движения',B);SE('p','cap','Рамкой отмечено, как было до сеанса.',B);cTest(B,'t1')}
+  field(B,'Заметка: реакция, что дать домой',S.after,v=>{S.after=v;sesSave()},true);nextB(B,4)}
+function sumText(S){const L=[],R=askRes(S);L.push('Клиент: '+(S.name||'без имени'),'Дата: '+dt(S));for(let g=2;g>=0;g--)if(R.L[g].length){L.push(ASKG[g]+':');R.L[g].forEach(q=>L.push('– '+q.t+': '+q.a))};
+  if(S.marks.length){L.push('','Боль:');S.marks.forEach(m=>L.push('– '+(m.z&&ZN[m.z]?ZN[m.z][1]:'место')+sideTx(m.sd)+': '+m.i+(m.i2!=null?' → '+m.i2:'')+' из 10'+(m.t?', '+m.t:'')))}if(S.note)L.push('Со слов клиента: '+S.note);
+  const T=Object.keys(S.t0);if(T.length){L.push('','Движения:');T.forEach(id=>{const i=scnById(id);if(i<0)return;const q=[0,2,1].map(sd=>{const a=(S.t0[id]||{})[sd],b=(S.t1[id]||{})[sd];return a==null&&b==null?'':(sd===2?'справа ':sd?'слева ':'')+(a==null?'–':TRES[a])+(b==null?'':' → '+TRES[b])}).filter(Boolean).join('; ');if(q)L.push('– '+SCN[i].n+': '+q)})}
+  if(S.plan.length){L.push('','Работа:');S.plan.forEach(x=>{if(MK[x.k])L.push('– '+keyTitle(x.k,x.sd)+', '+x.m+' мин')})}if(S.after)L.push('','Заметка: '+S.after);return L.join('\n')}
+function dl(n,t){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:/json$/.test(n)?'application/json':'text/plain;charset=utf-8'}));a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){}}
+function cSum(B){const S=SES.S,L=sesList(),nm=(S.name||'').trim().toLowerCase(),prev=nm?L.filter(x=>(x.name||'').trim().toLowerCase()===nm&&x.id!==S.id):[];
+  if(prev.length){SE('h3','sh2','Динамика',B);const t=SE('table','stb',null,B),r0=SE('tr','',null,t);['Дата','До','После','Работа'].forEach(x=>SE('th','',x,r0));[S,...prev.slice(0,5)].forEach(x=>{const r=SE('tr','',null,t);SE('td','',x===S?'сегодня':dt(x),r);const a=mxI(x,'i'),b=mxI(x,'i2');SE('td','',a<0?'–':a,r);SE('td','',b<0?'–':b,r);SE('td','',x.plan.filter(p=>MK[p.k]).map(p=>MK[p.k].n).slice(0,3).join(', ')||'–',r)})}
+  SE('pre','spre',sumText(S),B);const msg=SE('p','cap','',B);msg.setAttribute('aria-live','polite');
+  btnR(B,[['Сохранить сеанс',()=>{const A=sesList().filter(x=>x.id!==S.id);A.unshift(JSON.parse(JSON.stringify(S)));store(SKEY+'.list',A.slice(0,300));msg.textContent=sesList().some(x=>x.id===S.id)?'Сохранено в этом браузере.':'Браузер не дал сохранить – скопируйте текст.'},'pri'],['Скопировать',()=>{const t=sumText(S),ok=()=>{msg.textContent='Скопировано.'};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(ok).catch(()=>{const a=SE('textarea','',t,document.body);a.select();try{document.execCommand('copy');ok()}catch(e){msg.textContent='Выделите текст и скопируйте вручную.'}a.remove()})}],['Файл',()=>dl('seans-'+S.date.slice(0,10)+'.txt',sumText(S))]]);
+  btnR(B,[['‹ '+STEPN[4],()=>sesStep(4)],['Новый сеанс',()=>{SES.S=newS();SES.cur=-1;SES.step=0;sesSave();sesPaint();sesRender()}]]);SE('p','src','Отметки субъективны: их сравнивают у одного и того же человека.',B)}
+/* ---------- экран для клиента ---------- */
+const cliE=$('cliScr');
+function cliOpen(L,i){SES.cli={L,i};document.body.classList.add('cli');cliE.hidden=false;cliShow()}
+function cliShow(){const c=SES.cli,[k,sd]=c.L[c.i],t=TECH[k]||{};if(!SES.on){showPane('ses');sesSet(true)}SES.ref=false;SES.mk=k;SES.sd=sd;SES.tool='mus';cliE.textContent='';sesPaint();sesArrows([]);sesDecals([]);const m=musSpot(k,sd);if(m)sesFly(m.p.clone().addScaledVector(m.n,-.02),m.v||m.n,.34);
+  SE('h2','',t.m||MK[k].n,cliE);SE('p','',t.s||'',cliE);const sc=sceneFor(k);btnR(cliE,[c.L.length>1?['‹',()=>{c.i=(c.i+c.L.length-1)%c.L.length;cliShow()}]:null,c.L.length>1?['›',()=>{c.i=(c.i+1)%c.L.length;cliShow()}]:null,sc>=0?['Показать движение',()=>cliMove(sc,sd),'pri']:null,['Закрыть',cliClose]])}
+function cliMove(i,sd){const c=SES.cli,k=c.L[c.i][0],t=TECH[k]||{};SES.tool='mus';goMove(i,sd);cliE.textContent='';SE('h2','',SCN[i].n,cliE);SE('p','','Ярким выделены мышцы, которые работают.',cliE);btnR(cliE,[['Показать мышцу',()=>{showPane('ses');sesTab('ses');cliShow()},'pri'],['Закрыть',cliClose]])}
+function cliClose(){document.body.classList.remove('cli');cliE.hidden=true;SES.cli=null;if(!SES.on){showPane('ses');sesTab('ses')}else{sesT.classList.add('mini');sesPaint();sesRender()}}
+new ResizeObserver(()=>{const c=sesB.querySelector('canvas');if(c&&c._draw&&SES.col)c._draw()}).observe(sesB);
+
+/* ================= работа без интернета (только на сайте) ================= */
+function offlineInit(){const v=window.ATLAS_V,B=$('offl');if(!v||!B)return;B.hidden=false;const p=SE('p','cap','',B),say=t=>{p.textContent=t};
+  if(location.protocol!=='https:'&&!/^(localhost|127\.)/.test(location.hostname)){p.textContent='Без интернета атлас работает, если открыть его по защищённому адресу: ';const a=SE('a','','https://'+location.host,p);a.href='https://'+location.host+location.pathname;a.style.color='var(--accent)';return}
+  if(!('serviceWorker'in navigator)||!window.caches){say('Этот браузер не умеет хранить атлас для работы без интернета.');return}
+  say('Сохраняю атлас для работы без интернета…');
+  const list=()=>{const L=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','app.js'+AV,'lib/three.min.js','lib/OrbitControls.js','data/manifest.json'+AV,'data/vcap.png'+AV,'data/sesskin.png'+AV];M.systems.forEach(s=>L.push('data/'+s[0]+'.png'+AV));try{catBuild().forEach(P=>L.push('data/thumbs/'+P.id+'.jpg'+AV))}catch(e){}return L};
+  navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.t==='saved')say(d.bad?'Не всё сохранилось ('+d.bad+' файлов): откройте атлас ещё раз с интернетом.':'Готово: атлас откроется и без интернета. Чтобы держать под рукой, добавьте страницу на главный экран.')});
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{const w=r.active;if(w)w.postMessage({t:'save',v:AV,list:list()});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}).catch(()=>say('Не получилось сохранить атлас для работы без интернета.'))}
+
+window.__atlas={skinData,SES,sesSet,sesTool,sesTap,sesHand,sesMus,sesDz,sesStep,sesPaint,sesRender,columnAt,musSpot,zone,dzone,zoneAt,ZN,DZ,TECH,REF,NRV,ASK,MGR,sceneFor,painVers,cliOpen,cliClose,showPane,sesTab,skinRay,get M(){return M},vcap:()=>VCAP&&VCAP.t,vcapOn:v=>{if(VCAP){VCAP.off=!v}},vcapDump:()=>{const o={};for(const id of FLD_SYS){const m=meshes[id];if(m&&m.geometry.attributes.fz){const a=m.geometry.attributes.fz.array;let b='';for(let i=0;i<a.length;i+=8192)b+=String.fromCharCode.apply(null,a.subarray(i,i+8192));o[id]=btoa(b)}}return o},mvApply:k=>mvApply(k),get parts0(){return parts},catBuild:()=>catBuild().map(P=>P.id+':'+P.ids.length),catApply:id=>{catApply(id);snap()},catIds:()=>catBuild().map(P=>P.id),sk2Rebuild:it=>{SK2IT=it;SK2=null;sk2Build();dirty=true},layers:ids=>{LAYERS.forEach(l=>setLayer(l,ids.includes(l.id)));focus=null;paint()},fly:(t,d,az,pol)=>{flyTo(new THREE.Vector3(t[0],t[1],t[2]),d,az,pol);snap()},ghost:on=>{ghostFn=on&&catCur?catCur.gf:null;paint()},setSk2:v=>{U.uSk2.value=v?1:0;dirty=true},get meshes(){return meshes},get U(){return U},setSUV:v=>{SUV=v},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,pick,hidden,paint,LAYERS,setLayer,stage,U};
 })();

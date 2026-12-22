@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Атлас тела 3D</title>
-<meta name="claude:search" content="Интерактивный 3D-атлас тела человека: около 3900 структур – скелет, мышцы в семи слоях с местами креплений, брюшная стенка по слоям (косые, прямая, поперечная мышцы с апоневрозами), суставы и связки, органы с кровоснабжением, сердце, сосуды, лимфатическая система, мозг, нервы, железы, глаз в цвете (оболочки, радужка, хрусталик, сетчатка с сосудами и жёлтым пятном), ухо, кожа – с русскими и латинскими названиями. Модель вращается, раздвигается на части и раскладывается на плоскости (exploded view), режется плоскостью среза, подписывается выносками; есть поиск, группы структур, тренировка с вопросами, сохранённые виды, режим для съёмки ролика и вопросы ИИ-помощнику. Тёмный интерфейс в духе анатомических приложений.">
+<meta name="claude:search" content="Интерактивный 3D-атлас тела человека: около 3900 структур – скелет, мышцы в семи слоях с местами креплений, брюшная стенка по слоям (косые, прямая, поперечная мышцы с апоневрозами), суставы и связки, органы с кровоснабжением, сердце, сосуды, лимфатическая система, мозг, нервы, железы, глаз в цвете (оболочки, радужка, хрусталик, сетчатка с сосудами и жёлтым пятном), ухо, кожа – с русскими и латинскими названиями. Модель вращается, раздвигается на части и раскладывается на плоскости (exploded view), режется плоскостью среза, подписывается выносками; есть поиск, группы структур, тренировка с вопросами, сохранённые виды, режим для съёмки ролика и вопросы ИИ-помощнику. Тёмный интерфейс в духе анатомических приложений. Режим «Сеанс» для массажиста: что лежит под рукой и на какой глубине, опасные зоны, где болит и какие мышцы и нервы могут быть причиной, приём для каждой мышцы, опрос и противопоказания, план, результат до и после, экран для клиента.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1017">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -162,6 +165,8 @@ body.reel #catBar{display:none}
     <div id="log"></div>
     <form class="ask" id="askForm"><input id="askIn" type="text" placeholder="Вопрос по анатомии…" autocomplete="off"><button class="btn" type="button" id="bMic" hidden aria-label="Диктовать">Голос</button><button class="btn pri" type="submit">Спросить</button></form>
   </section>
+  <button type="button" id="sesFlip" hidden aria-label="Повернуть модель другой стороной">⟲ Повернуть</button>
+  <section id="cliScr" hidden aria-live="polite"></section>
   <button type="button" id="reelExit" hidden aria-label="Выйти из режима съёмки">×</button>
   <div id="fail" hidden>Не удалось запустить 3D. Откройте страницу в браузере с поддержкой WebGL.</div>
 </main>
@@ -198,8 +203,119 @@ body.reel #catBar{display:none}
 #tabs{display:flex;border-top:1px solid var(--line);padding:0 6px calc(2px + env(safe-area-inset-bottom))}
 #tabs button{flex:1;background:transparent;border:0;border-top:2px solid transparent;padding:7px 2px 6px;font-size:12px;color:var(--muted);white-space:nowrap}
 #tabs button[aria-selected="true"]{color:var(--text);border-top-color:var(--accent)}
+/* ---------- сеанс ---------- */
+#tabs button{flex:1 1 auto}
+body.ses .pane{max-height:47vh}
+#p-ses{gap:0;padding-top:8px;overflow:hidden}
+#sesTools{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
+#sesTools button{display:grid;grid-template-columns:28px 1fr;column-gap:9px;align-items:center;text-align:left;border:1px solid var(--line);background:#19222f;border-radius:12px;padding:9px 11px;min-height:62px}
+#sesTools svg{width:26px;height:26px;color:var(--accent);grid-row:1/3}
+#sesTools b{font-weight:600;font-size:14.5px;line-height:1.2;align-self:end}
+#sesTools small{color:var(--muted);font-size:11.5px;line-height:1.25;align-self:start}
+#sesTools.mini{grid-template-columns:repeat(4,auto);gap:5px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+#sesTools.mini button{display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;min-height:0;padding:5px 4px;border-radius:9px;background:transparent}
+#sesTools.mini svg{width:19px;height:19px;color:var(--muted)}
+#sesTools.mini b{font-size:12px;font-weight:500;align-self:center;white-space:nowrap}
+#sesTools.mini small{display:none}
+#sesTools button[aria-selected="true"]{background:#223044;border-color:#3f6a73}
+#sesTools button[aria-selected="true"] svg{color:var(--accent)}
+#sesBody{flex:1;min-height:0;overflow-y:auto;margin:0 -16px;padding:9px 16px 12px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+#sesBody>*,#sesBody .slist>*{flex:none}
+#sesBody p{margin:0}
+.srow{display:flex;flex-wrap:wrap;gap:6px}
+.chw{display:flex;flex-wrap:wrap;gap:6px}
+#sesBody .btn{padding:7px 11px;font-size:13px}
+#sesBody .btn.sm{padding:5px 9px;font-size:12.5px}
+#sesBody .btn[aria-pressed="true"]{background:#1f3a42;border-color:#3f7f80}
+.slead{font-size:14.5px;color:#c9d3e0}
+.sh{font:600 17px/1.25 var(--f-body);margin:2px 0 0;text-wrap:balance}
+.sh2{font:600 13.5px/1.3 var(--f-body);margin:8px 0 0}
+.stx{font-size:13.5px;line-height:1.42;color:#c9d3e0}
+.stx b{color:var(--text);font-weight:600}
+.snote{border-radius:10px;padding:8px 11px;font-size:13.5px;line-height:1.4;border:1px solid var(--line);background:#19222f}
+.snote b{font-weight:600}
+.snote.red{border-color:#8a3f3b;background:#2d191b}.snote.red b{color:#ff9a90}
+.snote.amb{border-color:#7a5c2c;background:#2a2216}.snote.amb b{color:#f5c26a}
+.snote.grn{border-color:#2f6b4d;background:#14271f}
+.sbl{display:block}.sbl+.sbl{margin-top:4px}
+.scol{display:grid;grid-template-columns:minmax(118px,38%) 1fr;gap:10px;align-items:start}
+.scut{width:100%;height:232px;border-radius:10px;border:1px solid var(--line);display:block;position:sticky;top:0}
+.scol.big{grid-template-columns:1fr}.scol.big .scut{height:300px;position:static}
+.slist{display:flex;flex-direction:column;min-width:0}
+.sit{display:grid;grid-template-columns:10px 1fr;gap:1px 8px;align-items:center;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:6px 4px;border-radius:0}
+.sit i{width:9px;height:9px;border-radius:50%}
+.sit span{min-width:0;display:flex;gap:8px;justify-content:space-between;align-items:baseline}
+.sit b{font-weight:500;font-size:13px;line-height:1.25;overflow-wrap:break-word;hyphens:auto;min-width:0}
+.sit small{color:var(--muted);font-size:11.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sit u{grid-column:2;position:relative;height:3px;background:#1c2636;border-radius:2px;text-decoration:none}
+.sit s{position:absolute;top:0;bottom:0;border-radius:2px;text-decoration:none}
+.sit[aria-pressed="true"]{background:#1d3038}
+.slist .btn{margin-top:6px;align-self:flex-start;color:var(--muted)}
+.slg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 5px 0 10px}.slg i:first-child{margin-left:0}
+.sdet{border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13.5px}
+.sdet summary{cursor:pointer;font-size:13.5px;line-height:1.35}
+.sdet.red{border-color:#8a3f3b;background:#2d191b}
+.sdet[open] summary{margin-bottom:7px}
+.sdet .stx+.stx{margin-top:7px}
+.sdet .src{margin-top:7px}
+.sver{border:1px solid var(--line);border-radius:10px;margin-bottom:-2px}
+.sver.on{border-color:#7d5fc0;background:#1c1a2c}
+.svb{display:block;width:100%;text-align:left;background:transparent;border:0;padding:7px 11px}
+.svb b{display:block;font-weight:500;font-size:13.5px;line-height:1.3}
+.svb small{display:block;color:var(--muted);font-size:12px;line-height:1.35;margin-top:1px}
+.sver .srow{padding:0 11px 9px}
+.sq{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:16px;color:var(--text);resize:vertical}
+.sps{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:13px;color:var(--text);align-items:center}
+.sps span{display:flex;align-items:center;gap:5px}
+.sps svg{width:22px;height:22px;color:var(--accent)}
+.sps .hnd::before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid var(--accent)}
+.sask{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:0 0 8px;font-size:13.5px;line-height:1.35}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:none;align-items:stretch}
+.seg button{border:0;background:transparent;padding:7px 11px;font-size:13px;color:var(--muted);min-width:36px}
+.seg button+button,.seg span+button,.seg button+span{border-left:1px solid var(--line)}
+.seg span{padding:7px 8px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:#223044;color:var(--text)}
+.seg button.y[aria-pressed="true"]{background:#5a2b2b;color:#ffd9d4}
+.seg button.g[aria-pressed="true"]{background:#1f4a37;color:#cdf5de}
+.seg button.was{box-shadow:inset 0 0 0 1.5px #6d83a3;border-radius:7px}
+.sln{display:flex;gap:7px;align-items:center;font-size:13.5px}
+.sln>span:first-child,.sln>b,.sln .slk{flex:1;min-width:0;text-align:left}
+.slk{background:transparent;border:0;padding:6px 0;font-weight:500;line-height:1.3}
+.sln.cur .slk{color:var(--accent)}
+.stst{display:flex;flex-direction:column;gap:5px;border-bottom:1px solid var(--line);padding-bottom:9px}
+.stst .sln b{font-weight:500}
+.stm{border:1px solid #3f7f80;background:#14262a;border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.stm>b{font-weight:600;font-size:15px}
+.stm>span{font:600 24px/1 var(--f-body);font-variant-numeric:tabular-nums}
+.stm .srow{grid-column:1/-1}
+.spre{white-space:pre-wrap;font:400 13px/1.45 var(--f-body);margin:0;border:1px solid var(--line);border-radius:10px;padding:9px 11px;overflow-wrap:anywhere}
+.stb{border-collapse:collapse;font-size:13px;width:100%}
+.stb th,.stb td{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.stb th{color:var(--muted);font-weight:500}
+#sesFlip{position:absolute;right:10px;top:8px;border:1px solid var(--line);background:rgba(20,27,37,.88);border-radius:999px;padding:7px 12px;font-size:13px}
+body.ses #labels{display:none}
+#cliScr{position:absolute;left:0;right:0;bottom:0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));background:linear-gradient(rgba(11,16,23,0),rgba(11,16,23,.94) 22%);text-align:center;display:flex;flex-direction:column;gap:9px;align-items:center}
+#cliScr h2{font:600 25px/1.2 var(--f-body);margin:0;text-wrap:balance}
+#cliScr p{font-size:18px;line-height:1.4;margin:0 0 6px;max-width:34ch;color:#dbe3ee;text-wrap:balance}
+#cliScr .srow{justify-content:center}
+#cliScr .btn{padding:10px 17px;font-size:15.5px;border-radius:12px;background-color:rgba(20,27,37,.85)}
+#cliScr .btn.pri{background:var(--accent)}
+body.cli #panel,body.cli .head,body.cli #legend,body.cli #legcap,body.cli #labels,body.cli .hint,body.cli #card,body.cli #sesFlip,body.cli #cmpLab,body.cli #catBar{display:none!important}
+@media (min-width:700px){
+ body.ses{display:grid;grid-template-columns:1fr minmax(340px,42%);grid-template-rows:1fr auto}
+ body.ses #panel{display:contents}
+ body.ses #stage{grid-area:1/1;min-width:0}
+ body.ses .pane{grid-area:1/2;max-height:none;min-height:0;background:var(--panel);border-left:1px solid var(--line);padding-top:12px}
+ body.ses #tabs{grid-area:2/1/3/3;background:var(--panel)}
+ body.ses.cli{grid-template-columns:1fr}
+ body.ses.cli #panel{display:none!important}
+ #sesTools:not(.mini){grid-template-columns:1fr}
+}
+body.ses .head p{display:none}
+body.ses #bCat,body.ses #bFind,body.ses #bAsk,body.ses #bUnhide,body.ses #bUnhideAll{display:none!important}
 </style>
 <footer id="panel">
+  <div class="pane" id="p-ses" hidden><div id="sesTools" role="tablist" aria-label="Сеанс"></div><div id="sesBody" hidden></div></div>
   <div class="pane" id="p-view">
     <div class="scroll" id="views">
       <button class="btn" type="button" data-a="0" aria-pressed="true">Спереди</button>
@@ -301,10 +417,12 @@ body.reel #catBar{display:none}
   <div class="pane" id="p-more" hidden>
     <div class="scroll"><button class="btn pri" type="button" id="bReel">Режим съёмки</button><button class="btn" type="button" id="bSave">Сохранить вид</button><button class="btn" type="button" id="bReset">Сбросить всё</button></div>
     <ul class="vlist" id="vlist"></ul>
+    <div id="offl" hidden></div>
     <p class="cap">Режим съёмки убирает панели, вращает модель, раздвигает структуры и раскладывает их на плоскости. Выход – крестик в углу. Повторное нажатие на вкладку сворачивает панель.</p>
     <p class="src">Модель: BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; ноги и таз от поясницы до пальцев стопы, руки и плечевой пояс (кости, хрящи, связки, сумки, мышцы, сухожилия, фасции, артерии, вены и нервы) – <a href="https://anatomytool.org/node/63936">«Open3DModel – Lower limb»</a> и <a href="https://anatomytool.org/node/63906">«Open3DModel – Upper limb»</a>, Open3D project, Jan Kooloos, RadboudUMC, Eungyeol Lee, LUMC et al., AnatomyTOOL.org, CC BY-SA, геометрия упрощена и перенесена в позу этой модели, левые конечности – зеркальная копия правых; позвоночник от атланта до XI грудного позвонка с дисками, суставами и связками, рёбра, рёберные хрящи и грудина, глубокие мышцы спины, межрёберные мышцы, мышцы и фасции стенки живота, тазовое дно и промежность (мышцы, фасции, сосуды и нервы) – модели «Muscles of thorax and abdomen» и «Pelvic floor and perineum» проекта <a href="https://anatomytool.org/node/63858">Open3DModel</a>, Open3D project, LUMC et al., AnatomyTOOL.org, CC BY-SA, геометрия упрощена и перенесена в позу этой модели, левая сторона – зеркальная копия правой; кости черепа (кроме решётчатой, зубов и слуховых косточек) и нижние носовые раковины – <a href="https://anatomytool.org/node/63927">«Open3DModel – Skull»</a>, Open3D project, Matty Spinder, UMC Utrecht, Emily Fong, AnatomyTOOL.org, CC BY-SA, форма плавно подогнана к голове этой модели; суставы, связки, сумки, лимфатические узлы, крепления мышц, мышцы шеи, поверхностные мышцы спины, лица и жевательные, зубы и решётчатая кость, сосуды головы и шеи, фасции, нервы, сосуды глазницы и рисунок артерий сетчатки – Z-Anatomy, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; женская анатомия (органы малого таза, мочевой пузырь, молочные железы) – K. Browne, H. Schlehlein, Human Reference Atlas / HuBMAP, «3D Reference Organ Set for Female v1.5», 2023, <a href="https://doi.org/10.48539/HBM352.BTSQ.586">doi:10.48539/HBM352.BTSQ.586</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, совмещена с тазом и грудной клеткой этой модели. Геометрия упрощена и подогнана; глазное яблоко построено по анатомическим размерам; язычная, верхняя щитовидная и задняя ушная артерии проведены схематично по ориентирам, связка надколенника построена схематично по местам крепления; правая длинная мышца шеи – зеркальная копия левой. Учебный прототип, не для диагностики.</p>
   </div>
   <nav id="tabs" role="tablist">
+    <button type="button" role="tab" data-p="ses" aria-selected="false">Сеанс</button>
     <button type="button" role="tab" data-p="view" aria-selected="true">Обзор</button>
     <button type="button" role="tab" data-p="layers" aria-selected="false">Слои</button>
     <button type="button" role="tab" data-p="clip" aria-selected="false">Срез</button>
@@ -314,8 +432,9 @@ body.reel #catBar{display:none}
   </nav>
 </footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="app.js?v=12"></script>
+<script>window.ATLAS_V="13"</script>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
