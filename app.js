@@ -67,8 +67,8 @@ float zaxY(float y){float u=clamp((y-.95)/.08,0.,6.999);int j=int(u);return mix(
 /* нижний край грудной клетки (таблица по |x| и выносу вперёд): ниже него на 10 см ткани плавно перестают следовать за уровнем рёбер */
 float ybt(float ax,float dz){float u=clamp(ax/.03,0.,6.999),v=clamp((dz+.1)/.04,0.,6.999);int i=int(u),j=int(v);float fu=u-float(i),fv=v-float(j);return mix(mix(uWb[i*8+j],uWb[(i+1)*8+j],fu),mix(uWb[i*8+j+1],uWb[(i+1)*8+j+1],fu),fv);}
 float wpY(vec3 p){float y=p.y,ax=abs(p.x);if(y<.98||y>1.5||ax>.22)return y;float u=clamp((y-.95)/.08,0.,6.999);int j=int(u);float f=u-float(j);vec4 A=mix(uWa[j],uWa[j+1],f);float zx=mix(uWz[j],uWz[j+1],f),yb=ybt(ax,p.z-zx),m=smoothstep(yb-.1,yb+.005,y)*(1.-smoothstep(1.44,1.5,y))*(1.-smoothstep(.17,.22,ax));return y+m*(A.x*clamp(p.z-zx,0.,A.z)+A.y*clamp(ax-.02,0.,A.w));}
-/* уровень шеи: лицо, челюсть и передние ткани над гортанью идут вместе с головой */
-float nkY(vec3 p){return p.y+max(0.,uNy.y-p.y)*smoothstep(1.48,1.53,p.y)*smoothstep(.06,.1,p.z-uNy.z);}
+/* уровень шеи: лицо, челюсть и ткани под подбородком идут вместе с головой */
+float nkY(vec3 p){return p.y+max(0.,uNy.y-p.y)*smoothstep(1.462,1.497,p.y)*smoothstep(.055,.085,p.z-uNy.z);}
 vec4 spT(float r,float j){return texture2D(tSp,vec2((j+.5)/128.,(r+.5)/6.));}
 float spU(float y){return clamp((y-.8)/.01,0.,126.999);}
 void spAt(float r,float u,out vec4 q,out vec4 s){float j=floor(u),f=u-j;q=normalize(mix(spT(r,j),spT(r,j+1.),f));s=mix(spT(r+1.,j),spT(r+1.,j+1.),f);}
@@ -99,17 +99,17 @@ if(uMove>.5){vec4 s1=texture2D(tSk,vec2(uv.x,uv.y*.5));float yq=vO.y,wL=0.,wA=0.
   vec4 P4=vec4(p,1.),N4=vec4(n0,0.);
   /* новая кожа (тест): у точки до четырёх костей – корпус, ключица, лопатка, плечо; смешиваются повороты (двойные кватернионы), а не положения */
   if(uSk2>.5&&skw.w<.499){int o2=vO.x*uGH[0].x>0.?0:5;vec4 R=vec4(0.,0.,0.,1e-6),D=vec4(0.);mat4 m0=uBone[0];
-   float wH=skw.w/.49;R=m2q(m0)*skw.x;D=qmul(vec4(m0[3].xyz,0.),m2q(m0))*(.5*skw.x);dqAdd(R,D,uBone[1+o2],skw.y);dqAdd(R,D,uBone[2+o2],skw.z);dqAdd(R,D,uBone[3+o2],wH);
-   float kD=md<1.5&&bA<1.5&&bB>2.5?uSk2K:1.;vec3 pL=(m0*P4).xyz*skw.x+(uBone[1+o2]*P4).xyz*skw.y+(uBone[2+o2]*P4).xyz*skw.z+(uBone[3+o2]*P4).xyz*wH;
+   float wH=skw.w/.49;/* после округления сумма весов не равна 1 – без деления вся мышца сдвигалась к началу координат на миллиметры и мялась */vec4 kw=vec4(skw.xyz,wH);kw/=max(kw.x+kw.y+kw.z+kw.w,1e-4);wH=kw.w;R=m2q(m0)*kw.x;D=qmul(vec4(m0[3].xyz,0.),m2q(m0))*(.5*kw.x);dqAdd(R,D,uBone[1+o2],kw.y);dqAdd(R,D,uBone[2+o2],kw.z);dqAdd(R,D,uBone[3+o2],wH);
+   float kD=md<1.5&&bA<1.5&&bB>2.5?uSk2K:1.;vec3 pL=(m0*P4).xyz*kw.x+(uBone[1+o2]*P4).xyz*kw.y+(uBone[2+o2]*P4).xyz*kw.z+(uBone[3+o2]*P4).xyz*wH;
    float L=length(R);R/=L;D/=L;vec3 t=2.*(R.w*D.xyz-D.w*R.xyz+cross(R.xyz,D.xyz));p=mix(pL,p+2.*cross(R.xyz,cross(R.xyz,p)+R.w*p)+t,kD);n0=n0+2.*cross(R.xyz,cross(R.xyz,n0)+R.w*n0);}
   else if(md<1.5){vec4 s2=texture2D(tSk,vec2(uv.x,uv.y*.5+.5));float w=smoothstep(.12,.92,dot(p-s1.xyz,s2.xyz)/max(s2.w,1e-4));
    mat4 mB=uBone[iB];p=mix((uBone[iA]*P4).xyz,(mB*P4).xyz,w);n0=mix((uBone[iA]*N4).xyz,(mB*N4).xyz,w);}
   else if(md<2.5||v5){int sI=sd>1.5?1:0;vec3 ha=uHA[sI],el=uEL[sI],ea=uEa[sI];float fx=uHd[sI].w;vec3 qg=p-uGH[sI];float dq=dot(qg,ha),rr=length(qg-ha*dq);mat4 bS=uBone[iA],bH=uBone[int(3.1+so)];float trH=dot(bS[0].xyz,bH[0].xyz)+dot(bS[1].xyz,bH[1].xyz)+dot(bS[2].xyz,bH[2].xyz),angH=acos(clamp((trH-1.)*.5,-1.,1.)),WH=max(.035,.5*(v5?min(rr,.06):rr)*angH);
   /* мышцы вокруг плечевого сустава: чем выше поднята рука и дальше точка от оси плеча, тем шире переход – иначе задняя дельтовидная рвётся */float w1=bA>2.5?1.:smoothstep(-WH,WH,dq),ws=0.;if(v5){/* с внутренней стороны плеча (к грудной стенке) переход к туловищу ближе к оси: грудная стенка рядом с опущенной рукой остаётся с туловищем */float cm=smoothstep(.3,.8,dot(qg-ha*dq,vec3(sI==0?-1.:1.,0.,0.))/max(rr,1e-4))*(1.-smoothstep(.15,.22,dq));w1*=1.-smoothstep(mix(.055,.04,cm),mix(.08,.055,cm),rr)*(1.-smoothstep(.28,.36,dq));/* у сосудов подмышки вес плеча не больше, чем у окружающих тканей (fz) */w1=min(w1,fz);
-   /* у лопатки (слой толщиной ~4 см по обе стороны от её плоскости) сосуды идут вместе с лопаткой */vec4 scA=uSc[sI*3],scB=uSc[sI*3+1],scC=uSc[sI*3+2];vec3 qs=p-scA.xyz;float dn=abs(dot(qs,scB.xyz)),re=length(vec2(dot(qs,scC.xyz)/scA.w,dot(qs,cross(scB.xyz,scC.xyz))/scB.w));ws=(1.-smoothstep(.035,.06,dn))*(1.-smoothstep(1.,1.25,re));wA=bA>1.5?1.:max(w1,ws);}float We=max(.03,.7*abs(dot(p-el,uNf[sI]))*abs(fx)),w2=smoothstep(-We,We,dot(p-el,ha));int iH=int(3.1+so);
+   /* у лопатки (слой толщиной ~4 см по обе стороны от её плоскости) сосуды идут вместе с лопаткой */vec4 scA=uSc[sI*3],scB=uSc[sI*3+1],scC=uSc[sI*3+2];vec3 qs=p-scA.xyz;float dn=abs(dot(qs,scB.xyz)),re=length(vec2(dot(qs,scC.xyz)/scA.w,dot(qs,cross(scB.xyz,scC.xyz))/scB.w));ws=(1.-smoothstep(.035,.06,dn))*(1.-smoothstep(1.,1.25,re));wA=bA>1.5?1.:max(w1,ws);}float We=max(.03,.95*abs(dot(p-el,uNf[sI]))*abs(fx)),w2=smoothstep(-We,We,dot(p-el,ha));int iH=int(3.1+so);
    float ae=fx*w2,ce=cos(ae),se=sin(ae);vec3 r=p-el;vec4 Pe=vec4(el+r*ce+cross(ea,r)*se+ea*dot(ea,r)*(1.-ce),1.),Ne=vec4(n0*ce+cross(ea,n0)*se+ea*dot(ea,n0)*(1.-ce),0.);
    vec3 pP=(uBone[iA]*P4).xyz,nP=(uBone[iA]*N4).xyz;if(ws>0.){mat4 bL=uBone[int(2.1+so)];pP=mix(pP,(bL*P4).xyz,ws);nP=mix(nP,(bL*N4).xyz,ws);}
-   p=pP*(1.-w1)+(uBone[iH]*Pe).xyz*w1;n0=nP*(1.-w1)+(uBone[iH]*Ne).xyz*w1;}
+   p=pP*(1.-w1)+(uBone[iH]*Pe).xyz*w1;n0=nP*(1.-w1)+(uBone[iH]*Ne).xyz*w1;/* поверхностные вены плеча (код дельтовидной): у места впадения (fz) плавно переходят к туловищу – стык не рвётся */if(!v5&&fz<.999){p=mix(P4.xyz,p,fz);n0=mix(N4.xyz,n0,fz);yq=vO.y;wA=fz;}}
   else if(md<3.5){p=(uBone[iA]*P4).xyz;n0=(uBone[iA]*N4).xyz;}
   else{vec3 hp=uHip[sJ],kn=uKn[sJ],fm=uFm[sJ];vec2 lg=sd>1.5?uLeg.zw:uLeg.xy;float rh=lg.x-uPv.x-uPv.y,W1=max(.05,.7*(pw.z<hp.z?min(length(pw.yz-hp.yz),abs(pw.z-hp.z)+uGW):abs(pw.z-hp.z))*abs(rh)),W2=max(.04,(pw.z>kn.z?1.15:.7)*abs(kn.z-pw.z)*abs(lg.y)),w1=bB>.5?1.:smoothstep(-W1,W1,dot(pw-hp,fm)),w2=bB>1.5?1.:bB>.5?0.:smoothstep(-W2,W2,dot(pw-kn,fm)),w3=bB>2.5?1.:bB>.5?0.:1.-smoothstep(uAk[sJ].y-.015,uAk[sJ].y+.03,pw.y);w1=min(w1,fz);wL=w1;
    /* отведение и поворот бедра: ширина перехода зависит от удаления от оси бедра, иначе ягодичные и напрягатель фасции рвутся у вертела */vec2 hb0=sd>1.5?uHab.zw:uHab.xy;vec3 rq=pw-hp;float hd=dot(rq,fm),rp=length(rq-fm*hd),WX=max(W1,.7*rp*max(abs(hb0.x),abs(hb0.y))),w1x=min(bB>.5?1.:smoothstep(-WX,WX,hd),fz);
@@ -142,7 +142,7 @@ if(uMove>.5){vec4 s1=texture2D(tSk,vec2(uv.x,uv.y*.5));float yq=vO.y,wL=0.,wA=0.
  /* шея и корпус гнутся цепочкой: у каждого уровня высоты свой поворот, ось позвоночника непрерывна; кость берёт значение своего уровня целиком */
  {float nu=spU(nkY(rig?rp:vO));vec4 q,s;spAt(0.,nu,q,s);p=s.xyz+qrot(q,p-vec3(0.,.8+nu*.01,uNy.z));n0=qrot(q,n0);}
  {vec4 q,s;spAt(2.,tu,q,s);vec3 pt=s.xyz+qrot(q,p-vec3(0.,.8+tu*.01,s.w));float k=1.-wL;p=mix(p,pt,k);n0=mix(n0,qrot(q,n0),k);}
- float pa=(uPv.x+uPv.y)*(1.-wL)*(s1.w>.5?1.:smoothstep(.74,.8,rig?rp.y:yq));if(abs(pa)>1e-4){float cP=cos(pa),sP=sin(pa);vec2 dp=p.yz-uHip[0].yz;p.yz=uHip[0].yz+vec2(dp.x*cP-dp.y*sP,dp.x*sP+dp.y*cP);n0.yz=vec2(n0.y*cP-n0.z*sP,n0.y*sP+n0.z*cP);}
+ float pa=(uPv.x+uPv.y)*(1.-wL)*(s1.w>.5?1.:smoothstep(.6,.66,rig?rp.y:yq));if(abs(pa)>1e-4){float cP=cos(pa),sP=sin(pa);vec2 dp=p.yz-uHip[0].yz;p.yz=uHip[0].yz+vec2(dp.x*cP-dp.y*sP,dp.x*sP+dp.y*cP);n0.yz=vec2(n0.y*cP-n0.z*sP,n0.y*sP+n0.z*cP);}
  /* контакт бедра с животом: при сильном сгибании в тазобедренном бедро и низ живота сминаются по плоскости-биссектрисе, а не проходят друг сквозь друга */
  if(uHC>0.&&!rig&&rgM<4.&&vO.y<1.34&&(cMd<.5||cMd>3.5&&cMd<4.5&&cBB<.5)){int j=cMd>3.5?cJ:(p.x*uHip[0].x>0.?0:1);vec3 hq=uHip[j];vec2 lj=j==1?uLeg.zw:uLeg.xy;float ca=cos(lj.x),sa=sin(lj.x);vec2 dk=uKn[j].yz-hq.yz,dT=normalize(vec2(dk.x*ca-dk.y*sa,dk.x*sa+dk.y*ca));
   float pt=uPv.x+uPv.y;vec2 bs=dT+vec2(cos(pt),sin(pt));float bl=length(bs);
@@ -200,7 +200,7 @@ else if(vC.a>.62)c=mix(c,vec3(.35,.79,.54),.6);
 float al=uOpacity;if(glass){al=clamp((vK<22.5?.12:vK<23.5?.2:.4)+fr*.5+pow(max(dot(n,normalize(L+v)),0.),64.)*.8,0.,.95);if(vC.a>.93)al=max(al,.62);}
 if(uGP>1.5){c=mix(c,vec3(.80,.87,.95),.5)*(.75+.5*fr);al=clamp(.05+fr*.5,0.,.55);}gl_FragColor=vec4(c,al);}`;
 const FSP=`precision highp float;${CLIP}varying float vP;varying vec3 vW;void main(){if(uClipOn>.5&&dot(vW,uClip.xyz)>uClip.w)discard;float p=floor(vP+.5);gl_FragColor=vec4(mod(p,256.)/255.,floor(p/256.)/255.,0.,1.);}`;
-const FDA={color:[1,1,1],uv:[0,0],uv2:[0,0],fz:[1]};
+const FDA={color:[1,1,1],uv:[0,0],uv2:[0,0],fz:[1],skw:[0,0,0,1]};
 function mat(opacity,po,gp){return new THREE.ShaderMaterial({defaultAttributeValues:FDA,uniforms:Object.assign({uOpacity:{value:opacity},uGP:{value:gp||0}},U),vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide,transparent:opacity<1||!!gp,depthWrite:opacity>=1&&!gp,polygonOffset:!!po,polygonOffsetFactor:-1,polygonOffsetUnits:-4})}
 const pickMat=new THREE.ShaderMaterial({defaultAttributeValues:FDA,uniforms:Object.assign({uGP:{value:-1}},U),vertexShader:VS,fragmentShader:FSP,side:THREE.DoubleSide});
 const pickRT=new THREE.WebGLRenderTarget(1,1);
@@ -286,7 +286,7 @@ function zaxY(y){const W=U.uWz.value,u=Math.max(0,Math.min(6.999,(y-.95)/.08)),j
 function ybt(ax,dz){const B=U.uWb.value,u=Math.max(0,Math.min(6.999,ax/.03)),v=Math.max(0,Math.min(6.999,(dz+.1)/.04)),i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j;return(B[i*8+j]*(1-fu)+B[(i+1)*8+j]*fu)*(1-fv)+(B[i*8+j+1]*(1-fu)+B[(i+1)*8+j+1]*fu)*fv}
 function wpY(x,y,z){const ax=Math.abs(x),S3=THREE.MathUtils.smoothstep;if(y<.98||y>1.5||ax>.22)return y;const W=U.uWa.value,Z=U.uWz.value,u=Math.max(0,Math.min(6.999,(y-.95)/.08)),j=Math.floor(u),f=u-j,l=(a,b)=>a+(b-a)*f,zx=l(Z[j],Z[j+1]),yb=ybt(ax,z-zx),m=S3(y,yb-.1,yb+.005)*(1-S3(y,1.44,1.5))*(1-S3(ax,.17,.22));
   return y+m*(l(W[j].x,W[j+1].x)*Math.max(0,Math.min(l(W[j].z,W[j+1].z),z-zx))+l(W[j].y,W[j+1].y)*Math.max(0,Math.min(l(W[j].w,W[j+1].w),ax-.02)))}
-function nkY(x,y,z){const N=U.uNy.value,S3=THREE.MathUtils.smoothstep;return y+Math.max(0,N.y-y)*S3(y,1.48,1.53)*S3(z-N.z,.06,.1)}
+function nkY(x,y,z){const N=U.uNy.value,S3=THREE.MathUtils.smoothstep;return y+Math.max(0,N.y-y)*S3(y,1.462,1.497)*S3(z-N.z,.055,.085)}
 function spInit(){if(!M.rig2)return;const B=M.rig2.br,S3=THREE.MathUtils.smoothstep,y0=B[0][0],y1=B[B.length-1][0];SPB=new Float32Array(SPN*2*4);
   for(let j=0;j<SPN;j++){const y=SPY0+j*SPDY;let k=0;while(k<B.length-2&&B[k+1][0]<y)k++;const a=B[k],b=B[k+1],f=Math.max(0,Math.min(1,(y-a[0])/(b[0]-a[0])));for(let c=0;c<3;c++){SPB[j*4+c]=a[1+c]+(b[1+c]-a[1+c])*f;SPB[(SPN+j)*4+c]=a[4+c]+(b[4+c]-a[4+c])*f}SPB[j*4+3]=S3(y,y0-.03,y0)*(1-S3(y,y1,y1+.03))}}
 const _spU={get tr(){return U.uTr.value},get tw(){return U.uTw.value},get pv(){return U.uPv.value},get nk(){return U.uNk.value}};
@@ -304,7 +304,7 @@ function spApply(S,row,idx,v){const d=spGet(S).d,u=Math.max(0,Math.min(126.999,(
   _spq.set(l(a),l(a+1),l(a+2),l(a+3)).normalize();const zc=row===0?U.uNy.value.z:l(a2+3);v.y-=SPY0+u*SPDY;v.z-=zc;v.applyQuaternion(_spq);v.x+=l(a2);v.y+=l(a2+1);v.z+=l(a2+2);return v}
 function trunkPt(v,S,yq,wL,unc){S=S||_spU;const kL=1-(wL||0),ti=yq==null?wpY(v.x,v.y,v.z):yq;
   if(kL>0){if(kL<1)_sv2.copy(v);spApply(S,2,ti,v);if(kL<1)v.lerp(_sv2,1-kL)}
-  const pv=S.pv,pa=pv?(pv.x+pv.y)*kL*(yq==null||unc?THREE.MathUtils.smoothstep(ti,.74,.8):1):0;if(pa){const H=U.uHip.value[0];rotYZ(v,H.y,H.z,pa)}return v}
+  const pv=S.pv,pa=pv?(pv.x+pv.y)*kL*(yq==null||unc?THREE.MathUtils.smoothstep(ti,.6,.66):1):0;if(pa){const H=U.uHip.value[0];rotYZ(v,H.y,H.z,pa)}return v}
 const _hf=new THREE.Vector3(),_hn=new THREE.Vector3(),_hw=new THREE.Vector3(),_hx=new THREE.Vector3();
 /* кисть: сгибание пальцев дугой от пястно-фаланговых суставов, затем сгибание и отведение в запястье – как в шейдере */
 const _ho=new THREE.Vector3(),_ht=new THREE.Vector3(),_hq=new THREE.Vector3(),_hy=new THREE.Vector3(),_hz=new THREE.Vector3();
@@ -353,11 +353,17 @@ function sk2Build(){if(SK2||!M.rig)return;const _t0=performance.now();const sk=m
   SK2={W,WP,reg:new Set(),wv:new Map()};const g=meshes.muscular.geometry,mp=g.attributes.position.array,sw=g.attributes.skw.array,gi=g.index.array;
   {let io=0;for(let i=0;i<parts.length;i++){const p=parts[i];if(p.sysId!=='muscular')continue;p._io=io;io+=p.n}}
   /* веса костей сглаживаются по сетке мышцы: без резких скачков между соседними вершинами поверхность не рвётся при больших углах в плече */
-  parts.forEach((p,i)=>{if(!sk2Region(p))return;SK2.reg.add(i);const n=p.v,w=new Float32Array(n*4);
+  const WM=new Map();parts.forEach((p,i)=>{if(!sk2Region(p))return;SK2.reg.add(i);const n=p.v,w=new Float32Array(n*4);
     for(let j=0;j<n;j++){const v=p._vo+j,x=mp[v*3]/65535*ex[0]+mn[0],y=mp[v*3+1]/65535*ex[1]+mn[1],z=mp[v*3+2]/65535*ex[2]+mn[2],q=WP(i,x,y,z);w.set(q,j*4)}
     if(!/deltoid|pectoralis major/i.test(p.en)){const nb=Array.from({length:n},()=>[]);for(let t=p._io;t<p._io+p.n;t+=3){const a=gi[t]-p._vo,b=gi[t+1]-p._vo,c=gi[t+2]-p._vo;nb[a].push(b,c);nb[b].push(a,c);nb[c].push(a,b)}
       const w2=new Float32Array(n*4);for(let it=0;it<SK2IT;it++){for(let j=0;j<n;j++){const L=nb[j];for(let k=0;k<4;k++){let sum=0;for(const q of L)sum+=w[q*4+k];w2[j*4+k]=L.length?.5*w[j*4+k]+.5*sum/L.length:w[j*4+k]}}w.set(w2)}}
-    for(let j=0;j<n;j++){const v=p._vo+j;sw[v*4]=Math.round(w[j*4]*255);sw[v*4+1]=Math.round(w[j*4+1]*255);sw[v*4+2]=Math.round(w[j*4+2]*255);sw[v*4+3]=Math.round(w[j*4+3]*.49*255);
+    WM.set(i,w)});
+  /* части большой грудной лежат внахлёст: веса берутся из общего сглаженного поля (радиус 3 см), поэтому соседние листы у шва движутся вместе и не протыкают друг друга при поднятой руке */
+  for(const sd of[1,2]){const L=[...WM.keys()].filter(i=>parts[i].side===sd&&/pectoralis major/i.test(parts[i].en));let N=0;L.forEach(i=>N+=parts[i].v);const X=new Float32Array(N*3),O=new Float32Array(N*4),R2=.03*.03,G2=2*.011*.011;let o=0;
+    for(const i of L){const p=parts[i],w=WM.get(i);for(let j=0;j<p.v;j++,o++){for(let k=0;k<3;k++)X[o*3+k]=mp[(p._vo+j)*3+k]/65535*ex[k]+mn[k];for(let k=0;k<4;k++)O[o*4+k]=w[j*4+k]}}o=0;
+    for(const i of L){const p=parts[i],w=WM.get(i);for(let j=0;j<p.v;j++,o++){const x=X[o*3],y=X[o*3+1],z=X[o*3+2];let a=0,b=0,c=0,d=0,t=0;for(let q=0;q<N;q++){const dx=X[q*3]-x;if(dx>.03||dx<-.03)continue;const dy=X[q*3+1]-y,dz=X[q*3+2]-z,r=dx*dx+dy*dy+dz*dz;if(r>R2)continue;const e=Math.exp(-r/G2);t+=e;a+=e*O[q*4];b+=e*O[q*4+1];c+=e*O[q*4+2];d+=e*O[q*4+3]}w[j*4]=a/t;w[j*4+1]=b/t;w[j*4+2]=c/t;w[j*4+3]=d/t}}}
+  WM.forEach((w,i)=>{const p=parts[i],n=p.v;
+    for(let j=0;j<n;j++){const v=p._vo+j;sw[v*4]=Math.round(w[j*4]*65535);sw[v*4+1]=Math.round(w[j*4+1]*65535);sw[v*4+2]=Math.round(w[j*4+2]*65535);sw[v*4+3]=Math.round(w[j*4+3]*.49*65535);
       SK2.wv.set(i+':'+mp[v*3]+'_'+mp[v*3+1]+'_'+mp[v*3+2],[w[j*4],w[j*4+1],w[j*4+2],w[j*4+3]])}});
   g.attributes.skw.needsUpdate=true;U.uSk2.value=1;window.__sk2t=[Math.round(performance.now()-_t0),SK2.reg.size]}
 const _dq=[new THREE.Quaternion(),new THREE.Quaternion()],_dv=new THREE.Vector3(),_dm=new THREE.Vector3(),_ds=new THREE.Vector3();
@@ -418,6 +424,8 @@ function vcapBuild(){if(VCAP||!M.vcap)return;const t0=performance.now(),mn=M.min
     /* у другого конца надчревной вены (стык с венами туловища) вес бедра – 0 */
     const T=contactsG(i,gridIn(bySys[parts[i].sysId].filter(j=>j!==k2&&!(parts[j].skin&&parts[j].skin[0])),.004,box([i]))),gT=new Map();T.forEach(q=>addG(gT,q));
     setCap(i,q=>Math.min(1-ss(near(g,.02,q,.04),.005,.025),T.length?ss(near(gT,.02,q,.04),.005,.02):1))}
+  /* 3) поверхностные вены плеча идут вместе с дельтовидной мышцей, а у места впадения (подмышечная, подключичная вена) плавно, за 6 см, переходят к туловищу */
+  for(const [i,k2] of M.vcap.s||[]){if(!parts[i]||!parts[k2])continue;let J=[];const g=grid([k2],.004);for(let j=0;j<parts[i].v;j++){const q=P3(i,j);if(near(g,.004,q,.004)<9)J.push(q)}if(!J.length)continue;const D=q=>{let m=9;for(const t of J){const d=Math.hypot(t[0]-q[0],t[1]-q[1],t[2]-q[2]);if(d<m)m=d}return m};setCap(i,q=>ss(D(q),.004,.07))}
   let nv=0;for(const id of FLD_SYS){const m=meshes[id];if(!m)continue;const g=m.geometry,V=g.attributes.position.count,za=new Uint8Array(V).fill(255);
     for(const i of bySys[id]||[])for(let j=0;j<parts[i].v;j++){const c=cap.get(i+':'+j);if(c!==undefined&&c<1){za[off[i]+j]=Math.round(c*255);nv++}}
     g.setAttribute('fz',new THREE.BufferAttribute(za,1,true))}
@@ -429,8 +437,8 @@ const _sW=new THREE.Vector3();function scapW(sd,p){const C=M.scap&&M.scap[sd];if
 function skinPoint(i,pt,S){const k=parts[i].skin,p=new THREE.Vector3(pt[0],pt[1],pt[2]),y0=p.y,B=S.bones;let yq=k?y0:null,wL=0,wA=0;
   if(k&&U.uSk2.value>.5&&SK2&&SK2.reg.has(i)){sk2Point(i,p,B)}else if(k){let code=k[0];const sd=Math.floor(code/1000+.001);code-=sd*1000;const md=Math.floor(code/100+.001);code-=md*100;const bA=Math.floor(code/10+.001),bB=code-bA*10,so=sd>1?5:0,R=M.rig[sd],iA=bA>0?bA+so:0,iB=bB>0?bB+so:0;if(md===2||md===3)yq=9;if((md===2||md===3||md===5)&&S.hd)handPt(sd,p,S.hd[sd-1]);if(md===2||md===5||md===3&&bA>3)pronPt(sd,p,S,md===3?(bA>4||bB>4?true:null):false);
     if(md===1){const w=ss(((p.x-k[1])*k[4]+(p.y-k[2])*k[5]+(p.z-k[3])*k[6])/Math.max(k[7],1e-4),.12,.92);_sa.copy(p).applyMatrix4(B[iA]);_sb.copy(p).applyMatrix4(B[iB]);p.copy(_sa).lerp(_sb,w)}
-    else if(md===2||md===5){const ha=R.ha,el=R.el,nf=R.nf||[0,0,1],fx=S.hd?S.hd[sd-1].w:0,rx=p.x-el[0],ry=p.y-el[1],rz=p.z-el[2],qx=p.x-R.gh[0],qy=p.y-R.gh[1],qz=p.z-R.gh[2],dq=qx*ha[0]+qy*ha[1]+qz*ha[2],eS=B[iA].elements,eH=B[3+so].elements,angH=Math.acos(Math.max(-1,Math.min(1,(eS[0]*eH[0]+eS[1]*eH[1]+eS[2]*eH[2]+eS[4]*eH[4]+eS[5]*eH[5]+eS[6]*eH[6]+eS[8]*eH[8]+eS[9]*eH[9]+eS[10]*eH[10]-1)*.5))),rr=Math.hypot(qx-ha[0]*dq,qy-ha[1]*dq,qz-ha[2]*dq),WH=Math.max(.035,.5*(md===5?Math.min(rr,.06):rr)*angH),cm=md===5?ss(((qx-ha[0]*dq)*(sd===1?-1:1))/Math.max(rr,1e-4),.3,.8)*(1-ss(dq,.15,.22)):0,w1=Math.min((bA>2?1:ss(dq,-WH,WH))*(md===5?1-ss(rr,.055-.015*cm,.08-.025*cm)*(1-ss(dq,.28,.36)):1),md===5?vcapOf(i,pt[0],pt[1],pt[2]):1),ws=md===5?scapW(sd,p):0,We=Math.max(.03,.7*Math.abs(rx*nf[0]+ry*nf[1]+rz*nf[2])*Math.abs(fx)),w2=ss(rx*ha[0]+ry*ha[1]+rz*ha[2],-We,We);
-      _sa.copy(p).applyMatrix4(B[iA]);if(ws>0)_sa.lerp(_sW.copy(p).applyMatrix4(B[2+so]),ws);_sa.multiplyScalar(1-w1);_sb.set(rx,ry,rz).applyAxisAngle(_sc.fromArray(R.eaN||R.ea),fx*w2);_sb.x+=el[0];_sb.y+=el[1];_sb.z+=el[2];_sb.applyMatrix4(B[3+so]).multiplyScalar(w1);p.copy(_sa).add(_sb);if(md===5)wA=bA>1?1:Math.max(w1,ws)}
+    else if(md===2||md===5){const ha=R.ha,el=R.el,nf=R.nf||[0,0,1],fx=S.hd?S.hd[sd-1].w:0,rx=p.x-el[0],ry=p.y-el[1],rz=p.z-el[2],qx=p.x-R.gh[0],qy=p.y-R.gh[1],qz=p.z-R.gh[2],dq=qx*ha[0]+qy*ha[1]+qz*ha[2],eS=B[iA].elements,eH=B[3+so].elements,angH=Math.acos(Math.max(-1,Math.min(1,(eS[0]*eH[0]+eS[1]*eH[1]+eS[2]*eH[2]+eS[4]*eH[4]+eS[5]*eH[5]+eS[6]*eH[6]+eS[8]*eH[8]+eS[9]*eH[9]+eS[10]*eH[10]-1)*.5))),rr=Math.hypot(qx-ha[0]*dq,qy-ha[1]*dq,qz-ha[2]*dq),WH=Math.max(.035,.5*(md===5?Math.min(rr,.06):rr)*angH),cm=md===5?ss(((qx-ha[0]*dq)*(sd===1?-1:1))/Math.max(rr,1e-4),.3,.8)*(1-ss(dq,.15,.22)):0,w1=Math.min((bA>2?1:ss(dq,-WH,WH))*(md===5?1-ss(rr,.055-.015*cm,.08-.025*cm)*(1-ss(dq,.28,.36)):1),md===5?vcapOf(i,pt[0],pt[1],pt[2]):1),ws=md===5?scapW(sd,p):0,We=Math.max(.03,.95*Math.abs(rx*nf[0]+ry*nf[1]+rz*nf[2])*Math.abs(fx)),w2=ss(rx*ha[0]+ry*ha[1]+rz*ha[2],-We,We);
+      _sa.copy(p).applyMatrix4(B[iA]);if(ws>0)_sa.lerp(_sW.copy(p).applyMatrix4(B[2+so]),ws);_sa.multiplyScalar(1-w1);_sb.set(rx,ry,rz).applyAxisAngle(_sc.fromArray(R.eaN||R.ea),fx*w2);_sb.x+=el[0];_sb.y+=el[1];_sb.z+=el[2];_sb.applyMatrix4(B[3+so]).multiplyScalar(w1);p.copy(_sa).add(_sb);if(md===5)wA=bA>1?1:Math.max(w1,ws);else{const f=vcapOf(i,pt[0],pt[1],pt[2]);if(f<.999){p.lerp(_sW.fromArray(pt),1-f);yq=y0;wA=f}}}
     else if(md===3)p.applyMatrix4(B[iA]);
     else{const vc=vcapOf(i,pt[0],pt[1],pt[2]),hp=R.hip,kn=R.kn,fm=R.fm,L=S.leg,la=sd>1?L.z:L.x,lb=sd>1?L.w:L.y,rh=la-(S.pv?S.pv.x+S.pv.y:0),W1=Math.max(.05,.7*(p.z<hp[2]?Math.min(Math.hypot(p.y-hp[1],p.z-hp[2]),Math.abs(p.z-hp[2])+U.uGW.value):Math.abs(p.z-hp[2]))*Math.abs(rh)),W2=Math.max(.04,(p.z>kn[2]?1.15:.7)*Math.abs(kn[2]-p.z)*Math.abs(lb)),w1=Math.min(bB>0?1:ss((p.x-hp[0])*fm[0]+(p.y-hp[1])*fm[1]+(p.z-hp[2])*fm[2],-W1,W1),vc),w2=bB>1?1:bB>0?0:ss((p.x-kn[0])*fm[0]+(p.y-kn[1])*fm[1]+(p.z-kn[2])*fm[2],-W2,W2),w3=bB>2?1:bB>0?0:1-ss(p.y,R.ank[1]-.015,R.ank[1]+.03),g=S.ank?(sd>1?S.ank.y:S.ank.x)*w3:0;wL=w1;const hbx=S.hab?(sd===1?S.hab.x:S.hab.z):0,hby=S.hab?(sd===1?S.hab.y:S.hab.w):0,qx=p.x-hp[0],qy=p.y-hp[1],qz=p.z-hp[2],hd=qx*fm[0]+qy*fm[1]+qz*fm[2],rp=Math.hypot(qx-fm[0]*hd,qy-fm[1]*hd,qz-fm[2]*hd),WX=Math.max(W1,.7*rp*Math.max(Math.abs(hbx),Math.abs(hby))),w1x=Math.min(bB>0?1:ss(hd,-WX,WX),vc);if(w3>0)toePt(sd,p,S,w3);
       rotYZ(p,hp[1],hp[2],la*w1);const k2=rotYZ(_sa.set(kn[0],kn[1],kn[2]),hp[1],hp[2],la);rotYZ(p,k2.y,k2.z,lb*w2);const A=rotYZ(rotYZ(_sb.set(R.ank[0],R.ank[1],R.ank[2]),hp[1],hp[2],la),k2.y,k2.z,lb);if(bB===0&&U.uKC.value>0){const tY=hp[1]-k2.y,tZ=hp[2]-k2.z,tL=Math.hypot(tY,tZ),sY=A.y-k2.y,sZ=A.z-k2.z,sL=Math.hypot(sY,sZ);let bY=tY/tL+sY/sL,bZ=tZ/tL+sZ/sL;const bl=Math.hypot(bY,bZ);
@@ -1117,8 +1125,27 @@ async function loadBin(url,bytes){const res=await fetch(url,{cache:'no-cache'});
   const bmp=await createImageBitmap(new Blob([ab],{type:'image/png'}),{colorSpaceConversion:'none',premultiplyAlpha:'none'});
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.drawImage(bmp,0,0);
   const d=cx.getImageData(0,0,w,h).data,out=new Uint8Array(w*h);for(let i=0;i<out.length;i++)out[i]=d[i*4];return out.buffer.slice(0,bytes)}
+/* плотная упаковка (M.pk): треугольники записаны обходом по соседству, положение вершины – поправкой к параллелограмму соседних граней, нормаль – поправкой к вычисленной по граням; порядок действий тот же, что в упаковщике */
+function unpackSys(b,V,I,X,ps,M){const NT=I/3,P=new Uint16Array(V*3),N=new Int8Array(V*3),G=new Uint32Array(I),A=new Float64Array(V*3),sh=M.pk,S=[M.ext[0]/65535,M.ext[1]/65535,M.ext[2]/65535];
+  const EA=new Int32Array(16),EB=new Int32Array(16),EO=new Int32Array(16),VF=new Int32Array(16);let c0=0,x=NT,vb=0,ib=0;const L=NT+X,H=k=>L+V*(k*2+1),lo=[L,L+V*2,L+V*4],hi=[H(0),H(1),H(2)],nb=L+V*6,m0=(65536>>sh[0])-1,m1=(65536>>sh[1])-1,m2=(65536>>sh[2])-1,s0=sh[0],s1=sh[1],s2=sh[2],l0=lo[0],l1=lo[1],l2=lo[2],h0=hi[0],h1=hi[1],h2=hi[2];
+  const cl=v=>v<0?0:v>65535?65535:v,vi=()=>{let r=0,q=0,c;do{c=b[x++];r|=(c&127)<<q;q+=7}while(c>127);return r};
+  const put=(v,px,py,pz)=>{let z=b[l0+v]|b[h0+v]<<8;P[v*3]=(((px>>s0)+(z&1?-((z+1)>>1):z>>1))&m0)<<s0;z=b[l1+v]|b[h1+v]<<8;P[v*3+1]=(((py>>s1)+(z&1?-((z+1)>>1):z>>1))&m1)<<s1;z=b[l2+v]|b[h2+v]<<8;P[v*3+2]=(((pz>>s2)+(z&1?-((z+1)>>1):z>>1))&m2)<<s2};
+  for(const p of ps){let next=0,last=0,eh=0,vh=0;const nt=p.n/3;
+    for(let t=0;t<nt;t++){const c=b[c0++];let u,w,z;
+      if(c<240){const e=(eh-1-(c>>4))&15,l=c&15;u=EA[e];w=EB[e];if(l===0){z=next++;const i=(vb+u)*3,j=(vb+w)*3,k=(vb+EO[e])*3;put(vb+z,cl(P[i]+P[j]-P[k]),cl(P[i+1]+P[j+1]-P[k+1]),cl(P[i+2]+P[j+2]-P[k+2]));VF[vh++&15]=z}
+        else if(l<14)z=VF[(vh-l)&15];else{const d=vi();last=z=last+(d&1?-((d+1)>>1):d>>1);VF[vh++&15]=z}
+        EA[eh&15]=z;EB[eh&15]=w;EO[eh++&15]=u;EA[eh&15]=u;EB[eh&15]=z;EO[eh++&15]=w}
+      else{const q=[0,0,0];for(let k=0;k<3;k++){const d=vi();let v;if(d)v=next-d;else{v=next++;const i=(vb+(k?q[k-1]:v-1))*3;if(k===0&&v===0)put(vb,0,0,0);else put(vb+v,P[i],P[i+1],P[i+2])}q[k]=last=v;VF[vh++&15]=v}u=q[0];w=q[1];z=q[2];
+        EA[eh&15]=w;EB[eh&15]=u;EO[eh++&15]=z;EA[eh&15]=z;EB[eh&15]=w;EO[eh++&15]=u;EA[eh&15]=u;EB[eh&15]=z;EO[eh++&15]=w}
+      const i=(vb+u)*3,j=(vb+w)*3,k=(vb+z)*3;G[ib++]=vb+u;G[ib++]=vb+w;G[ib++]=vb+z;
+      const ux=(P[j]-P[i])*S[0],uy=(P[j+1]-P[i+1])*S[1],uz=(P[j+2]-P[i+2])*S[2],vx=(P[k]-P[i])*S[0],vy=(P[k+1]-P[i+1])*S[1],vz=(P[k+2]-P[i+2])*S[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      A[i]+=nx;A[i+1]+=ny;A[i+2]+=nz;A[j]+=nx;A[j+1]+=ny;A[j+2]+=nz;A[k]+=nx;A[k+1]+=ny;A[k+2]+=nz}
+    vb+=p.v}
+  for(let v=0;v<V;v++){const i=v*3,X_=A[i],Y=A[i+1],Z=A[i+2],l=Math.sqrt(X_*X_+Y*Y+Z*Z)||1;N[i]=Math.floor(X_/l*127+.5)+b[nb+v];N[i+1]=Math.floor(Y/l*127+.5)+b[nb+V+v];N[i+2]=Math.floor(Z/l*127+.5)+b[nb+V*2+v]}
+  return{P,N,G}}
 function recolor(){const mvc=mv.on&&mv.mode==='act'&&!mv.gapsOn;parts.forEach((p,i)=>{const L=lobesOn&&p.lobe;let c=L?BRAIN[p.lobe].c:p.rgb,k=L?p.kb:p.k,cb=c;
-  if(mvc&&p.layer.id==='muscle'){c=mv.colA.get(i)||MVGRAY;cb=mv.colB.get(i)||MVGRAY;k=1}
+  if(mvc&&p.layer.id==='muscle'){c=mv.colA.get(i)||MVGRAY;cb=mv.colB.get(i)||MVGRAY;k=1;/* апоневрозы и сухожильные перемычки – не мышечная ткань: остаются светлыми, цвет роли только оттенком */
+    if(p.apo==null)p.apo=/^Aponeurosis|Tendinous intersections/i.test(p.en);if(p.apo){const tn=x=>x===MVGRAY?MVTEND:[0,1,2].map(j=>x[j]*.4+MVTEND[j]*.6);c=tn(c);cb=tn(cb)}}
   for(let j=0;j<3;j++){colData[i*4+j]=Math.min(255,c[j]*k);colDataB[i*4+j]=Math.min(255,cb[j]*k)}});tCol.needsUpdate=tColB.needsUpdate=true;dirty=true}
 function hex(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
 async function load(){
@@ -1151,16 +1178,19 @@ async function load(){
   if(M.sex){M.sex.m.forEach(i=>{if(parts[i])parts[i].sx=1});M.sex.f.forEach(i=>{if(parts[i])parts[i].sx=2})}
   recolor();
   computeOffsets();buildRegions();flyTo(HOME,bodyDist(),0);paint();
-  const total=M.systems.reduce((s,x)=>s+x[3],0);let done=0,first=0;
-  for(let k=0;k<M.systems.length;k++){const [id,V,I,bytes]=M.systems[k];
+  /* сначала то, что включено при открытии; файлы качаются по три сразу, разбираются по очереди */
+  const total=M.systems.reduce((s,x)=>s+x[3],0),fst={};let done=0;parts.forEach((p,i)=>{if(!(p.sysId in fst))fst[p.sysId]=i});
+  const ord=M.systems.filter(x=>layerOfSys[x[0]].on).concat(M.systems.filter(x=>!layerOfSys[x[0]].on)),jobs=[],get=k=>{if(k<ord.length&&!jobs[k]){const f=()=>loadBin('data/'+ord[k][0]+'.png',ord[k][3]),w=t=>new Promise(r=>setTimeout(r,t));/* обрыв связи: ещё две попытки */jobs[k]=f().catch(()=>w(800).then(f)).catch(()=>w(2500).then(f));jobs[k].catch(()=>{})}};
+  for(let k=0;k<ord.length;k++){const [id,V,I,bytes,X]=ord[k];
     hint.textContent='Загрузка: '+layerOfSys[id].name.toLowerCase()+'…';
-    const buf=await loadBin('data/'+id+'.png',bytes);
-    const g=new THREE.BufferGeometry();
-    g.setAttribute('position',new THREE.BufferAttribute(new Uint16Array(buf,0,V*3),3));
-    g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(buf,V*6,V*3),3,true));
-    const li=new Uint16Array(buf,V*9+(V%2),I),idx=new Uint32Array(I),pid=new Float32Array(V);let vo=0,io=0,i=first;
-    for(;i<parts.length&&parts[i].sysId===id;i++){const p=parts[i];for(let j=0;j<p.v;j++)pid[vo+j]=i;for(let j=0;j<p.n;j++)idx[io+j]=li[io+j]+vo;vo+=p.v;io+=p.n;p.loaded=true}
-    first=i;g.setAttribute('pid',new THREE.BufferAttribute(pid,1));{const sw=new Uint8Array(V*4);for(let j=3;j<V*4;j+=4)sw[j]=255;g.setAttribute('skw',new THREE.BufferAttribute(sw,4,true))}g.setIndex(new THREE.BufferAttribute(idx,1));
+    get(k);get(k+1);get(k+2);const buf=await jobs[k];jobs[k]=1;
+    const g=new THREE.BufferGeometry(),pid=new Float32Array(V);let idx,vo=0,io=0;const ps=[];
+    for(let i=fst[id];i<parts.length&&parts[i].sysId===id;i++){const p=parts[i];pid.fill(i,vo,vo+p.v);vo+=p.v;ps.push(p)}
+    if(M.pk){const u=unpackSys(new Uint8Array(buf),V,I,X,ps,M);idx=u.G;g.setAttribute('position',new THREE.BufferAttribute(u.P,3));g.setAttribute('normal',new THREE.BufferAttribute(u.N,3,true))}
+    else{g.setAttribute('position',new THREE.BufferAttribute(new Uint16Array(buf,0,V*3),3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(buf,V*6,V*3),3,true));
+      const li=new Uint16Array(buf,V*9+(V%2),I);idx=new Uint32Array(I);vo=0;for(const p of ps){for(let j=0;j<p.n;j++)idx[io+j]=li[io+j]+vo;vo+=p.v;io+=p.n}}
+    ps.forEach(p=>{p.loaded=true});
+    g.setAttribute('pid',new THREE.BufferAttribute(pid,1));if(id==='muscular'){const sw=new Uint16Array(V*4);for(let j=3;j<V*4;j+=4)sw[j]=65535;g.setAttribute('skw',new THREE.BufferAttribute(sw,4,true))}g.setIndex(new THREE.BufferAttribute(idx,1));
     const skin=id==='integumentary',fas=id==='fascia',m=new THREE.Mesh(g,mat(skin?.32:fas?.78:1,id==='attach'));m.frustumCulled=false;m.renderOrder=skin?3:fas?2:1;if(fas){/* сначала только глубина: полупрозрачным рисуется лишь ближайший листок фасции, без пятен от задних слоёв */const pm=mat(1);pm.colorWrite=false;const pre=new THREE.Mesh(g,pm);pre.frustumCulled=false;pre.renderOrder=1.5;m.add(pre)}scene.add(m);meshes[id]=m;
     {const gm=new THREE.Mesh(g,mat(1,false,2));gm.frustumCulled=false;gm.renderOrder=4;gm.visible=false;scene.add(gm);ghostMeshes[id]=gm}
     if(id==='sensory'){glassMesh=new THREE.Mesh(g,mat(1,false,1));glassMesh.frustumCulled=false;glassMesh.renderOrder=2;scene.add(glassMesh)}
@@ -1188,7 +1218,7 @@ requestAnimationFrame(loop);
 /* ================= движение и мышечная нагрузка: прототип для плечевого пояса ================= */
 const ROLE={A:{n:'Создаёт движение',c:[246,198,62]},S:{n:'Помогает',c:[98,190,122]},T:{n:'Удерживает положение',c:[92,150,232]},C:{n:'Контролирует возврат',c:[178,132,222]},N:{n:'Минимальное участие',c:[158,128,124]}};
 const DIFF={up:{n:'Выше – измерено',c:[240,140,50]},mup:{n:'Выше – расчёт по модели',c:[236,110,110]},hyp:{n:'Возможно выше – по позе',c:[224,180,128]},down:{n:'Ниже – измерено',c:[104,190,204]},mdn:{n:'Ниже – расчёт по модели',c:[110,150,220]},hypd:{n:'Возможно ниже – по позе',c:[150,196,196]},same:{n:'Без выявленных изменений',c:[150,154,162]},nd:{n:'Нет данных',c:[86,92,106]}};
-const MVGRAY=[136,82,78];
+const MVTEND=[176,158,146],MVGRAY=[136,82,78];
 /* условная шкала напряжения: уровень по роли мышцы и характеру задачи, с поправкой там, где есть измерения */
 const LV={A:1,S:.65,T:.45,C:.55},DMOD={up:.2,mup:.2,hyp:.1,down:-.2,mdn:-.2,hypd:-.1},HEAT=[[0,112,112,118],[.2,98,190,122],[.45,244,204,66],[.7,240,140,50],[1,224,58,52]],LVN=[[.3,'низкое'],[.55,'умеренное'],[.8,'высокое'],[9,'максимальное']];
 const heat=x=>{if(x<.04)return MVGRAY;for(let i=1;i<HEAT.length;i++)if(x<=HEAT[i][0]){const a=HEAT[i-1],b=HEAT[i],t=(x-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t]}return HEAT[HEAT.length-1].slice(1)};
