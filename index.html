@@ -203,7 +203,7 @@ input[type=range]{accent-color:var(--accent)}
 .cgrid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
 /* ---------- нижняя панель ---------- */
 #panel{flex:none;background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
-.pane{padding:11px 16px 11px;display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain}
+.pane{padding:11px 16px 11px;display:flex;flex-direction:column;gap:10px;max-height:36vh;overflow-y:auto;overscroll-behavior:contain}
 .pane .btn{padding:8px 12px;font-size:13.5px}
 .pane .ph{display:flex;align-items:center;gap:8px}
 .pane .ph b{flex:1;font-weight:600;font-size:14.5px;line-height:1.25}
@@ -422,7 +422,7 @@ body:not(.m-body) #tools{display:none}
   <div class="pane" id="p-layers" hidden>
     <h4>Показать только</h4><div class="wrap" id="lPre"></div>
     <h4>Слои по одному</h4><div class="chips" id="chips"></div>
-    <h4>Снять мышцы слоями, от кожи вглубь</h4>
+    <h4 id="hPeel">Снять мышцы слоями, от кожи вглубь</h4>
     <div class="wrap" id="peel">
       <button class="btn" type="button" data-k="0" aria-pressed="true">Все на месте</button>
       <button class="btn" type="button" data-k="1" aria-pressed="false">1</button>
@@ -432,7 +432,7 @@ body:not(.m-body) #tools{display:none}
       <button class="btn" type="button" data-k="5" aria-pressed="false">5</button>
       <button class="btn" type="button" data-k="6" aria-pressed="false">6</button>
     </div>
-    <h4>Анатомия</h4>
+    <h4 id="hSex">Анатомия</h4>
     <div><div class="sgm" id="sexSel"><button type="button" data-s="1" aria-pressed="true">Мужская</button><button type="button" data-s="2" aria-pressed="false">Женская</button></div></div>
     <h4>Как рисовать</h4>
     <div class="chips" id="toggles">
@@ -448,12 +448,15 @@ body:not(.m-body) #tools{display:none}
       <button class="btn" type="button" data-ax="1" aria-pressed="false">Поперечный</button>
       <button class="btn" type="button" data-ax="2" aria-pressed="false">Фронтальный</button>
       <button class="btn" type="button" data-ax="0" aria-pressed="false">Сагиттальный</button>
-      <button class="btn" type="button" id="clipFlip">Другая половина</button><button class="btn" type="button" id="clipEye">Разрез глаза</button>
+      <button class="btn" type="button" id="clipEye" hidden>Разрез глаза</button>
     </div>
-    <div class="sld">
-      <label for="clipPos">Положение</label>
-      <input id="clipPos" type="range" min="0" max="100" value="50" step="0.5">
-      <output id="clipOut" for="clipPos">50%</output>
+    <div id="clipMore" hidden>
+      <div class="sld">
+        <label for="clipPos">Положение</label>
+        <input id="clipPos" type="range" min="0" max="100" value="50" step="0.5">
+        <output id="clipOut" for="clipPos">50%</output>
+      </div>
+      <div class="wrap"><button class="btn" type="button" id="clipFlip">Показать другую половину</button></div>
     </div>
   </div>
   <div class="pane" id="p-spread" hidden>
@@ -560,9 +563,9 @@ body:not(.m-body) #tools{display:none}
   <form class="ask top" id="askForm"><input id="askIn" type="text" placeholder="Вопрос по анатомии…" autocomplete="off"><button class="btn" type="button" id="bMic" hidden aria-label="Диктовать">Голос</button><button class="btn pri" type="submit">Спросить</button></form>
 </section>
 
-<script>window.ATLAS_V="15"</script>
+<script>window.ATLAS_V="16"</script>
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
