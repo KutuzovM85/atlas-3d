@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Атлас тела 3D</title>
-<meta name="claude:search" content="Интерактивный 3D-атлас тела человека: около 3900 структур – скелет, мышцы в семи слоях с местами креплений, брюшная стенка по слоям (косые, прямая, поперечная мышцы с апоневрозами), суставы и связки, органы с кровоснабжением, сердце, сосуды, лимфатическая система, мозг, нервы, железы, глаз в цвете (оболочки, радужка, хрусталик, сетчатка с сосудами и жёлтым пятном), ухо, кожа – с русскими и латинскими названиями. Модель вращается, раздвигается на части и раскладывается на плоскости (exploded view), режется плоскостью среза, подписывается выносками; есть поиск, группы структур, тренировка с вопросами, сохранённые виды, режим для съёмки ролика и вопросы ИИ-помощнику. Тёмный интерфейс в духе анатомических приложений. Режим «Сеанс» для массажиста: что лежит под рукой и на какой глубине, опасные зоны, где болит и какие мышцы и нервы могут быть причиной, приём для каждой мышцы, опрос и противопоказания, план, результат до и после, экран для клиента.">
+<meta name="claude:search" content="Интерактивный 3D-атлас тела человека: более 4600 структур – скелет, мышцы в семи слоях с местами креплений, брюшная стенка по слоям (косые, прямая, поперечная мышцы с апоневрозами), суставы и связки, органы с кровоснабжением, сердце, сосуды, лимфатическая система, мозг, нервы, железы, глаз в цвете (оболочки, радужка, хрусталик, сетчатка с сосудами и жёлтым пятном), ухо, кожа – с русскими и латинскими названиями. Модель вращается, раздвигается на части и раскладывается на плоскости (exploded view), режется плоскостью среза, подписывается выносками; есть поиск, группы структур, тренировка с вопросами, сохранённые виды, режим для съёмки ролика и вопросы ИИ-помощнику. Тёмный интерфейс в духе анатомических приложений. Режим «Сеанс» для массажиста: что лежит под рукой и на какой глубине, опасные зоны, где болит и какие мышцы и нервы могут быть причиной, приём для каждой мышцы, опрос и противопоказания, план, результат до и после, экран для клиента.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1017">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500&display=swap" rel="stylesheet">
 <style>
 /* Один тёмный мир: сцена на весь экран, панель с вкладками снизу, карточки и листы поверх сцены */
-:root{color-scheme:dark;--bg:#0b1017;--panel:#141b25;--line:#263142;--text:#e9eef5;--muted:#8d9bb0;--accent:#4fd1c5;--accent-ink:#06211f;--good:#58c98a;--bad:#e2685f;
+:root{color-scheme:dark;--bg:#0b1017;--panel:#141b25;--line:#263142;--text:#e9eef5;--muted:#8d9bb0;--accent:#4fd1c5;--accent-ink:#06211f;--card:#19222f;--on:#223044;--onl:#3a4d69;--good:#58c98a;--bad:#e2685f;
 --f-display:"Unbounded","Golos Text",system-ui,sans-serif;--f-body:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -34,44 +34,22 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="m-body">
 
 <style>
 #stage{position:relative;flex:1;min-height:0;background:radial-gradient(ellipse at 50% 40%,#1a2535 0%,var(--bg) 72%);overflow:hidden}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none}
-#bar{position:absolute;left:0;top:0;height:2px;width:0;background:var(--accent);transition:width .3s,opacity .6s}
-.head{position:absolute;left:12px;top:8px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
-.head h1{font:500 12px/1.2 var(--f-display);margin:0;letter-spacing:.02em;white-space:nowrap}
-.head p{margin:2px 0 0;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.head .acts{display:flex;gap:6px;pointer-events:auto}
-.head .acts button{border:1px solid var(--line);background:rgba(20,27,37,.85);border-radius:999px;padding:5px 10px;font-size:13px;white-space:nowrap}
-.hint{position:absolute;left:16px;right:16px;bottom:6px;text-align:center;color:var(--muted);font-size:12px;pointer-events:none}
-#legend{position:absolute;left:0;right:0;top:44px;display:flex;flex-wrap:wrap;gap:4px;padding:0 10px}
+.hint{text-align:center;color:var(--muted);font-size:12.5px;pointer-events:none;align-self:center;background:rgba(11,16,23,.72);border-radius:999px;padding:3px 12px}
+#legend{position:absolute;left:0;right:0;top:8px;display:flex;flex-wrap:wrap;gap:4px;padding:0 10px}
 #legend::-webkit-scrollbar{display:none}
 #legend button{flex:none;display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:rgba(11,16,23,.72);border-radius:999px;padding:2px 8px 2px 6px;font-size:11.5px;line-height:1.35;white-space:nowrap}
 #legend i{width:9px;height:9px;border-radius:50%;background:var(--c)}
 #legend button[aria-pressed="true"]{background:#223044;border-color:#3a4d69}
-#legcap{position:absolute;left:10px;right:10px;top:74px;margin:0;padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:rgba(11,16,23,.78);font-size:12.5px;line-height:1.35;color:#c9d3e0;pointer-events:none}
+#legcap{position:absolute;left:10px;right:10px;top:8px;margin:0;padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:rgba(11,16,23,.78);font-size:12.5px;line-height:1.35;color:#c9d3e0;pointer-events:none}
 #legcap strong{color:var(--text);font-weight:600}
 #labels{position:absolute;inset:0;pointer-events:none;transition:opacity .2s}
 #labels button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;border:1px solid rgba(255,255,255,.18);background:rgba(11,16,23,.78);border-radius:7px;padding:2px 7px;font-size:11.5px;line-height:1.3;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #labels i{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--accent);transform:translate(-50%,-50%)}
-#card{position:absolute;left:16px;right:16px;bottom:10px;max-width:460px;margin:0 auto;background:rgba(20,27,37,.96);border:1px solid var(--line);border-radius:14px;padding:10px 12px;max-height:50%;overflow-y:auto}
-#card .sys{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
-#card h2{font:600 17px/1.25 var(--f-body);margin:2px 0 0;text-wrap:balance;overflow-wrap:anywhere}
-#card .lat{color:var(--muted);font-style:italic;font-size:13px;overflow-wrap:anywhere}
-#card .fact{margin:7px 0 8px;font-size:13.5px;color:#c9d3e0}
-#card .grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 9px;font-size:12px;color:var(--muted)}
-#card .grp button{border:1px dashed #3a4d69;background:transparent;border-radius:999px;padding:3px 9px;font-size:12px;color:var(--text)}
-#card .row{display:flex;gap:6px;flex-wrap:wrap}
-.sheet{position:absolute;inset:0;background:rgba(11,16,23,.97);padding:12px 16px;display:flex;flex-direction:column;gap:10px}
-.sheet .top{display:flex;gap:8px;align-items:center}
-.sheet .top strong{flex:1;font:500 14px var(--f-display)}
-.sheet input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px}
-#found{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
-#found button{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:10px 2px}
-#found small{display:block;color:var(--muted);font-size:12px}
-#found .none{color:var(--muted);padding:10px 2px}
 #mvBody{flex:1;overflow-y:auto;font-size:14px;line-height:1.45}
 #mvBody p{margin:0 0 8px}
 #mvBody .mvh{font:600 14px/1.3 var(--f-body);margin:14px 0 6px;display:flex;align-items:center;gap:7px}
@@ -100,11 +78,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #bMic.on{background:var(--bad);border-color:var(--bad)}
 #reelExit{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(11,16,23,.4);color:var(--muted);font-size:16px;line-height:1;padding:0}
 #fail{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
-body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labels,body.reel #legend,body.reel #legcap,body.reel #cmpLab{display:none}
-#catBar{position:absolute;left:10px;right:10px;top:44px;display:flex;flex-direction:column;gap:5px;pointer-events:none}
-#catBar .t{display:flex;align-items:center;gap:6px;pointer-events:auto}
-#catBar .t button{flex:none;border:1px solid var(--line);background:rgba(20,27,37,.85);border-radius:999px;padding:4px 10px;font-size:12.5px}
-#catTitle{flex:1;min-width:0;font:600 13px/1.25 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
+body.reel #panel,body.reel #hdr,body.reel #dock,body.reel #flip,body.reel .sheet,body.reel #labels,body.reel #legend,body.reel #legcap,body.reel #cmpLab{display:none}
+#catBar{position:absolute;left:10px;right:10px;top:8px;display:flex;flex-direction:column;gap:5px;pointer-events:none}
 #catChips{display:flex;flex-wrap:wrap;gap:4px;pointer-events:auto;margin:0 -10px;padding:0 10px}
 #catChips:empty{display:none}
 #catChips::-webkit-scrollbar{display:none}
@@ -113,12 +88,7 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
 #catChips button[aria-pressed="true"]{background:#223044;border-color:#3a4d69;color:var(--text)}
 #catChips button[aria-pressed="false"] i{opacity:.3}
 #catChips .xr::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid #cfe0f2;background:rgba(207,224,242,.2)}
-#catBody{flex:1;overflow-y:auto;margin:0 -16px;padding:0 16px 16px}
-#catBody h3{font:600 12px/1.3 var(--f-body);margin:16px 0 7px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
-#catBody h3:first-child{margin-top:4px}
 .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px}
-.crow{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
-.crow::-webkit-scrollbar{display:none}
 .ccard{flex:none;display:flex;flex-direction:column;gap:4px;width:148px;text-align:left;background:transparent;border:0;padding:0;color:var(--text);cursor:pointer}
 .cgrid .ccard{width:auto}
 .ccard img,.ccard .ph{width:100%;aspect-ratio:4/3;border-radius:10px;border:1px solid var(--line);background:#121a25;object-fit:cover;display:block}
@@ -127,85 +97,174 @@ body.reel #panel,body.reel .head,body.reel .hint,body.reel #card,body.reel #labe
 .ccard small{color:var(--muted);font-size:12px;margin-top:-2px}
 .cnote{color:var(--muted);font-size:12.5px;line-height:1.4;margin:16px 0 0}
 body.reel #catBar{display:none}
-</style>
-<main id="stage">
-  <div id="bar"></div>
-  <div class="head">
-    <div><h1>Атлас тела</h1><p>Структур на экране: <span id="count">–</span></p></div>
-    <div class="acts"><button type="button" id="bAsk" hidden aria-label="Спросить ИИ-помощника">ИИ</button><button type="button" id="bUnhide" hidden aria-label="Вернуть последнее скрытое">↶ Вернуть</button><button type="button" id="bUnhideAll" hidden aria-label="Вернуть всё скрытое">Все</button><button type="button" id="bCat">Разделы</button><button type="button" id="bFind">Поиск</button></div>
-  </div>
-  <div id="labels"></div>
-  <div id="legend" hidden aria-label="Легенда области"></div>
-  <p id="legcap" hidden aria-live="polite"></p>
-  <div id="catBar" hidden><div class="t"><button type="button" id="catBarBack">‹ Разделы</button><span id="catTitle"></span><button type="button" id="catBarX" aria-label="Закрыть вид">×</button></div><div id="catChips"></div></div>
-  <div class="hint" id="hint">Загрузка модели…</div>
-  <section id="card" hidden aria-live="polite">
-    <div class="sys" id="cSys"></div>
-    <h2 id="cName"></h2>
-    <div class="lat" id="cLat"></div>
-    <p class="fact" id="cFact"></p>
-    <div class="grp" id="cGrp"></div>
-    <div class="row"><button class="btn" id="bIso" type="button">Изолировать</button><button class="btn" id="bXray" type="button" aria-pressed="false" title="Остальное – полупрозрачным контуром">Рентген</button><button class="btn" id="bHide" type="button">Скрыть</button><button class="btn" id="bZoom" type="button">Приблизить</button><button class="btn" id="bAskPart" type="button" hidden>Спросить ИИ</button><button class="btn" id="bClose" type="button">Закрыть</button></div>
-  </section>
-  <div id="cmpLab" hidden><span></span><span></span></div>
-  <section id="mvSheet" class="sheet" hidden>
-    <div class="top"><strong id="mvSheetT"></strong><button class="btn" type="button" id="mvSheetClose">Закрыть</button></div>
-    <div id="mvBody"></div>
-  </section>
-  <section id="find" class="sheet" hidden>
-    <div class="top"><input id="q" type="search" placeholder="Печень, бедренная, femur, aorta…" autocomplete="off"><button class="btn" type="button" id="bFindClose">Закрыть</button></div>
-    <ul id="found"></ul>
-  </section>
-  <section id="catSheet" class="sheet" hidden>
-    <div class="top"><button class="btn" type="button" id="catBack" hidden>‹ Назад</button><strong id="catHead">Разделы атласа</strong><button class="btn" type="button" id="catClose">Закрыть</button></div>
-    <div id="catBody"></div>
-  </section>
-  <section id="chat" class="sheet" hidden>
-    <div class="top"><strong>ИИ-помощник</strong><button class="btn" type="button" id="bChatClose">Закрыть</button></div>
-    <div id="log"></div>
-    <form class="ask" id="askForm"><input id="askIn" type="text" placeholder="Вопрос по анатомии…" autocomplete="off"><button class="btn" type="button" id="bMic" hidden aria-label="Диктовать">Голос</button><button class="btn pri" type="submit">Спросить</button></form>
-  </section>
-  <button type="button" id="sesFlip" hidden aria-label="Повернуть модель другой стороной">⟲ Повернуть</button>
-  <section id="cliScr" hidden aria-live="polite"></section>
-  <button type="button" id="reelExit" hidden aria-label="Выйти из режима съёмки">×</button>
-  <div id="fail" hidden>Не удалось запустить 3D. Откройте страницу в браузере с поддержкой WebGL.</div>
-</main>
-
-<style>
-#panel{background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
-.pane{padding:8px 16px 6px;display:flex;flex-direction:column;gap:7px;max-height:32vh;overflow-y:auto}
-.pane .btn{padding:5px 10px;font-size:13px}
+#legcap{pointer-events:auto!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer;padding:0!important;border:6px solid transparent!important;border-width:6px 9px!important;outline:1px solid var(--line);outline-offset:-1px}
+#legcap.open{-webkit-line-clamp:12}
+#legend .sd,#catChips .sd{color:var(--accent);border-color:var(--onl);padding-left:7px}
+#legend .sd svg,#catChips .sd svg{width:14px;height:14px}
+/* ---------- шапка: где я, назад, поиск, главная ---------- */
+#hdr{flex:none;display:flex;align-items:center;gap:2px;height:50px;padding:0 6px 0 4px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:6}
+#hdr .ib{flex:none;width:44px;height:44px;border:0;background:transparent;border-radius:12px;display:grid;place-items:center;color:var(--text)}
+#hdr .ib svg{width:23px;height:23px}
+#hdr .ib[aria-pressed="true"]{background:var(--on);color:var(--accent)}
+#hdr .ib:disabled{opacity:.25;cursor:default}
+#where{flex:1;min-width:0;height:44px;border:0;background:transparent;text-align:left;padding:0 6px;display:flex;flex-direction:column;justify-content:center;gap:1px}
+#where b{font-weight:600;font-size:15.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#where small{color:var(--muted);font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#bar{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--accent);transition:width .3s,opacity .6s}
+/* ---------- низ сцены: что сейчас изменено, карточка, подсказка ---------- */
+#dock{position:absolute;left:10px;right:10px;bottom:8px;display:flex;flex-direction:column;gap:7px;pointer-events:none;max-height:calc(100% - 12px);justify-content:flex-end}
+#dock>*{pointer-events:auto}
+#stat{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#stat:empty{display:none}
+#stat button{display:flex;align-items:center;gap:6px;border:1px solid var(--onl);background:rgba(27,37,51,.94);border-radius:999px;padding:5px 9px 5px 11px;font-size:12.5px;line-height:1.25;color:var(--text)}
+#stat button.all{border-color:var(--accent);color:var(--accent);padding-right:11px}
+#stat button svg{width:13px;height:13px;color:var(--muted)}
+#stat button::before,#flip::before,.xb::before{content:"";position:absolute;inset:-4px}
+#stat button{position:relative}
+.drow{display:flex;align-items:flex-end;gap:8px;pointer-events:none}.drow>*{pointer-events:auto}#stat{flex:1;min-width:0}
+#flip{position:relative;flex:none;margin-left:auto;width:42px;height:42px;border:1px solid var(--line);background:rgba(20,27,37,.88);border-radius:13px;display:grid;place-items:center;z-index:2}
+#flip svg{width:21px;height:21px}
+#card{background:rgba(20,27,37,.97);border:1px solid var(--line);border-radius:14px;padding:9px 12px 11px;max-height:min(46vh,100%);overflow-y:auto;max-width:520px;width:100%;overscroll-behavior:contain;flex:0 1 auto;min-height:0}
+#card .ct{display:flex;gap:8px;align-items:flex-start}
+#card .ct>div{flex:1;min-width:0}
+#card h2{font:600 17px/1.22 var(--f-body);margin:1px 0 0;overflow-wrap:anywhere;text-wrap:balance}
+#card .sys{font-size:12px;color:var(--muted);line-height:1.3;margin-top:2px}
+#card .lat{color:var(--muted);font-style:italic;font-size:12.5px;line-height:1.3;overflow-wrap:anywhere}
+.xb{flex:none;width:36px;height:36px;margin:-3px -5px 0 0;border:0;background:transparent;border-radius:10px;display:grid;place-items:center;color:var(--muted);position:relative}
+.xb svg{width:20px;height:20px}
+.cm{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 0}.cm>:empty{display:none}
+#cSide{display:flex;gap:6px}
+#cSide:empty{display:none}
+.sgm{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.sgm button{border:0;background:transparent;padding:6px 11px;font-size:13px;color:var(--muted);line-height:1.2}
+.sgm button+button{border-left:1px solid var(--line)}
+.sgm button[aria-pressed="true"]{background:var(--on);color:var(--text)}
+#cMain{display:flex;flex-wrap:wrap;gap:6px}
+#cMain:empty{display:none}
+#cMain .btn{padding:8px 13px}
+#card .acts4{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:9px 0 0}
+#card .acts4 button{border:1px solid var(--line);background:transparent;border-radius:10px;padding:6px 2px 5px;font-size:12px;line-height:1.2;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+#card .acts4 svg{width:19px;height:19px;color:var(--muted)}
+#card .acts4 button[aria-pressed="true"]{background:var(--on);border-color:var(--accent)}
+#card .acts4 button[aria-pressed="true"] svg{color:var(--accent)}
+#card .fact{margin:9px 0 0;font-size:13.5px;line-height:1.42;color:#c9d3e0}
+#cMore{margin-top:8px;border-top:1px solid var(--line);padding-top:7px;font-size:13px}
+#cMore[hidden]{display:none}
+#cMore summary{cursor:pointer;color:var(--muted);line-height:1.5}
+#cMore .grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font-size:12.5px;color:var(--muted)}
+#cMore .grp:empty{display:none}
+#cMore .grp button{border:1px solid var(--onl);background:transparent;border-radius:999px;padding:5px 10px;font-size:12.5px;color:var(--text);text-align:left}
+#card .nrg{display:inline-block;margin:9px 0 0;padding:6px 11px;border-radius:9px;border:1px solid var(--line);color:var(--accent);text-decoration:none;font-size:13px}
+#card .nrg[hidden]{display:none}
+/* ---------- листы ---------- */
+.sheet{position:fixed;left:0;right:0;top:50px;bottom:0;background:var(--bg);display:flex;flex-direction:column;z-index:5}
+.sheet .top{flex:none;display:flex;gap:8px;align-items:center;padding:12px 16px 10px}
+.sheet .top strong{flex:1;min-width:0;font:600 16px/1.25 var(--f-body)}
+.sheet .bd{flex:1;min-height:0;overflow-y:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.sheet input[type=search],.sheet input[type=text]{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px;width:100%}
+.sh3{font:600 13.5px/1.3 var(--f-body);color:var(--muted);margin:20px 0 9px}
+.bd>.sh3:first-child{margin-top:4px}
+.wrap{display:flex;flex-wrap:wrap;gap:7px}
+.wrap .btn{padding:9px 13px;font-size:14px}
+/* поиск */
+#found{list-style:none;margin:0;padding:0}
+#found li{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:2px 0}
+#found .fr{flex:1;min-width:0;display:grid;grid-template-columns:26px 1fr;gap:0 10px;align-items:center;text-align:left;background:transparent;border:0;padding:9px 0}
+#found .fr svg{width:21px;height:21px;color:var(--accent);grid-row:1/3}
+#found .fr b{font-weight:500;font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}
+#found .fr small{color:var(--muted);font-size:12.5px;line-height:1.3;grid-column:2}
+#found .fa{flex:none;border:1px solid var(--onl);background:transparent;border-radius:9px;padding:7px 10px;font-size:12.5px;color:var(--accent)}
+#found .none{color:var(--muted);padding:12px 0;border:0;display:block;font-size:14px}
+#mvPh .btn,#mvScenes .btn{font-size:13px;padding:6px 10px}
+/* главный экран */
+#home{bottom:var(--tb,52px)}
+body.hm #tabs button{color:var(--muted)!important;border-top-color:transparent!important}body.hm #tabs svg{color:var(--muted)!important}
+#home .bd{padding-top:14px}
+#home h2{font:600 21px/1.2 var(--f-body);margin:0 0 12px;text-wrap:balance}
+#hQ{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--onl);background:var(--panel);border-radius:14px;padding:12px 14px;color:var(--muted);font-size:15px;text-align:left}
+#hQ svg{width:21px;height:21px;color:var(--accent);flex:none}
+#hTasks{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0 0}
+#hTasks button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 12px 13px;min-height:104px}
+#hTasks svg{width:25px;height:25px;color:var(--accent);margin-bottom:4px}
+#hTasks b{font-weight:600;font-size:15px;line-height:1.22}
+#hTasks small{color:var(--muted);font-size:12.5px;line-height:1.3}
+#hLast:empty,#hRec:empty{display:none}
+#hLast button{display:flex;gap:10px;align-items:center;width:100%;margin-top:10px;text-align:left;border:1px solid var(--onl);background:transparent;border-radius:12px;padding:10px 14px}
+#hLast span{flex:1;min-width:0}
+#hLast b{display:block;font-weight:500;font-size:14.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hLast small{color:var(--muted);font-size:12.5px}
+#hLast svg{width:18px;height:18px;color:var(--muted);transform:rotate(180deg)}
+#hMore{margin-top:22px;border-top:1px solid var(--line)}
+#hMore summary{cursor:pointer;padding:13px 0;color:var(--muted);font-size:14px}
+#hMore .in{display:flex;flex-direction:column;gap:12px;padding-bottom:8px}
+#hWait{margin:12px 0 0;border:1px solid var(--accent);border-radius:12px;padding:10px 13px;font-size:13.5px;line-height:1.35}
+/* каталог */
+input[type=range]{accent-color:var(--accent)}
+.cgrid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
+/* ---------- нижняя панель ---------- */
+#panel{flex:none;background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.pane{padding:11px 16px 11px;display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain}
+.pane .btn{padding:8px 12px;font-size:13.5px}
+.pane .ph{display:flex;align-items:center;gap:8px}
+.pane .ph b{flex:1;font-weight:600;font-size:14.5px;line-height:1.25}
+.pane h4{font:500 12.5px/1.3 var(--f-body);color:var(--muted);margin:4px 0 -3px}
 .sep{width:1px;background:var(--line);margin:3px 2px}
 .sld{display:grid;grid-template-columns:auto 1fr auto;gap:0 10px;align-items:center}
-.sld label{font-weight:500;font-size:13px;white-space:nowrap}
-.sld output{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}
-.sld input{width:100%;min-width:0;accent-color:var(--accent);height:28px;margin:0}
-.chips{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;gap:6px;justify-content:start;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
-.chips.one{grid-template-rows:auto;align-items:center}
-.chips::-webkit-scrollbar{display:none}
-.chips button{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;border-radius:999px;padding:4px 10px 4px 7px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.sld label{font-weight:500;font-size:13.5px;white-space:nowrap}
+.sld output{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}
+.sld input{width:100%;min-width:0;accent-color:var(--accent);height:32px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 11px 7px 8px;font-size:13px;line-height:1.2;color:var(--muted);white-space:nowrap}
 .chips button i{width:9px;height:9px;border-radius:50%;background:var(--c,var(--accent));opacity:.35}
-.chips button[aria-pressed="true"]{color:var(--text);border-color:#3a4d69;background:#1b2533}
+.chips button[aria-pressed="true"]{color:var(--text);border-color:var(--onl);background:#1b2533}
 .chips button[aria-pressed="true"] i{opacity:1}
-.chips span{font-size:12.5px;color:var(--muted);white-space:nowrap;align-self:center}
-.cap{margin:0;color:var(--muted);font-size:12px}
-.qz{font-size:14.5px;margin:0}
+.cap{margin:0;color:var(--muted);font-size:12.5px;line-height:1.4}
+.qz{font-size:15px;margin:0}
 .qz b{font-weight:600}
-.opts{display:grid;gap:5px}
+.opts{display:grid;gap:6px}
 .opts button{text-align:left;white-space:normal}
 .opts button.ok{border-color:var(--good);color:var(--good)}
 .opts button.no{border-color:var(--bad);color:var(--bad)}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.big2 .btn{white-space:normal;padding:12px 10px;line-height:1.25}
 .vlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .vlist li{display:flex;gap:6px}
 .vlist li button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis}
-.src{margin:0;color:var(--muted);font-size:10.5px;line-height:1.35}
+.vlist:empty{display:none}
+.src{margin:0;color:var(--muted);font-size:11.5px;line-height:1.4}
 .src a{color:inherit}
-#tabs{display:flex;border-top:1px solid var(--line);padding:0 6px calc(2px + env(safe-area-inset-bottom))}
-#tabs button{flex:1;background:transparent;border:0;border-top:2px solid transparent;padding:7px 2px 6px;font-size:12px;color:var(--muted);white-space:nowrap}
+/* инструменты вида «Тело» */
+#tools{flex:none;display:flex;padding:4px 4px 3px;border-bottom:1px solid var(--line);order:2}
+#tools button{flex:1 1 auto;min-width:0;border:0;background:transparent;border-radius:11px;padding:5px 0 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;line-height:1.2;color:var(--muted);letter-spacing:-.01em}
+#tools svg{width:21px;height:21px}
+#tools button[aria-pressed="true"]{background:var(--on);color:var(--text)}
+#tools button[aria-pressed="true"] svg{color:var(--accent)}
+.pane{order:1}
+#tabs{order:3;flex:none;display:flex;padding:0 4px calc(2px + env(safe-area-inset-bottom))}
+#tabs button{flex:1 1 0;min-width:0;background:transparent;border:0;border-top:2px solid transparent;padding:6px 0 5px;font-size:12px;line-height:1.2;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+#tabs svg{width:22px;height:22px}
 #tabs button[aria-selected="true"]{color:var(--text);border-top-color:var(--accent)}
+#tabs button[aria-selected="true"] svg{color:var(--accent)}
+/* движение */
+#mvPick{flex:1;min-width:0;text-align:left;display:flex;align-items:center;gap:8px;border:1px solid var(--onl);background:var(--card);border-radius:11px;padding:8px 12px}
+#mvPick span{flex:1;min-width:0}
+#mvPick b{display:block;font-weight:600;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mvPick small{display:block;color:var(--muted);font-size:12px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mvPick em{flex:none;font-style:normal;color:var(--accent);font-size:13px}
+.mvtop{display:flex;gap:7px;align-items:stretch}
+.mvtop .sgm button{padding:6px 10px}
+#mvInfo:not(.open) .x{display:none}
+#p-move .wrap .btn,#mvInfo .btn{padding:7px 11px;font-size:13px}
+#mvAct,#mvMus{display:flex;flex-direction:column;gap:9px}
+#mvAct[hidden],#mvMus[hidden]{display:none}
+#mvAct .sld{margin:0!important}
+#scnSheet .btn{white-space:normal;text-align:left;line-height:1.25}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:0 0 4px}
+.modes button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 9px;font-size:13.5px;line-height:1.25;text-align:left}
+.modes button[aria-pressed="true"]{border-color:var(--accent);background:var(--on)}
+.modes small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 /* ---------- сеанс ---------- */
-#tabs button{flex:1 1 auto}
-body.ses .pane{max-height:47vh}
+body.ses .pane{max-height:48vh}
 #p-ses{gap:0;padding-top:8px;overflow:hidden}
 #sesTools{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
 #sesTools button{display:grid;grid-template-columns:28px 1fr;column-gap:9px;align-items:center;text-align:left;border:1px solid var(--line);background:#19222f;border-radius:12px;padding:9px 11px;min-height:62px}
@@ -292,7 +351,6 @@ body.ses .pane{max-height:47vh}
 .stb{border-collapse:collapse;font-size:13px;width:100%}
 .stb th,.stb td{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}
 .stb th{color:var(--muted);font-weight:500}
-#sesFlip{position:absolute;right:10px;top:8px;border:1px solid var(--line);background:rgba(20,27,37,.88);border-radius:999px;padding:7px 12px;font-size:13px}
 body.ses #labels{display:none}
 #cliScr{position:absolute;left:0;right:0;bottom:0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));background:linear-gradient(rgba(11,16,23,0),rgba(11,16,23,.94) 22%);text-align:center;display:flex;flex-direction:column;gap:9px;align-items:center}
 #cliScr h2{font:600 25px/1.2 var(--f-body);margin:0;text-wrap:balance}
@@ -300,141 +358,211 @@ body.ses #labels{display:none}
 #cliScr .srow{justify-content:center}
 #cliScr .btn{padding:10px 17px;font-size:15.5px;border-radius:12px;background-color:rgba(20,27,37,.85)}
 #cliScr .btn.pri{background:var(--accent)}
-body.cli #panel,body.cli .head,body.cli #legend,body.cli #legcap,body.cli #labels,body.cli .hint,body.cli #card,body.cli #sesFlip,body.cli #cmpLab,body.cli #catBar{display:none!important}
+body.cli #panel,body.cli #hdr,body.cli #legend,body.cli #legcap,body.cli #labels,body.cli #dock,body.cli #cmpLab,body.cli #catBar{display:none!important}
+body.ses #stat .hid,body.mv #stat .hid{display:none}
+body:not(.m-body) #tools{display:none}
+#hWait:empty{display:none}
+/* ---------- широкий экран: сцена слева, управление справа ---------- */
 @media (min-width:700px){
- body.ses{display:grid;grid-template-columns:1fr minmax(340px,42%);grid-template-rows:1fr auto}
- body.ses #panel{display:contents}
- body.ses #stage{grid-area:1/1;min-width:0}
- body.ses .pane{grid-area:1/2;max-height:none;min-height:0;background:var(--panel);border-left:1px solid var(--line);padding-top:12px}
- body.ses #tabs{grid-area:2/1/3/3;background:var(--panel)}
- body.ses.cli{grid-template-columns:1fr}
- body.ses.cli #panel{display:none!important}
+ body{display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,40vw,430px);grid-template-rows:auto minmax(0,1fr)}
+ #hdr{grid-area:1/1/2/3}
+ #stage{grid-area:2/1;min-width:0}
+ #panel{grid-area:2/2;border-top:0;border-left:1px solid var(--line);min-height:0}
+ .pane,body.ses .pane{flex:1;max-height:none;min-height:0}
+ #tools{order:0}
+ #tabs{border-top:1px solid var(--line)}
+ #panel::after{content:"";order:2;flex:0 0 0}
+ #home{bottom:var(--tb,52px)}
+ .sheet{left:auto;width:clamp(330px,40vw,430px);border-left:1px solid var(--line)}
+ body.cli #stage,body.reel #stage{grid-area:1/1/3/3}
+ body.cli #panel,body.reel #panel{display:none}
  #sesTools:not(.mini){grid-template-columns:1fr}
+ .hsa{display:none}
+ .scroll{flex-wrap:wrap}
 }
-body.ses .head p{display:none}
-body.ses #bCat,body.ses #bFind,body.ses #bAsk,body.ses #bUnhide,body.ses #bUnhideAll{display:none!important}
 </style>
+<header id="hdr">
+  <button type="button" class="ib" id="bBack" aria-label="Назад" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button type="button" id="where" aria-label="Где я: сменить область или сцену"><b id="wT">Атлас тела</b><small id="wS">Загрузка…</small></button>
+  <button type="button" class="ib" id="bAsk" hidden aria-label="Спросить ИИ-помощника">ИИ</button>
+  <button type="button" class="ib" id="bFind" aria-label="Поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg></button>
+  <button type="button" class="ib" id="bHome" aria-label="Главный экран: все задачи" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="1.600"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.600"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.600"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.600"/></svg></button>
+  <div id="bar"></div>
+</header>
+<main id="stage">
+  <div id="labels"></div><span id="count" hidden></span>
+  <div id="legend" hidden aria-label="Что показать в этой области"></div>
+  <p id="legcap" hidden aria-live="polite"></p>
+  <div id="catBar" hidden><div id="catChips"></div></div>
+  <div id="dock">
+    <div class="drow"><div id="stat"></div><button type="button" id="flip" aria-label="Повернуть модель другой стороной" title="Показать с другой стороны"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.500A8 8 0 1 0 17.500 17.500M20.500 6.500v5h-5"/></svg></button></div>
+    <div class="hint" id="hint">Загрузка модели…</div>
+    <section id="card" hidden aria-live="polite">
+      <div class="ct"><div><h2 id="cName"></h2><div class="sys" id="cSys"></div><div class="lat" id="cLat"></div></div><button type="button" class="xb" id="bClose" aria-label="Закрыть карточку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="cm"><div id="cMain"></div><div id="cSide"></div></div>
+      <div class="acts4"><button id="bIso" type="button" aria-pressed="false" title="Показать только это"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.500"/><path d="M4 8.500V4h4.500M15.500 4H20v4.500M20 15.500V20h-4.500M8.500 20H4v-4.500"/></svg><span>Отдельно</span></button><button id="bXray" type="button" aria-pressed="false" title="Остальное – полупрозрачным контуром"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a8 8 0 0 0 0 16" /><path d="M12 4a8 8 0 0 1 0 16" stroke-dasharray="2 2.600"/><circle cx="12" cy="12" r="2.500"/></svg><span>Сквозь тело</span></button><button id="bHide" type="button" title="Убрать с модели"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16M9.800 6.300A9.500 9.500 0 0 1 12 6c5 0 8.300 4.200 9 6-.4 1-1.500 2.600-3.200 4M6.300 8C4.500 9.400 3.400 11 3 12c.7 1.800 4 6 9 6 1.300 0 2.500-.3 3.600-.7"/></svg><span>Скрыть</span></button><button id="bZoom" type="button" title="Приблизить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500M11 8.500v5M8.500 11h5"/></svg><span>Ближе</span></button></div>
+      <p class="fact" id="cFact"></p>
+      <button class="btn" id="bAskPart" type="button" hidden style="margin-top:8px">Спросить ИИ</button>
+      <details id="cMore"><summary>Состав, связи, обмен веществ</summary><div class="grp" id="cGrp"></div><a class="nrg" id="bNrg" target="_blank" rel="noopener" hidden>Энергия мышцы в покое и работе</a></details>
+    </section>
+  </div>
+  <div id="cmpLab" hidden><span></span><span></span></div>
+  <section id="cliScr" hidden aria-live="polite"></section>
+  <button type="button" id="reelExit" hidden aria-label="Выйти из режима съёмки">×</button>
+  <div id="fail" hidden>Не удалось запустить 3D. Откройте страницу в браузере с поддержкой WebGL.</div>
+</main>
+
 <footer id="panel">
   <div class="pane" id="p-ses" hidden><div id="sesTools" role="tablist" aria-label="Сеанс"></div><div id="sesBody" hidden></div></div>
-  <div class="pane" id="p-view">
-    <div class="scroll" id="views">
-      <button class="btn" type="button" data-a="0" aria-pressed="true">Спереди</button>
-      <button class="btn" type="button" data-a="3.1416" aria-pressed="false">Сзади</button>
-      <button class="btn" type="button" data-a="1.5708" aria-pressed="false">Слева</button>
-      <button class="btn" type="button" data-a="-1.5708" aria-pressed="false">Справа</button>
-      <span class="sep"></span>
+  <div class="pane" id="p-view" hidden>
+    <h4>Область</h4><div class="wrap" id="aFast"></div>
+    <h4>Одна система по всему телу</h4><div class="wrap" id="aSys"></div>
+    <button class="btn pri" type="button" id="bCat">Все виды с картинками</button>
+  </div>
+  <div class="pane" id="p-layers" hidden>
+    <h4>Показать только</h4><div class="wrap" id="lPre"></div>
+    <h4>Слои по одному</h4><div class="chips" id="chips"></div>
+    <h4>Снять мышцы слоями, от кожи вглубь</h4>
+    <div class="wrap" id="peel">
+      <button class="btn" type="button" data-k="0" aria-pressed="true">Все на месте</button>
+      <button class="btn" type="button" data-k="1" aria-pressed="false">1</button>
+      <button class="btn" type="button" data-k="2" aria-pressed="false">2</button>
+      <button class="btn" type="button" data-k="3" aria-pressed="false">3</button>
+      <button class="btn" type="button" data-k="4" aria-pressed="false">4</button>
+      <button class="btn" type="button" data-k="5" aria-pressed="false">5</button>
+      <button class="btn" type="button" data-k="6" aria-pressed="false">6</button>
     </div>
+    <h4>Анатомия</h4>
+    <div><div class="sgm" id="sexSel"><button type="button" data-s="1" aria-pressed="true">Мужская</button><button type="button" data-s="2" aria-pressed="false">Женская</button></div></div>
+    <h4>Как рисовать</h4>
+    <div class="chips" id="toggles">
+      <button type="button" id="tReal" aria-pressed="true"><i></i>Текстуры тканей</button>
+      <button type="button" id="tBlood" aria-pressed="false"><i></i>Ток крови</button>
+      <button type="button" id="tLive" aria-pressed="false"><i></i>Пульс и дыхание</button>
+      <button type="button" id="tLobes" aria-pressed="true"><i></i>Цвета отделов мозга</button>
+    </div>
+  </div>
+  <div class="pane" id="p-clip" hidden>
+    <div class="wrap" id="clipAxis">
+      <button class="btn" type="button" data-ax="-1" aria-pressed="true">Без среза</button>
+      <button class="btn" type="button" data-ax="1" aria-pressed="false">Поперечный</button>
+      <button class="btn" type="button" data-ax="2" aria-pressed="false">Фронтальный</button>
+      <button class="btn" type="button" data-ax="0" aria-pressed="false">Сагиттальный</button>
+      <button class="btn" type="button" id="clipFlip">Другая половина</button><button class="btn" type="button" id="clipEye">Разрез глаза</button>
+    </div>
+    <div class="sld">
+      <label for="clipPos">Положение</label>
+      <input id="clipPos" type="range" min="0" max="100" value="50" step="0.5">
+      <output id="clipOut" for="clipPos">50%</output>
+    </div>
+  </div>
+  <div class="pane" id="p-spread" hidden>
     <div class="sld">
       <label for="spread">Раздвинуть</label>
       <input id="spread" type="range" min="0" max="100" value="0" step="1">
       <output id="spreadOut" for="spread">0%</output>
     </div>
+    <div class="wrap" id="spFast"><button class="btn" type="button" data-v="0">Собрать</button><button class="btn" type="button" data-v="25">Чуть-чуть</button><button class="btn" type="button" data-v="55">Разобрать</button><button class="btn" type="button" data-v="100">Разложить на плоскости</button></div>
   </div>
-  <div class="pane" id="p-layers" hidden>
-    <div class="chips" id="chips"></div>
-    <div class="chips one" id="peel"><span>Снять мышцы:</span>
-      <button type="button" data-k="0" aria-pressed="true">нет</button>
-      <button type="button" data-k="1" aria-pressed="false">1 слой</button>
-      <button type="button" data-k="2" aria-pressed="false">2 слоя</button>
-      <button type="button" data-k="3" aria-pressed="false">3 слоя</button>
-      <button type="button" data-k="4" aria-pressed="false">4</button>
-      <button type="button" data-k="5" aria-pressed="false">5</button>
-      <button type="button" data-k="6" aria-pressed="false">6 слоёв</button>
+  <div class="pane" id="p-cam" hidden>
+    <div class="wrap" id="views">
+      <button class="btn" type="button" data-a="0" aria-pressed="true">Спереди</button>
+      <button class="btn" type="button" data-a="3.1416" aria-pressed="false">Сзади</button>
+      <button class="btn" type="button" data-a="1.5708" aria-pressed="false">Слева</button>
+      <button class="btn" type="button" data-a="-1.5708" aria-pressed="false">Справа</button>
+      <button class="btn" type="button" data-a="0" data-pol="0.12" aria-pressed="false">Сверху</button>
+      <button class="btn" type="button" data-a="0" data-pol="3.02" aria-pressed="false">Снизу</button>
     </div>
-    <div class="chips one" id="sexSel"><span>Анатомия:</span>
-      <button type="button" data-s="1" aria-pressed="true">мужская</button>
-      <button type="button" data-s="2" aria-pressed="false">женская</button>
-    </div>
-    <div class="chips one" id="toggles">
-      <button type="button" id="tLabels" aria-pressed="false"><i></i>Подписи</button>
-      <button type="button" id="tReal" aria-pressed="true"><i></i>Текстуры тканей</button>
-      <button type="button" id="tBlood" aria-pressed="false"><i></i>Ток крови</button>
-      <button type="button" id="tLobes" aria-pressed="true"><i></i>Цвета отделов мозга</button>
-      <button type="button" id="tLive" aria-pressed="false"><i></i>Пульс и дыхание</button>
-    </div>
-  </div>
-  <div class="pane" id="p-clip" hidden>
-    <div class="scroll" id="clipAxis">
-      <button class="btn" type="button" data-ax="-1" aria-pressed="true">Без среза</button>
-      <button class="btn" type="button" data-ax="1" aria-pressed="false">Поперечный</button>
-      <button class="btn" type="button" data-ax="2" aria-pressed="false">Фронтальный</button>
-      <button class="btn" type="button" data-ax="0" aria-pressed="false">Сагиттальный</button>
-      <button class="btn" type="button" id="clipFlip">Перевернуть</button><button class="btn" type="button" id="clipEye">Разрез глаза</button>
-    </div>
-    <div class="sld">
-      <label for="clipPos">Плоскость</label>
-      <input id="clipPos" type="range" min="0" max="100" value="50" step="0.5">
-      <output id="clipOut" for="clipPos">50%</output>
-    </div>
+    <div class="ph"><b>Мои виды</b><button class="btn" type="button" id="bSave">Сохранить этот вид</button></div>
+    <ul class="vlist" id="vlist"></ul>
   </div>
   <div class="pane" id="p-move" hidden>
-    <div class="scroll" id="mvTop">
-      <button class="btn" type="button" id="mvOn" aria-pressed="false">Включить режим</button>
-      <span class="sep"></span>
-      <button class="btn" type="button" data-m="act" aria-pressed="true">От действия</button>
-      <button class="btn" type="button" data-m="mus" aria-pressed="false">От мышцы</button>
-      <span class="sep"></span>
-      <button class="btn" type="button" data-s="2" aria-pressed="true">Правая рука</button>
-      <button class="btn" type="button" data-s="1" aria-pressed="false">Левая рука</button>
-      <span class="sep"></span>
-      <button class="btn" type="button" id="mvCol">Цвет: напряжение</button>
-    </div>
+    <div class="mvtop"><button type="button" id="mvPick"><span><b id="mvPickT">Выберите движение</b><small id="mvPickS"></small></span><em>Сменить</em></button><div class="sgm" id="mvSides"><button type="button" data-s="2" aria-pressed="true">Прав.</button><button type="button" data-s="1" aria-pressed="false">Лев.</button></div></div>
     <div id="mvAct">
-      <div class="scroll" id="mvRow"><select id="mvScn" aria-label="Сцена"></select><span class="sep"></span><span id="mvScenes" style="display:contents"></span></div>
+      <div class="wrap" id="mvScenes"></div>
       <div id="mvFree" hidden></div>
-      <div class="sld" id="mvSld" style="margin:6px 0"><button class="btn" type="button" id="mvPlay">Пуск</button><input id="mvT" type="range" min="0" max="1000" value="0" step="1" aria-label="Положение в движении"><button class="btn" type="button" id="mvSpeed" aria-label="Скорость">1×</button></div>
-      <div class="scroll" id="mvPh" aria-label="Фаза движения" style="margin-bottom:6px"></div>
-      <div class="scroll" id="mvInfo">
+      <div class="sld" id="mvSld"><button class="btn" type="button" id="mvPlay">Пуск</button><input id="mvT" type="range" min="0" max="1000" value="0" step="1" aria-label="Положение в движении"><button class="btn" type="button" id="mvSpeed" aria-label="Скорость">1×</button></div>
+      <div class="wrap" id="mvPh" aria-label="Фаза движения"></div>
+      <div class="wrap" id="mvInfo">
         <button class="btn" type="button" data-k="roles">Мышцы по ролям</button>
-        <button class="btn" type="button" data-k="q">Вопросы клиенту</button>
-        <button class="btn" type="button" data-k="time">Со временем</button>
-        <button class="btn" type="button" data-k="palp">Как найти</button>
-        <button class="btn" type="button" data-k="src">Источники</button>
-        <button class="btn" type="button" data-k="client">Карта клиента</button>
+        <button class="btn" type="button" data-k="palp">Как найти руками</button>
+        <button class="btn" type="button" id="mvMore" aria-expanded="false">Ещё</button>
+        <button class="btn x" type="button" id="mvCol">Цвет: напряжение</button>
+        <button class="btn x" type="button" data-k="q">Вопросы клиенту</button>
+        <button class="btn x" type="button" data-k="time">Со временем</button>
+        <button class="btn x" type="button" data-k="client">Карта клиента</button>
+        <button class="btn x" type="button" data-k="src">Источники</button>
       </div>
     </div>
     <div id="mvMus" hidden>
-      <div class="scroll" id="mvMarks" style="margin-bottom:6px"></div>
-      <div class="scroll"><button class="btn pri" type="button" id="mvFind">Показать версии</button><button class="btn" type="button" id="mvClear">Очистить</button><button class="btn" type="button" id="mvPalp">Как найти</button><button class="btn" type="button" id="mvCard">Карта клиента</button></div>
+      <p class="cap">Нажимайте на модели мышцы, которые болят или напряжены. Атлас предложит движения, где они работают вместе.</p>
+      <div class="wrap" id="mvMarks"></div>
+      <div class="wrap"><button class="btn pri" type="button" id="mvFind">Показать движения</button><button class="btn" type="button" id="mvPalp">Как найти руками</button><button class="btn" type="button" id="mvCard">Карта клиента</button><button class="btn" type="button" id="mvClear">Очистить</button></div>
     </div>
   </div>
   <div class="pane" id="p-quiz" hidden>
-    <div id="qSetup">
-      <p class="cap" style="margin-bottom:8px">Тема</p>
-      <div class="scroll" id="qTopics"></div>
-      <p class="cap" style="margin:10px 0 8px">Формат – 10 вопросов</p>
-      <div class="scroll"><button class="btn pri" type="button" id="qFind">Найди на модели</button><button class="btn pri" type="button" id="qName">Что это за структура?</button></div>
-      <p class="cap" id="qBest" style="margin-top:10px"></p>
-      <div class="scroll" style="margin-top:8px"><button class="btn" type="button" id="qTour">Тур: путь крови через сердце</button><button class="btn" type="button" id="qTourEye">Тур: путь света в глазу</button></div>
+    <div id="qSetup" style="display:contents">
+      <h4>Тема</h4><div class="wrap" id="qTopics"></div>
+      <h4>10 вопросов</h4>
+      <div class="big2"><button class="btn pri" type="button" id="qFind">Найти на модели</button><button class="btn pri" type="button" id="qName">Назвать, что подсвечено</button></div>
+      <p class="cap" id="qBest"></p>
+      <h4>Рассказ по шагам</h4><div class="wrap"><button class="btn" type="button" id="qTour">Путь крови через сердце</button><button class="btn" type="button" id="qTourEye">Путь света в глазу</button></div>
     </div>
     <div id="qRun" hidden>
       <p class="qz" id="qText"></p>
-      <div class="opts" id="qOpts"></div>
-      <div class="scroll" style="margin-top:8px"><button class="btn" type="button" id="qHint">Подсказка</button><button class="btn" type="button" id="qNext">Дальше</button><button class="btn" type="button" id="qStop">Завершить</button></div>
+      <div class="opts" id="qOpts" style="margin-top:8px"></div>
+      <div class="wrap" style="margin-top:10px"><button class="btn" type="button" id="qHint">Подсказка</button><button class="btn pri" type="button" id="qNext">Дальше</button><button class="btn" type="button" id="qStop">Завершить</button></div>
       <p class="cap" id="qStat" style="margin-top:8px"></p>
     </div>
   </div>
-  <div class="pane" id="p-more" hidden>
-    <div class="scroll"><button class="btn pri" type="button" id="bReel">Режим съёмки</button><button class="btn" type="button" id="bSave">Сохранить вид</button><button class="btn" type="button" id="bReset">Сбросить всё</button></div>
-    <ul class="vlist" id="vlist"></ul>
-    <div id="offl" hidden></div>
-    <p class="cap">Режим съёмки убирает панели, вращает модель, раздвигает структуры и раскладывает их на плоскости. Выход – крестик в углу. Повторное нажатие на вкладку сворачивает панель.</p>
-    <p class="src">Модель: BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; ноги и таз от поясницы до пальцев стопы, руки и плечевой пояс (кости, хрящи, связки, сумки, мышцы, сухожилия, фасции, артерии, вены и нервы) – <a href="https://anatomytool.org/node/63936">«Open3DModel – Lower limb»</a> и <a href="https://anatomytool.org/node/63906">«Open3DModel – Upper limb»</a>, Open3D project, Jan Kooloos, RadboudUMC, Eungyeol Lee, LUMC et al., AnatomyTOOL.org, CC BY-SA, геометрия упрощена и перенесена в позу этой модели, левые конечности – зеркальная копия правых; позвоночник от атланта до XI грудного позвонка с дисками, суставами и связками, рёбра, рёберные хрящи и грудина, глубокие мышцы спины, межрёберные мышцы, мышцы и фасции стенки живота, тазовое дно и промежность (мышцы, фасции, сосуды и нервы) – модели «Muscles of thorax and abdomen» и «Pelvic floor and perineum» проекта <a href="https://anatomytool.org/node/63858">Open3DModel</a>, Open3D project, LUMC et al., AnatomyTOOL.org, CC BY-SA, геометрия упрощена и перенесена в позу этой модели, левая сторона – зеркальная копия правой; кости черепа (кроме решётчатой, зубов и слуховых косточек) и нижние носовые раковины – <a href="https://anatomytool.org/node/63927">«Open3DModel – Skull»</a>, Open3D project, Matty Spinder, UMC Utrecht, Emily Fong, AnatomyTOOL.org, CC BY-SA, форма плавно подогнана к голове этой модели; суставы, связки, сумки, лимфатические узлы, крепления мышц, мышцы шеи, поверхностные мышцы спины, лица и жевательные, зубы и решётчатая кость, сосуды головы и шеи, фасции, нервы, сосуды глазницы и рисунок артерий сетчатки – Z-Anatomy, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; женская анатомия (органы малого таза, мочевой пузырь, молочные железы) – K. Browne, H. Schlehlein, Human Reference Atlas / HuBMAP, «3D Reference Organ Set for Female v1.5», 2023, <a href="https://doi.org/10.48539/HBM352.BTSQ.586">doi:10.48539/HBM352.BTSQ.586</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, совмещена с тазом и грудной клеткой этой модели. Геометрия упрощена и подогнана; глазное яблоко построено по анатомическим размерам; язычная, верхняя щитовидная и задняя ушная артерии проведены схематично по ориентирам, связка надколенника построена схематично по местам крепления; правая длинная мышца шеи – зеркальная копия левой. Учебный прототип, не для диагностики.</p>
-  </div>
-  <nav id="tabs" role="tablist">
-    <button type="button" role="tab" data-p="ses" aria-selected="false">Сеанс</button>
-    <button type="button" role="tab" data-p="view" aria-selected="true">Обзор</button>
-    <button type="button" role="tab" data-p="layers" aria-selected="false">Слои</button>
-    <button type="button" role="tab" data-p="clip" aria-selected="false">Срез</button>
-    <button type="button" role="tab" data-p="move" aria-selected="false">Движение</button>
-    <button type="button" role="tab" data-p="quiz" aria-selected="false">Учёба</button>
-    <button type="button" role="tab" data-p="more" aria-selected="false">Ещё</button>
-  </nav>
+  <div id="tools" role="toolbar" aria-label="Инструменты"><button type="button" data-t="view" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.500L9 5l6 2.500L20 5v11.500L15 19l-6-2.500L4 19ZM9 5v11.500M15 7.500V19"/></svg>Области</button><button type="button" data-t="layers" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8.500 4.500L12 13 3.500 8.500ZM4 12.500l8 4.200 8-4.200M4 16.300l8 4.200 8-4.200"/></svg>Слои</button><button type="button" data-t="clip" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12h17M7 8.500c0-3 2-4.500 5-4.500s5 1.500 5 4.500M7 15.500c0 3 2 4.500 5 4.500s5-1.500 5-4.500" /><path d="M7 8.500h10M7 15.500h10" stroke-dasharray="1.500 2.200"/></svg>Срез</button><button type="button" data-t="spread" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 9.500L4.500 4.500M4.500 8.500v-4h4M14.500 9.500l5-5M15.500 4.500h4v4M9.500 14.500l-5 5M8.500 19.500h-4v-4M14.500 14.500l5 5M19.500 15.500v4h-4"/></svg>Раздвинуть</button><button type="button" data-t="cam" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.500A8 8 0 1 0 17.500 17.500M20.500 6.500v5h-5"/></svg>Ракурс</button><button type="button" id="tLabels" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.500h9.500L19.500 12l-6 6.500H4Z"/><circle cx="8" cy="12" r="1.300"/></svg>Подписи</button></div>
+  <nav id="tabs" role="tablist"><button type="button" role="tab" data-p="body" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.500" r="2.300"/><path d="M12 8c-3.800 0-5.300 1.300-5.300 3.700V15M12 8c3.800 0 5.300 1.300 5.300 3.700V15M9.300 11v10M14.700 11v10M9.300 15.500h5.400"/></svg>Тело</button><button type="button" role="tab" data-p="ses" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V4.500a1.500 1.500 0 0 1 3 0V10m0-.5V3.500a1.500 1.500 0 0 1 3 0V10m0 .2V5.500a1.500 1.500 0 0 1 3 0V14c0 4-2.400 7-6.300 7-2.600 0-4-1-5.200-3L4.300 14.200a1.500 1.500 0 0 1 2.500-1.600L9 15"/></svg>Сеанс</button><button type="button" role="tab" data-p="move" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14.500" cy="4.500" r="2"/><path d="M13.500 8.500l-4 3.500 3.500 3 -1 5.500M13.500 8.500l3 3.500h3M9.500 12L6 11M12.500 15.500L8 19.500"/></svg>Движение</button><button type="button" role="tab" data-p="quiz" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 4 5v13.500c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500ZM12 6.500V20"/></svg>Учёба</button></nav>
 </footer>
 
-<script>window.ATLAS_V="14"</script>
+<section id="home" class="sheet" aria-label="Главный экран">
+  <div class="bd">
+    <h2>Что нужно сделать?</h2>
+    <button type="button" id="hQ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg><span>Мышца, движение, место боли</span></button>
+    <div id="hWait"></div>
+    <div id="hLast"></div>
+    <div id="hTasks"><button type="button" data-go="area"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.500L9 5l6 2.500L20 5v11.500L15 19l-6-2.500L4 19ZM9 5v11.500M15 7.500V19"/></svg><b>Посмотреть область</b><small>Колено, шея, спина – слоями</small></button><button type="button" data-go="mus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c3.500-6 14.500-6 18 0-3.500 6-14.500 6-18 0Z"/><path d="M6 12c3-2.700 9-2.700 12 0M6 12c3 2.700 9 2.700 12 0"/></svg><b>Как работать с мышцей</b><small>Где лежит, как взять, куда вести</small></button><button type="button" data-go="pain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></svg><b>Где болит</b><small>Мышцы и нервы, которые могут болеть здесь</small></button><button type="button" data-go="hand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V4.500a1.500 1.500 0 0 1 3 0V10m0-.5V3.500a1.500 1.500 0 0 1 3 0V10m0 .2V5.500a1.500 1.500 0 0 1 3 0V14c0 4-2.400 7-6.300 7-2.600 0-4-1-5.200-3L4.300 14.200a1.500 1.500 0 0 1 2.500-1.600L9 15"/></svg><b>Что под рукой</b><small>Слои и глубина в точке касания</small></button><button type="button" data-go="danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L2.800 19.500h18.400ZM12 10v4.500M12 17v.2"/></svg><b>Опасные зоны</b><small>Куда нельзя давить</small></button><button type="button" data-go="move"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14.500" cy="4.500" r="2"/><path d="M13.500 8.500l-4 3.500 3.500 3 -1 5.500M13.500 8.500l3 3.500h3M9.500 12L6 11M12.500 15.500L8 19.500"/></svg><b>Разобрать движение</b><small>Какие мышцы работают и тянутся</small></button><button type="button" data-go="cli"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.500 10h7M8.500 14h7M8.500 18h4"/></svg><b>Провести сеанс</b><small>Опрос, план, до и после</small></button><button type="button" data-go="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 4 5v13.500c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500ZM12 6.500V20"/></svg><b>Проверить себя</b><small>Вопросы по модели</small></button></div>
+    <h3 class="sh3">Сразу к области</h3><div class="wrap" id="hFast"></div>
+    <h3 class="sh3">Одна система по всему телу</h3><div class="wrap" id="hSys"></div>
+    <div id="hRec"></div>
+    <details id="hMore"><summary>Съёмка, сохранённые виды, об атласе</summary><div class="in">
+      <div class="wrap"><button class="btn" type="button" id="bReel">Режим съёмки</button><button class="btn" type="button" id="bReset">Вернуть модель в исходный вид</button></div>
+      <p class="cap">Режим съёмки убирает кнопки, вращает модель, раздвигает её на части и раскладывает на плоскости. Выход – крестик в углу.</p>
+      <ul class="vlist" id="vlist2"></ul>
+      <div id="offl" hidden></div>
+      <p class="src">Модель: BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; ноги и таз от поясницы до пальцев стопы, руки и плечевой пояс (кости, хрящи, связки, сумки, мышцы, сухожилия, фасции, артерии, вены и нервы) – <a href="https://anatomytool.org/node/63936">«Open3DModel – Lower limb»</a> и <a href="https://anatomytool.org/node/63906">«Open3DModel – Upper limb»</a>, Open3D project, Jan Kooloos, RadboudUMC, Eungyeol Lee, LUMC et al., AnatomyTOOL.org, CC BY-SA, геометрия упрощена и перенесена в позу этой модели, левые конечности – зеркальная копия правых; позвоночник от атланта до XI грудного позвонка с дисками, суставами и связками, рёбра, рёберные хрящи и грудина, глубокие мышцы спины, межрёберные мышцы, мышцы и фасции стенки живота, тазовое дно и промежность (мышцы, фасции, сосуды и нервы) – модели «Muscles of thorax and abdomen» и «Pelvic floor and perineum» проекта <a href="https://anatomytool.org/node/63858">Open3DModel</a>, Open3D project, LUMC et al., AnatomyTOOL.org, CC BY-SA, геометрия упрощена и перенесена в позу этой модели, левая сторона – зеркальная копия правой; кости черепа (кроме решётчатой, зубов и слуховых косточек) и нижние носовые раковины – <a href="https://anatomytool.org/node/63927">«Open3DModel – Skull»</a>, Open3D project, Matty Spinder, UMC Utrecht, Emily Fong, AnatomyTOOL.org, CC BY-SA, форма плавно подогнана к голове этой модели; суставы, связки, сумки, лимфатические узлы, крепления мышц, мышцы шеи, поверхностные мышцы спины, лица и жевательные, зубы и решётчатая кость, сосуды головы и шеи, фасции, нервы, сосуды глазницы и рисунок артерий сетчатки – Z-Anatomy, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; женская анатомия (органы малого таза, мочевой пузырь, молочные железы) – K. Browne, H. Schlehlein, Human Reference Atlas / HuBMAP, «3D Reference Organ Set for Female v1.5», 2023, <a href="https://doi.org/10.48539/HBM352.BTSQ.586">doi:10.48539/HBM352.BTSQ.586</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, совмещена с тазом и грудной клеткой этой модели. Геометрия упрощена и подогнана; глазное яблоко построено по анатомическим размерам; язычная, верхняя щитовидная и задняя ушная артерии проведены схематично по ориентирам, нервы шейного сплетения, затылочные и диафрагмальный – тоже; связка надколенника построена схематично по местам крепления; правая длинная мышца шеи – зеркальная копия левой. Учебный прототип, не для диагностики.</p>
+    </div></details>
+  </div>
+</section>
+<section id="find" class="sheet" hidden aria-label="Поиск">
+  <div class="top"><input id="q" type="search" placeholder="Что найти?" autocomplete="off" aria-label="Что найти"><button class="btn" type="button" id="bFindClose">Закрыть</button></div>
+  <div class="bd"><ul id="found"></ul></div>
+</section>
+<section id="catSheet" class="sheet" hidden aria-label="Все виды">
+  <div class="top"><button class="btn" type="button" id="catBack" hidden>‹ Все области</button><strong id="catHead">Все виды</strong><button class="btn" type="button" id="catClose">Закрыть</button></div>
+  <div class="bd" id="catBody"></div>
+</section>
+<section id="scnSheet" class="sheet" hidden aria-label="Выбор движения">
+  <div class="top"><input id="scnQ" type="search" placeholder="Найти движение" autocomplete="off" aria-label="Найти движение"><button class="btn" type="button" id="scnClose">Закрыть</button></div>
+  <div class="bd" id="scnBody"></div>
+</section>
+<section id="mvSheet" class="sheet" hidden>
+  <div class="top"><strong id="mvSheetT"></strong><button class="btn" type="button" id="mvSheetClose">Закрыть</button></div>
+  <div class="bd" id="mvBody"></div>
+</section>
+<section id="chat" class="sheet" hidden>
+  <div class="top"><strong>ИИ-помощник</strong><button class="btn" type="button" id="bChatClose">Закрыть</button></div>
+  <div class="bd" id="log"></div>
+  <form class="ask top" id="askForm"><input id="askIn" type="text" placeholder="Вопрос по анатомии…" autocomplete="off"><button class="btn" type="button" id="bMic" hidden aria-label="Диктовать">Голос</button><button class="btn pri" type="submit">Спросить</button></form>
+</section>
+
+<script>window.ATLAS_V="15"</script>
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
