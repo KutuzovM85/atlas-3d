@@ -206,6 +206,8 @@ function mat(opacity,po,gp){return new THREE.ShaderMaterial({defaultAttributeVal
 const pickMat=new THREE.ShaderMaterial({defaultAttributeValues:FDA,uniforms:Object.assign({uGP:{value:-1}},U),vertexShader:VS,fragmentShader:FSP,side:THREE.DoubleSide});
 const pickRT=new THREE.WebGLRenderTarget(1,1);
 let labelRT=null;
+function matSkin(){const m=mat(.32);Object.assign(m.uniforms,SKU);m.vertexShader=VS.replace('void main(){','attribute vec4 aS;varying vec2 vU;varying vec4 kS;void main(){vU=uv;kS=aS;');
+ m.fragmentShader=FS.replace('void main(){',SKH+SKG+'void main(){').replace('if(back)c*=.45;','if(uSkM>.5){if(kS.w<.002&&uOpacity>.99)discard;c=skinLit(n,v,vO,vU,'+SKD+',step(.99,uOpacity),length(vV));}if(back)c*=.45;');m.extensions={derivatives:true};return m}
 /* мягкая тень под ногами */
 const ground=new THREE.Mesh(new THREE.CircleGeometry(.5,40),new THREE.ShaderMaterial({transparent:true,depthWrite:false,
  vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -229,17 +231,18 @@ function partPos(i){const p=parts[i],a=S1(shown),b=S2(shown),o=i*4,f=k=>p.c[k]+o
 function title(p){return p.ru?p.ru+(p.side===1?' (слева)':p.side===2?' (справа)':''):p.en}
 function gTitle(g){return(g[1]||g[0])+(g[2]===1?' (слева)':g[2]===2?' (справа)':'')}
 
-function paint(){let n=0;const iso=isolated&&sel.size>0;if(typeof catCheck==='function')catCheck();offSync();
+function paint(){let n=0;const iso=isolated&&sel.size>0,sko=!mv.on&&!(SES&&SES.on)&&!ghostFn&&(iso?[...sel].every(i=>parts[i].sysId==='integumentary'):layerById.skin.on&&LAYERS.every(l=>l.id==='skin'||!l.on));if(typeof catCheck==='function')catCheck();offSync();
   const gOn=!mv.on&&!!ghostFn&&!iso,xOn=!mv.on&&xraySel&&sel.size>0,gAny={};
   for(let i=0;i<parts.length;i++){const p=parts[i],off=(p.sx&&p.sx!==SEX)||hidden.has(i)||tourHide.has(i)||(iso&&!sel.has(i))||(!iso&&(peeled(p)||hostOff(p)||(focus&&!focus(p))));
     let a=off?0:sel.has(i)&&!(bloodV&&i!==primary)?255:marks.get(i)||128;
     if(off&&gOn&&p.loaded&&!hidden.has(i)&&!tourHide.has(i)&&ghostFn(p,i)){a=80;gAny[p.sysId]=1}
     else if(!off&&xOn&&!sel.has(i)&&p.layer.on&&p.loaded){a=80;gAny[p.sysId]=1}
+    if(sko&&iso&&a===255)a=128;if(sko&&p.sysId==='sensory')a=EYEV.test(p.en)&&(!iso||[...sel].some(j=>parts[j].en==='Skin'))?128:0;
     colData[i*4+3]=a;if(a>100&&(p.layer.on||iso)&&p.loaded)n++}
   for(const s in ghostMeshes)ghostMeshes[s].visible=!!gAny[s];
   tCol.needsUpdate=true;if(mv.on){for(let i=0;i<parts.length;i++)colDataB[i*4+3]=colData[i*4+3];tColB.needsUpdate=true}
-  const need=new Set();if(iso)sel.forEach(i=>need.add(parts[i].sysId));
-  for(const s in meshes)meshes[s].visible=iso?need.has(s):layerOfSys[s].on;if(glassMesh&&meshes.sensory)glassMesh.visible=meshes.sensory.visible;
+  const need=new Set();if(iso)sel.forEach(i=>need.add(parts[i].sysId));if(sko)need.add('sensory');
+  for(const s in meshes)meshes[s].visible=iso||sko?need.has(s)||!iso&&layerOfSys[s].on:layerOfSys[s].on;{const k=meshes.integumentary;if(k){const o=sko?1:.32;if(k.material.uniforms.uOpacity.value!==o){k.material.uniforms.uOpacity.value=o;k.material.transparent=!sko;k.material.depthWrite=sko;k.material.needsUpdate=true}if(k.visible&&!sesBuf)sesLoad().catch(()=>{})}}if(glassMesh&&meshes.sensory)glassMesh.visible=meshes.sensory.visible;
   $('count').textContent=parts.length?n:'–';dirty=true;labelsStale=true;flatDirty=true;if(typeof hideHist!=='undefined')unhideUI()}
 
 /* ---------- камера ---------- */
@@ -707,7 +710,7 @@ function catBuild(){if(catList)return catList;catList=[];
     if(ids.length<2)continue;
     const b=new THREE.Box3();ids.forEach(i=>{const c=parts[i].c,r=Math.min(parts[i].r,.25)*.5;b.expandByPoint(new THREE.Vector3(c[0]-r,c[1]-r,c[2]-r));b.expandByPoint(new THREE.Vector3(c[0]+r,c[1]+r,c[2]+r))});
     if(a[10]){b.min.y=Math.max(b.min.y,a[10][0]);b.max.y=Math.min(b.max.y,a[10][1])}const gb=b.clone().expandByScalar(.025);gb.expandByVector(b.getSize(new THREE.Vector3()).multiplyScalar(.12));
-    const gf=p=>G.includes(p.layer.id)&&(p.layer.id==='skin'?!/hair|eyebrow/i.test(p.en):gb.containsPoint(new THREE.Vector3(p.c[0],p.c[1],p.c[2])))&&sOk(p);
+    const gf=p=>G.includes(p.layer.id)&&(p.layer.id==='skin'?true:gb.containsPoint(new THREE.Vector3(p.c[0],p.c[1],p.c[2])))&&sOk(p);
     catList.push({id:a[0],reg:a[1],sec:a[2],n:a[3],L,G,ff,gf,ids,box:b,az:a[7]||0,pol:a[8]||null,side})}
   return catList}
 function catCam(P){const b=P.box,c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3()),az=P.az,pol=P.pol||Math.PI/2;
@@ -1208,7 +1211,7 @@ async function load(){
       const li=new Uint16Array(buf,V*9+(V%2),I);idx=new Uint32Array(I);vo=0;for(const p of ps){for(let j=0;j<p.n;j++)idx[io+j]=li[io+j]+vo;vo+=p.v;io+=p.n}}
     ps.forEach(p=>{p.loaded=true});
     g.setAttribute('pid',new THREE.BufferAttribute(pid,1));if(id==='muscular'){const sw=new Uint16Array(V*4);for(let j=3;j<V*4;j+=4)sw[j]=65535;g.setAttribute('skw',new THREE.BufferAttribute(sw,4,true))}g.setIndex(new THREE.BufferAttribute(idx,1));
-    const skin=id==='integumentary',fas=id==='fascia',m=new THREE.Mesh(g,mat(skin?.32:fas?.78:1,id==='attach'));m.frustumCulled=false;m.renderOrder=skin?3:fas?2:1;if(fas){/* сначала только глубина: полупрозрачным рисуется лишь ближайший листок фасции, без пятен от задних слоёв */const pm=mat(1);pm.colorWrite=false;const pre=new THREE.Mesh(g,pm);pre.frustumCulled=false;pre.renderOrder=1.5;m.add(pre)}scene.add(m);meshes[id]=m;
+    const skin=id==='integumentary',fas=id==='fascia',m=new THREE.Mesh(g,skin?matSkin():mat(fas?.78:1,id==='attach'));m.frustumCulled=false;m.renderOrder=skin?3:fas?2:1;if(fas){/* сначала только глубина: полупрозрачным рисуется лишь ближайший листок фасции, без пятен от задних слоёв */const pm=mat(1);pm.colorWrite=false;const pre=new THREE.Mesh(g,pm);pre.frustumCulled=false;pre.renderOrder=1.5;m.add(pre)}scene.add(m);meshes[id]=m;
     {const gm=new THREE.Mesh(g,mat(1,false,2));gm.frustumCulled=false;gm.renderOrder=4;gm.visible=false;scene.add(gm);ghostMeshes[id]=gm}
     if(id==='sensory'){glassMesh=new THREE.Mesh(g,mat(1,false,1));glassMesh.frustumCulled=false;glassMesh.renderOrder=2;scene.add(glassMesh)}
     done+=bytes;bar.style.width=Math.round(done/total*100)+'%';paint()}
@@ -4232,7 +4235,7 @@ const ZN={
  fo:['foot','Подошва под пальцами',D_,[[.097,.022,.078],[.135,.018,.06]],.018],
  df:['foot','Тыл стопы',T_,[[.085,.04,.03],[.1,.022,.07]],.022],
  t1:['foot','Большой палец стопы',[-.1,1,.2],[[.105,.014,.105],[.113,.012,.12]],.011],
- t2:['foot','Остальные пальцы стопы',[.1,1,.2],[[.135,.013,.1],[.158,.01,.08]],.014]
+ t2:['foot','Остальные пальцы стопы',[.1,1,.2],[[.1275,.0145,.106],[.1575,.0115,.0755]],.013]
 };
 /* корешки по ключевым точкам дерматомов */
 const ROOT={occ:'C2',bear:'C2–C3',nl:'C3',cu:'C3–C4',st:'C4',sl:'C5',ul:'C5',ef:'C5',fl_:'C6',h1:'C6',h2:'C7',h4:'C7–C8',h5:'C8',fm:'T1',um_:'T1–T2',ax:'T2',cp:'T4',ep:'T6–T7',um:'T10',la:'T11–T12',gr:'T12–L1',tf:'L2–L3',km:'L3',kf:'L3–L4',sm:'L4',am:'L4',sl_:'L5',df:'L5',t1:'L5',t2:'L5',al:'S1',he:'S1',so:'S1',fo:'L5–S1',pop:'S2',tb:'S2',is:'S3'};
@@ -4429,22 +4432,28 @@ const V3=(x,y,z)=>new THREE.Vector3(x,y,z),v3a=a=>new THREE.Vector3(a[0],a[1],a[
 const sideTx=s=>s===1?', слева':s===2?', справа':'';
 /* ---------- геометрия: кожа и границы структур на процессоре ---------- */
 let SKN=null,PBX=null;
-/* кожа сеанса – отдельная сетка: один наружный лист, посаженный на мышцы (в общей модели кожа местами отстоит от них на 3–4 см); при загрузке делится пополам по изогнутым нормалям */
-let sesBuf=null;async function sesLoad(){if(sesBuf)return;sesBuf=await loadBin('data/sesskin.png'+AV,M.ses[2])}
-function skinData(){if(SKN)return SKN;const V=M.ses[0],F=M.ses[1],Q=new Uint16Array(sesBuf,0,V*3),N8=new Int8Array(sesBuf,V*6,V*3),T=new Uint16Array(sesBuf,V*9+(V%2),F),em=new Map();let pos=[],nor=[],idx=[];for(let j=0;j<V*3;j++){pos.push(Q[j]/65535*M.ext[j%3]+M.min[j%3]);nor.push(N8[j]/127)}
-  const mid=(a,b)=>{const k=a<b?a*65536+b:b*65536+a;let m=em.get(k);if(m!==undefined)return m;m=pos.length/3;em.set(k,m);let da=0,db=0;for(let i=0;i<3;i++){const v=pos[b*3+i]-pos[a*3+i];da+=v*nor[a*3+i];db+=v*nor[b*3+i]}let l=0;const n=[];for(let i=0;i<3;i++){pos.push((pos[a*3+i]+pos[b*3+i])/2-nor[a*3+i]*da/8+nor[b*3+i]*db/8);const q=nor[a*3+i]+nor[b*3+i];n.push(q);l+=q*q}l=Math.sqrt(l)||1;n.forEach(q=>nor.push(q/l));return m};
-  for(let k=0;k<F;k+=3){const a=T[k],b=T[k+1],c=T[k+2],x=mid(a,b),y=mid(b,c),z=mid(c,a);idx.push(a,x,z,x,b,y,z,y,c,x,y,z)}
-  const nv=pos.length/3;pos=new Float32Array(pos);nor=new Float32Array(nor);idx=new Uint32Array(idx);
+/* фигура сеанса – та же кожа, что в слое «Кожа»: одна поверхность, посаженная на мышцы; к ней – карта кожи (развёртка, затенение складок, бельё) и текстура */
+let sesBuf=null,sesWait=null;
+function sesLoad(){return sesWait||(sesWait=(async()=>{const V=M.skm[0],b=new Uint8Array(await loadBin('data/skinmap.png'+AV,M.skm[1])),uv=new Uint16Array(V*2),s=new Uint8Array(V*4);let o=0;
+  for(let k=0;k<2;k++){let a=0;for(let i=0;i<V;i++){const z=b[o+i]|b[o+V+i]<<8;a=a+(z&1?-(z+1>>1):z>>1)&65535;uv[i*2+k]=a}o+=2*V}
+  for(let k=0;k<4;k++){let a=0;for(let i=0;i<V;i++){a=a+b[o+i]&255;s[i*4+k]=a}o+=V}
+  skinTexLoad();const g=meshes.integumentary.geometry;g.setAttribute('uv',new THREE.BufferAttribute(uv,2,true));g.setAttribute('aS',new THREE.BufferAttribute(s,4,true));SKU.uSkM.value=1;sesBuf={uv,s};dirty=true})().catch(e=>{sesWait=null;throw e}))}
+function skinTexLoad(){if(SKU.tSkin.value)return;new THREE.TextureLoader().load('data/skin.jpg'+AV,t=>{t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());SKU.tSkin.value=t;SKU.uTx.value=1;dirty=true},undefined,()=>{})}
+function skinData(){if(SKN)return SKN;const g=meshes.integumentary.geometry,Q=g.attributes.position.array,N8=g.attributes.normal.array,ia=g.index.array,s4=sesBuf.s,idx=(()=>{let n=0;const o=new Uint32Array(ia.length);for(let k=0;k<ia.length;k+=3)if(s4[ia[k]*4+3]){o[n]=ia[k];o[n+1]=ia[k+1];o[n+2]=ia[k+2];n+=3}return o.slice(0,n)})(),nv=Q.length/3,pos=new Float32Array(nv*3),nor=new Float32Array(nv*3);
+  for(let j=0;j<nv*3;j++){pos[j]=Q[j]/65535*M.ext[j%3]+M.min[j%3];nor[j]=N8[j]/127}
+  /* пачки треугольников с описанными шарами: луч проверяет только те, мимо которых проходит */
+  const CN=192,nc=Math.ceil(idx.length/CN),ch=new Float32Array(nc*4);for(let c=0;c<nc;c++){const a=c*CN,z=Math.min(idx.length,a+CN);let x=0,y=0,w=0;for(let k=a;k<z;k++){const v=idx[k]*3;x+=pos[v];y+=pos[v+1];w+=pos[v+2]}const n=z-a;x/=n;y/=n;w/=n;let r=0;for(let k=a;k<z;k++){const v=idx[k]*3;r=Math.max(r,(pos[v]-x)**2+(pos[v+1]-y)**2+(pos[v+2]-w)**2)}ch[c*4]=x;ch[c*4+1]=y;ch[c*4+2]=w;ch[c*4+3]=Math.sqrt(r)+1e-5}
   /* сетка для поиска ближайшей точки кожи */
   const cs=.02,grid=new Map(),key=(x,y,z)=>Math.floor(x/cs)*73856093^Math.floor(y/cs)*19349663^Math.floor(z/cs)*83492791;
   for(let j=0;j<nv;j++){const q=key(pos[j*3],pos[j*3+1],pos[j*3+2]);let L=grid.get(q);if(!L)grid.set(q,L=[]);L.push(j)}
-  SKN={pos,nor,idx,nv,cs,grid,key};return SKN}
+  SKN={pos,nor,idx,nv,cs,grid,key,ch,CN};return SKN}
 function skinNear(x,y,z,max){const S=skinData(),c=S.cs,R=Math.ceil((max||.06)/c);let bd=1e9,bj=-1;for(let r=0;r<=R;r++){for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(let d=-r;d<=r;d++){if(Math.max(Math.abs(a),Math.abs(b),Math.abs(d))!==r)continue;const L=S.grid.get(S.key(x+a*c,y+b*c,z+d*c));if(L)for(const j of L){const q=(S.pos[j*3]-x)**2+(S.pos[j*3+1]-y)**2+(S.pos[j*3+2]-z)**2;if(q<bd){bd=q;bj=j}}}if(bj>=0&&Math.sqrt(bd)<=r*c)break}return bj<0?null:[bj,Math.sqrt(bd)]}
 /* луч по коже: out – ищем выход изнутри наружу, иначе первое попадание снаружи */
 function skinRay(o,d,out){const S=skinData(),P=S.pos,I=S.idx,ox=o.x,oy=o.y,oz=o.z,dx=d.x,dy=d.y,dz=d.z;let bt=1e9,bi=-1,bu=0,bv=0;
-  for(let k=0;k<I.length;k+=3){const a=I[k]*3,b=I[k+1]*3,c=I[k+2]*3,ax=P[a],ay=P[a+1],az=P[a+2],e1x=P[b]-ax,e1y=P[b+1]-ay,e1z=P[b+2]-az,e2x=P[c]-ax,e2y=P[c+1]-ay,e2z=P[c+2]-az,px=dy*e2z-dz*e2y,py=dz*e2x-dx*e2z,pz=dx*e2y-dy*e2x,det=e1x*px+e1y*py+e1z*pz;if(det>-1e-12&&det<1e-12)continue;
-    const q=1/det,tx=ox-ax,ty=oy-ay,tz=oz-az,u=(tx*px+ty*py+tz*pz)*q;if(u<0||u>1)continue;const qx=ty*e1z-tz*e1y,qy=tz*e1x-tx*e1z,qz=tx*e1y-ty*e1x,v=(dx*qx+dy*qy+dz*qz)*q;if(v<0||u+v>1)continue;const t=(e2x*qx+e2y*qy+e2z*qz)*q;if(t>1e-5&&t<bt){bt=t;bi=k;bu=u;bv=v}}
-  if(bi<0)return null;const p=V3(ox+dx*bt,oy+dy*bt,oz+dz*bt);return{p,n:skinNormal(p,d,out?1:-1),t:bt}}
+  const C=S.ch,CN=S.CN;for(let q0=0;q0<C.length;q0+=4){const cx=C[q0]-ox,cy=C[q0+1]-oy,cz=C[q0+2]-oz,r=C[q0+3],tc=cx*dx+cy*dy+cz*dz;if(tc<-r||tc-r>bt||cx*cx+cy*cy+cz*cz-tc*tc>r*r)continue;
+  for(let k=(q0>>2)*CN,kz=Math.min(I.length,k+CN);k<kz;k+=3){const a=I[k]*3,b=I[k+1]*3,c=I[k+2]*3,ax=P[a],ay=P[a+1],az=P[a+2],e1x=P[b]-ax,e1y=P[b+1]-ay,e1z=P[b+2]-az,e2x=P[c]-ax,e2y=P[c+1]-ay,e2z=P[c+2]-az,px=dy*e2z-dz*e2y,py=dz*e2x-dx*e2z,pz=dx*e2y-dy*e2x,det=e1x*px+e1y*py+e1z*pz;if(det>-1e-12&&det<1e-12)continue;
+    const q=1/det,tx=ox-ax,ty=oy-ay,tz=oz-az,u=(tx*px+ty*py+tz*pz)*q;if(u<0||u>1)continue;const qx=ty*e1z-tz*e1y,qy=tz*e1x-tx*e1z,qz=tx*e1y-ty*e1x,v=(dx*qx+dy*qy+dz*qz)*q;if(v<0||u+v>1)continue;const t=(e2x*qx+e2y*qy+e2z*qz)*q;if(t>1e-5&&t<bt){bt=t;bi=k;bu=u;bv=v}}}
+  if(bi<0)return null;const p=V3(ox+dx*bt,oy+dy*bt,oz+dz*bt);const a=I[bi]*3,b=I[bi+1]*3,c=I[bi+2]*3,x1=P[b]-P[a],y1=P[b+1]-P[a+1],z1=P[b+2]-P[a+2],x2=P[c]-P[a],y2=P[c+1]-P[a+1],z2=P[c+2]-P[a+2],nx=y1*z2-z1*y2,ny=z1*x2-x1*z2,nz=x1*y2-y1*x2;return{p,n:skinNormal(p,d,out?1:-1),t:bt,rn:(nx*dx+ny*dy+nz*dz)/(Math.hypot(nx,ny,nz)||1)}}
 /* сглаженная нормаль: среднее по коже вокруг точки */
 function skinNormal(p,d,s){const S=skinData(),n=V3(0,0,0),R=.016,c=S.cs;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let e=-1;e<=1;e++){const L=S.grid.get(S.key(p.x+a*c,p.y+b*c,p.z+e*c));if(L)for(const j of L){const x=S.pos[j*3]-p.x,y=S.pos[j*3+1]-p.y,z=S.pos[j*3+2]-p.z,q=x*x+y*y+z*z;if(q>R*R)continue;const nx=S.nor[j*3],ny=S.nor[j*3+1],nz=S.nor[j*3+2];if(d&&(nx*d.x+ny*d.y+nz*d.z)*s<-.2)continue;const w=1-Math.sqrt(q)/R;n.x+=nx*w;n.y+=ny*w;n.z+=nz*w}}
   if(n.lengthSq()<1e-8){if(d)n.copy(d).multiplyScalar(s);else n.set(0,0,1)}return n.normalize()}
@@ -4500,11 +4509,37 @@ function sectionDraw(cv,C,sel,depth){const W2=.05,dpr=Math.min(2,window.devicePi
   g.fillStyle='rgba(233,238,245,.8)';g.font=10*dpr+'px sans-serif';g.textAlign='left';g.strokeStyle='rgba(233,238,245,.5)';g.lineWidth=dpr;for(let k=0;k<=6;k++){const y=Y(k*.01);if(y>cv.height-2)break;g.beginPath();g.moveTo(0,y);g.lineTo((k%2?4:8)*dpr,y);g.stroke();if(k&&k%2===0)g.fillText(k+' см',10*dpr,y+3.5*dpr)}}
 /* ---------- кожа сеанса, пятна на коже, стрелки ---------- */
 const SVS='attribute vec4 aA,aB,aC,aN;varying vec4 kA,kB,kC,kN;varying vec3 vN,vV,vP,vM;void main(){kA=aA;kB=aB;kC=aC;kN=aN;vP=position;vM=normal;vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}';
-const SFS='precision highp float;uniform float uA;uniform vec2 uH;uniform vec3 uCol;varying vec3 vN,vV,vP;void main(){if(uH.x>.5&&abs(vP.x)>.17&&vP.y>.66&&vP.y<1.22)discard;if(vP.y<.80&&vP.x*uH.y<-.002)discard;vec3 base=uCol;if(uA>.9){float cl=smoothstep(.772,.776,vP.y+.02*vP.z)*(1.-smoothstep(.985,.989,vP.y-.05*vP.z))*(1.-smoothstep(.185,.19,abs(vP.x)));base=mix(uCol,vec3(.20,.27,.36),cl);}vec3 n=normalize(vN),v=normalize(vV),L=normalize(vec3(.35,.55,.75));if(dot(n,v)<0.)n=-n;float w=max((dot(n,L)+.35)/1.35,0.),f=max(dot(n,normalize(vec3(-.6,.1,.5))),0.),fr=pow(1.-max(dot(n,v),0.),2.5);vec3 c=base*(.24+.68*w+.18*f)+vec3(.2,.26,.36)*fr*.12;gl_FragColor=vec4(c,clamp(uA+(1.-uA)*fr*.35*step(uA,.98)*min(1.,uA*4.),0.,1.));}';
+const SKG=`
+float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
+/* кожа: цвет с текстуры, рельеф пор и складок, мягкое рассеивание света, лёгкий блик; бельё – ткань в рубчик */
+vec3 skinLit(vec3 n,vec3 v,vec3 P,vec2 uvq,vec4 s,float shOn,float dist){
+ vec3 t=mix(vec3(.80,.64,.55),texture2D(tSkin,uvq).rgb,uTx);float lum=dot(t,vec3(.3,.5,.2)),near=smoothstep(2.2,.5,dist),ao=s.x;
+ float cl=smoothstep(-.0004,.0004,s.y)*shOn;
+ float h=lum*.0016*smoothstep(3.6,1.6,dist)+near*(ns(P*900.)*.00016+ns(P*2100.)*.00009)*(1.-cl)+cl*(ns(vec3(P.x*700.,P.y*2400.,P.z*700.))*.00030+ns(P*1700.)*.00016)*near;
+ vec3 sx=dFdx(-v*dist),sy=dFdy(-v*dist),r1=cross(sy,n),r2=cross(n,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2);vec3 nb=normalize(abs(dt)*n-gr);nb=normalize(mix(n,nb,.85));
+ vec3 base=pow(t,vec3(1.12))*vec3(1.03,.97,.95);base*=1.+.06*(ns(P*38.)-.5)+.04*(ns(P*150.)-.5);base=mix(vec3(dot(base,vec3(.33))),base,.94);
+ float band=smoothstep(.0150,.0146,s.z)*step(0.,s.z),hem=smoothstep(.0052,.0049,s.w);
+ vec3 fab=mix(vec3(.17,.23,.31),vec3(.12,.165,.225),band)*(1.+.10*(ns(P*420.)-.5));fab*=1.-.35*smoothstep(.0009,.0003,abs(s.w-.0055))-.35*smoothstep(.0009,.0003,abs(s.z-.0155));
+ base=mix(base,fab,cl);
+ vec3 L=normalize(vec3(.42,.58,.70)),F=normalize(vec3(-.75,.12,.35)),B=normalize(vec3(.35,.35,-.85));
+ float nl=dot(nb,L),ng=dot(n,L);vec3 w=mix(vec3(.42,.24,.17),vec3(.12),cl);vec3 df=pow(max((mix(vec3(nl),vec3(ng),vec3(.55,.25,.15))+w)/(1.+w),0.),vec3(1.25));
+ vec3 aoc=mix(pow(vec3(ao),vec3(.62,.95,1.08)),vec3(ao),cl);
+ float up=n.y*.5+.5,nv=max(dot(n,v),0.),fr=pow(1.-nv,3.2);
+ vec3 amb=mix(vec3(.20,.17,.165),vec3(.27,.31,.36),up);
+ vec3 c=base*(amb*aoc+vec3(1.02,.96,.88)*.78*df*mix(vec3(1.),aoc,.55)+vec3(.55,.68,.85)*.16*max(dot(nb,F),0.)*aoc);
+ vec3 H=normalize(L+v);float nh=max(dot(nb,H),0.),sp=mix(pow(nh,22.)*.085+pow(nh,70.)*.05*near,pow(nh,10.)*.03,cl);c+=vec3(1.,.96,.9)*sp*ao*(.7+.6*ns(P*600.)*near)*smoothstep(-.1,.3,ng);
+ c+=(vec3(.34,.44,.58)*.30*(.35+.65*max(dot(n,B)+.35,0.))+base*.10)*fr*ao;
+ c*=1.-.45*(1.-cl)*shOn*smoothstep(-.0045,0.,s.y);
+ return c;}
+`;
+const SKU={tSkin:{value:null},uTx:{value:0},uSkM:{value:0}},SKH='uniform sampler2D tSkin;uniform float uTx,uSkM;varying vec2 vU;varying vec4 kS;',SKD='vec4(kS.x,(kS.yzw*255.-128.)*.00025)';
+const SFV='attribute vec4 aS;uniform float uSh;varying vec3 vN,vV,vP;varying vec2 vU;varying vec4 kS;void main(){vU=uv;kS=aS;vP=position;vec4 m=modelViewMatrix*vec4(position+normal*.0012*uSh*smoothstep(0.,.0016,(aS.y*255.-128.)*.00025),1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}';
+const SFS='precision highp float;uniform float uA,uSh;uniform vec2 uH;varying vec3 vN,vV,vP;'+SKH+SKG+'void main(){if(uH.x>.5&&kS.y<.002&&vP.y<1.24)discard;if(vP.y<.80&&vP.x*uH.y<-.002)discard;vec3 n=normalize(vN),v=normalize(vV);bool bk=!gl_FrontFacing;if(bk)n=-n;float fr=pow(1.-max(dot(n,v),0.),2.5);vec3 c=skinLit(n,v,vP,vU,'+SKD+',uSh,length(vV));if(bk&&uA>.9)c*=vec3(.32,.2,.18);gl_FragColor=vec4(c,clamp(uA+(1.-uA)*fr*.35*step(uA,.98)*min(1.,uA*4.),0.,1.));}';
 const DFS='precision highp float;varying vec4 kA,kB,kC,kN;varying vec3 vP,vM,vN,vV;void main(){vec3 a=kA.xyz,ab=kB.xyz-a;float t=dot(vP-a,ab)/max(dot(ab,ab),1e-9);float jn=floor(kB.w+.5);if((t<0.&&(jn==1.||jn==3.))||(t>=1.&&jn>1.5))discard;t=clamp(t,0.,1.);float d=distance(vP,a+ab*t)/kA.w;if(d>1.)discard;float nf=smoothstep(-.1,.25,dot(normalize(vM),normalize(kN.xyz)));float e=1.-smoothstep(.95,1.,d),k=kN.w,al;if(k<.5)al=kC.a*(.62+.38*smoothstep(.78,.9,d));else if(k<1.5){vec3 g=fract(vP*150.)-.5;al=min(1.,kC.a*max(.42,1.1*smoothstep(.48,.38,length(g)))*(1.-.25*smoothstep(.4,1.,d)));}else al=max(kC.a*.35,kC.a*smoothstep(.8,.88,d));float w=.72+.28*max(dot(normalize(vN),normalize(vec3(.35,.55,.75))),0.);gl_FragColor=vec4(kC.rgb*w,al*e*nf);if(gl_FragColor.a<.01)discard;}';
-let sesSkin=null,sesPre=null,sesDec=null,sesArr=null;
-function sesMeshes(){if(sesSkin)return;const S=skinData(),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(S.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(S.nor,3));g.setIndex(new THREE.BufferAttribute(S.idx,1));
-  const mk=(o,cw)=>new THREE.ShaderMaterial({uniforms:{uA:{value:o},uH:{value:new THREE.Vector2()},uCol:{value:new THREE.Color(.80,.66,.56)}},vertexShader:SVS.replace(/attribute vec4[^;]*;|varying vec4 kA[^;]*;|kA=aA;kB=aB;kC=aC;kN=aN;/g,''),fragmentShader:SFS,transparent:true,side:THREE.DoubleSide,depthWrite:!cw?true:false});
+let sesClo=false,sesSkin=null,sesPre=null,sesDec=null,sesArr=null;
+function sesMeshes(){if(sesSkin)return;const S=skinData(),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(S.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(S.nor,3));g.setAttribute('uv',new THREE.BufferAttribute(sesBuf.uv,2,true));g.setAttribute('aS',new THREE.BufferAttribute(sesBuf.s,4,true));g.setIndex(new THREE.BufferAttribute(S.idx,1));
+  const mk=(o,cw)=>new THREE.ShaderMaterial({uniforms:Object.assign({uA:{value:o},uSh:{value:0},uH:{value:new THREE.Vector2()}},SKU),vertexShader:SFV,fragmentShader:SFS,extensions:{derivatives:true},transparent:true,side:THREE.DoubleSide,depthWrite:!cw?true:false});
   sesPre=new THREE.Mesh(g,mk(1,0));sesPre.material.colorWrite=false;sesPre.renderOrder=4.5;sesSkin=new THREE.Mesh(g,mk(.3,1));sesSkin.renderOrder=5;
   sesDec=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.ShaderMaterial({vertexShader:SVS,fragmentShader:DFS,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6}));sesDec.renderOrder=6;
   sesArr=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.96,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-12}));sesArr.renderOrder=7;
@@ -4512,12 +4547,12 @@ function sesMeshes(){if(sesSkin)return;const S=skinData(),g=new THREE.BufferGeom
 /* пятно: a, b – концы полосы, r, c – цвет 0..1, al, n – куда смотрит, k: 0 заливка с ободком, 1 точки, 2 кольцо */
 function sesDecals(L){sesMeshes();const S=skinData(),P=S.pos,I=S.idx,o={p:[],n:[],A:[],B:[],C:[],N:[]},near=new Uint8Array(S.nv);
   for(const q of L){const a=q.a,b=q.b||q.a,ab=b.clone().sub(a),l2=Math.max(ab.lengthSq(),1e-9),lim=(q.r+.016)**2;for(let j=0;j<S.nv;j++){const x=P[j*3]-a.x,y=P[j*3+1]-a.y,z=P[j*3+2]-a.z;const t=Math.max(0,Math.min(1,(x*ab.x+y*ab.y+z*ab.z)/l2)),d=(x-ab.x*t)**2+(y-ab.y*t)**2+(z-ab.z*t)**2;near[j]=d<lim?1:0}
-    for(let k=0;k<I.length;k+=3){if(!(near[I[k]]||near[I[k+1]]||near[I[k+2]]))continue;for(let e=0;e<3;e++){const j=I[k+e]*3;o.p.push(P[j],P[j+1],P[j+2]);o.n.push(S.nor[j],S.nor[j+1],S.nor[j+2]);o.A.push(a.x,a.y,a.z,q.r);o.B.push(b.x,b.y,b.z,q.j||0);o.C.push(q.c[0],q.c[1],q.c[2],q.al==null?.75:q.al);o.N.push(q.n.x,q.n.y,q.n.z,q.k||0)}}}
+    for(let k=0;k<I.length;k+=3){if(!(near[I[k]]||near[I[k+1]]||near[I[k+2]]))continue;for(let e=0;e<3;e++){const j=I[k+e]*3;const up=sesClo&&sesBuf.s[I[k+e]*4+1]>128?.0013:0;o.p.push(P[j]+S.nor[j]*up,P[j+1]+S.nor[j+1]*up,P[j+2]+S.nor[j+2]*up);o.n.push(S.nor[j],S.nor[j+1],S.nor[j+2]);o.A.push(a.x,a.y,a.z,q.r);o.B.push(b.x,b.y,b.z,q.j||0);o.C.push(q.c[0],q.c[1],q.c[2],q.al==null?.75:q.al);o.N.push(q.n.x,q.n.y,q.n.z,q.k||0)}}}
   const g=new THREE.BufferGeometry(),at=(n,a,s)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,s));at('position',o.p,3);at('normal',o.n,3);at('aA',o.A,4);at('aB',o.B,4);at('aC',o.C,4);at('aN',o.N,4);sesDec.geometry.dispose();sesDec.geometry=g;sesDec.visible=o.p.length>0&&SES.on;dirty=true}
 /* стрелки вдоль волокон: лента по коже */
 function sesArrows(L){sesMeshes();const p=[],c=[];
   for(const q of L){const ax=q.ax.clone().addScaledVector(q.n,-q.ax.dot(q.n));if(ax.lengthSq()<1e-6)continue;ax.normalize();const sd=q.n.clone().cross(ax).normalize(),rows=q.rows||[0];
-    for(const off of rows){const pts=[],st=.005,N=Math.round(q.len*(off?.72:1)/st);for(let s=-N;s<=N;s++){const o=q.p.clone().addScaledVector(ax,s*st).addScaledVector(sd,off).addScaledVector(q.n,.06),h=skinRay(o,q.n.clone().negate());if(h&&h.t<.11&&h.n.dot(q.n)>.05){pts.push({p:h.p.clone().addScaledVector(h.n,.0016),n:h.n,s})}else if(pts.length&&s>0)break;else pts.length=0}
+    for(const off of rows){const pts=[],st=.005,N=Math.round(q.len*(off?.72:1)/st);for(let s=-N;s<=N;s++){const o=q.p.clone().addScaledVector(ax,s*st).addScaledVector(sd,off).addScaledVector(q.n,.06),h=skinRay(o,q.n.clone().negate());if(h&&h.t<.11&&h.n.dot(q.n)>.05){pts.push({p:h.p.clone().addScaledVector(h.n,sesClo?.0028:.0016),n:h.n,s})}else if(pts.length&&s>0)break;else pts.length=0}
       if(pts.length<5)continue;const wd=off?.0011:.0017,col=q.c,push=(A,B,C)=>{p.push(A.x,A.y,A.z,B.x,B.y,B.z,C.x,C.y,C.z);for(let k=0;k<3;k++)c.push(col[0],col[1],col[2])},hd=off?0:3;
       const T=i=>{const A=pts[Math.max(0,i-1)].p,B=pts[Math.min(pts.length-1,i+1)].p,t=B.clone().sub(A).normalize();return[t,pts[i].n.clone().cross(t).normalize()]};
       for(let i=hd;i+1<pts.length-hd;i++){const a=pts[i].p,b=pts[i+1].p,na=T(i)[1].multiplyScalar(wd),nb=T(i+1)[1].multiplyScalar(wd),a1=a.clone().add(na),a2=a.clone().sub(na),b1=b.clone().add(nb),b2=b.clone().sub(nb);push(a1,b1,a2);push(b1,b2,a2)}
@@ -4525,7 +4560,9 @@ function sesArrows(L){sesMeshes();const p=[],c=[];
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));sesArr.geometry.dispose();sesArr.geometry=g;sesArr.visible=p.length>0&&SES.on;dirty=true}
 /* ---------- области кожи ---------- */
 const znC=new Map();
-function snapZone(d,pts,r,sd){const f=sd===2?-1:1,dir=V3(d[0]*f,d[1],d[2]).normalize(),H=[],Q=[];pts.forEach((q,i)=>{if(i){const a=pts[i-1],m=Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1],q[2]-a[2])/.035);for(let k=1;k<m;k++)Q.push([0,1,2].map(j=>a[j]+(q[j]-a[j])*k/m))}Q.push(q)});for(const q of Q){const h=skinRay(V3(q[0]*f,q[1],q[2]),dir,true);if(h)H.push(h)}return H.length?{H,r,n:H.reduce((a,h)=>a.add(h.n),V3(0,0,0)).normalize()}:null}
+function snapZone(d,pts,r,sd){const f=sd===2?-1:1,dir=V3(d[0]*f,d[1],d[2]).normalize(),H=[],Q=[];pts.forEach((q,i)=>{if(i){const a=pts[i-1],m=Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1],q[2]-a[2])/.035);for(let k=1;k<m;k++)Q.push([0,1,2].map(j=>a[j]+(q[j]-a[j])*k/m))}Q.push(q)});for(const q of Q){const o=V3(q[0]*f,q[1],q[2]);let h=skinRay(o,dir,true);
+    /* точка оказалась вне тела (между пальцами, в подмышке) – берём кожу снаружи, навстречу */
+    if(!h||h.t>.13||h.rn<.05){const g=skinRay(o.clone().addScaledVector(dir,.07),dir.clone().negate(),false);if(g&&g.t<.12)h=g}if(h)H.push(h)}return H.length?{H,r,n:H.reduce((a,h)=>a.add(h.n),V3(0,0,0)).normalize()}:null}
 function zone(id,sd){const k=id+sd;if(znC.has(k))return znC.get(k);const z=ZN[id],q=snapZone(z[2],z[3],z[4],sd);znC.set(k,q);return q}
 function dzone(j,sd){const k='dz'+j+'_'+sd;if(znC.has(k))return znC.get(k);const z=DZ[j],q=snapZone(z.d,z.p,z.r,sd);znC.set(k,q);return q}
 const segD=(p,a,b)=>{const ab=b.clone().sub(a),t=Math.max(0,Math.min(1,p.clone().sub(a).dot(ab)/Math.max(ab.lengthSq(),1e-9)));return p.distanceTo(a.clone().addScaledVector(ab,t))};
@@ -4547,7 +4584,7 @@ const SP=(p,d,ax,v)=>({p,d,ax,v}),SPOT={scm:SP([.03,1.5,0],[.9,0,.5]),scal:SP([.
  delA:SP([.16,1.375,0],[.3,0,1]),delM:{z:'sl'},delP:{z:'sb'},bic:SP([.19,1.235,-.01],F_),brach:SP([.205,1.165,-.02],[.8,0,.6]),cbr:SP([.181,1.285,-.012],[-.15,0,1]),tri:SP([.185,1.24,-.04],B_),wext:SP([.235,1.05,-.03],[.5,0,-.85]),wflex:SP([.225,1.04,-.01],[-.5,0,.85]),pron:SP([.222,1.075,-.01],F_),supi:SP([.24,1.085,-.025],[.8,0,-.5]),thL:SP([.257,.935,0],[.7,0,-.7]),then:SP([.285,.855,.04],[.1,0,1]),hypo:SP([.235,.84,.03],F_),handI:SP([.262,.835,.03],B_),
  erT:SP([.034,1.25,-.06],B_),erL:SP([.035,1.08,-.05],B_),lumbD:SP([.02,1.05,-.05],B_),ql:SP([.075,1.07,-.03],[.7,0,-.7]),obl:SP([.09,1.075,.02],[.8,0,.6],[-.3,-.75,.6]),longC:SP([.02,1.5,0],[.3,0,1]),trunk:SP([.085,1.085,0],[1,0,-.1],[0,1,0]),recAbd:SP([.035,1.12,.03],F_),ilio:SP([.07,.985,.01],[.3,0,1]),icE:SP([.1,1.2,.01],L_,[0,-.75,.65]),
  gmax:SP([.07,.9,-.05],B_,[.75,-.66,0]),gmed:SP([.11,.965,-.02],[.85,.2,-.5]),gmin:SP([.115,.945,-.022],[1,.1,-.12]),pir:SP([.07,.925,-.05],B_),rotH:SP([.085,.875,-.05],[.2,0,-1]),tfl:SP([.11,.94,.02],[.8,0,.6]),addH:SP([.055,.73,-.005],[-.8,0,.5]),quad:SP([.09,.66,-.01],[.2,0,1]),rf:SP([.085,.72,0],F_),vmo:SP([.06,.515,-.01],[-.4,0,.9]),ham:SP([.07,.68,-.03],B_),bfem:SP([.09,.62,-.03],[.45,0,-1]),pes:SP([.06,.5,-.02],[-1,0,-.1],null,[-.75,.1,.66]),pop:{z:'pop'},
- calf:SP([.07,.33,-.045],B_),tibA:SP([.085,.32,-.02],[.5,0,.85]),tibP:SP([.065,.09,-.03],[-1,0,-.4],null,[-.8,.1,-.6]),per:SP([.1,.28,-.035],[1,0,-.1]),toeF:SP([.065,.17,-.035],[-.7,0,-.7],null,[-.7,.1,-.7]),toeE:SP([.088,.25,-.022],[.8,0,.6]),footI:SP([.08,.03,.03],D_),footD:SP([.105,.04,.02],[.3,1,.1])};
+ calf:SP([.07,.33,-.045],B_),tibA:SP([.085,.32,-.02],[.5,0,.85]),tibP:SP([.065,.09,-.03],[-1,0,-.4],null,[-.8,.1,-.6]),per:SP([.1,.28,-.035],[1,0,-.1]),toeF:SP([.065,.17,-.035],[-.7,0,-.7],null,[-.7,.1,-.7]),toeE:SP([.085,.22,-.025],[.96,0,.28]),footI:SP([.08,.03,.03],D_),footD:SP([.105,.04,.02],[.3,1,.1])};
 function musSpot(k,sd){const ck=k+sd;if(msC.has(ck))return msC.get(ck);const ids=sesParts(k,sd);let best=null;if(ids.length){const {vo}=partBoxes(),T=TECH[k]||{},ov=SPOT[k];let c=V3(0,0,0),tot=0;
     const use=bothK(k)?ids.filter(i=>sd===0||parts[i].side===sd||!parts[i].side):ids,L=use.length?use:ids;L.forEach(i=>{c.addScaledVector(v3a(parts[i].c),parts[i].v);tot+=parts[i].v});c.multiplyScalar(1/tot);
     if(ov){const z=ov.z?zone(ov.z,sd||2):snapZone(ov.d,[ov.p],.02,sd||2);if(z){const h=z.H[0],q=ov.z?z.H[z.H.length>>1]:h;let bi=L[0],bd=9;L.forEach(i=>{const d=v3a(parts[i].c).distanceTo(q.p)-parts[i].r*.7;if(d<bd){bd=d;bi=i}});best={p:q.p,n:q.n,i:bi,v:ov.v?V3(ov.v[0]*(sd===2?-1:1),ov.v[1],ov.v[2]).normalize():null}}}
@@ -4563,9 +4600,9 @@ const SCM={scm:'a_nrot',splen:'a_nrot',scal:'a_nside',lev:'a_shrug',pecMin:'a_pr
 function sceneFor(k){if(SCM[k]){const i=scnById(SCM[k]);if(i>=0)return i}for(const[q,lv]of[[k+'S','A'],[k,'A'],[k+'S','S'],[k,'S']])for(let i=0;i<SCN.length;i++){const s=SCN[i];if(!s.abc)continue;for(const v of s.vars)for(const f of v.ph)if(f[2]&&f[2][q]===lv)return i}return -1}
 const scnById=id=>SCN.findIndex(s=>s.id===id);
 /* ---------- вид модели ---------- */
-const OPQ={L:['muscle','bone'],skin:1,show:()=>false};
+const EYEV=/^(Sclera|Cornea|Iris|Pupil)$/,OPQ={L:['sens'],skin:1,show:p=>p.sysId==='sensory'&&EYEV.test(p.en)};
 const CR=[.93,.33,.29],CA=[.96,.68,.25],CV=[.74,.52,1],CT=[.31,.82,.77];
-function sesView(o){sel.clear();marks.clear();hidden.clear();tourHide.clear();(o.sel||[]).forEach(i=>sel.add(i));(o.mk||[]).forEach(i=>marks.set(i,179));primary=-1;isolated=false;xraySel=false;LAYERS.forEach(l=>setLayer(l,o.L.includes(l.id)));focus=o.show?p=>o.show(p,p._i):null;ghostFn=o.ghost||null;sesMeshes();const a=o.skin;sesSkin.visible=a>0;sesPre.visible=a>0;sesSkin.material.uniforms.uA.value=a;sesSkin.material.depthWrite=a>.98;[sesSkin,sesPre].forEach(q=>q.material.uniforms.uH.value.set(o.arm?1:0,o.leg||0));showCard();paint()}
+function sesView(o){sel.clear();marks.clear();hidden.clear();tourHide.clear();(o.sel||[]).forEach(i=>sel.add(i));(o.mk||[]).forEach(i=>marks.set(i,179));primary=-1;isolated=false;xraySel=false;LAYERS.forEach(l=>setLayer(l,o.L.includes(l.id)));focus=o.show?p=>o.show(p,p._i):null;ghostFn=o.ghost||null;sesMeshes();const a=o.skin;sesSkin.visible=a>0;sesPre.visible=a>0;sesSkin.material.uniforms.uA.value=a;sesSkin.material.depthWrite=a>.98;sesClo=a>.9;[sesSkin,sesPre].forEach(q=>q.material.uniforms.uSh.value=sesClo?1:0);[sesSkin,sesPre].forEach(q=>q.material.uniforms.uH.value.set(o.arm?1:0,o.leg||0));showCard();paint()}
 function sesFly(p,n,r){const az=Math.atan2(n.x,n.z),pol=Math.max(.75,Math.min(2.25,Math.acos(Math.max(-1,Math.min(1,n.y)))));flyTo(p.clone().addScaledVector(n,-.03),fitDist(r,r),az,pol)}
 const isLeg=p=>p.y<.85;
 function sesPaint(){if(!SES.on)return;const T=SES.tool,S=SES.S,D=[],A=[];let V={L:['muscle','bone'],skin:.34};
@@ -4639,7 +4676,7 @@ function rHand(B){const C=SES.col;
   const out=()=>{o.textContent=SES.dep?(SES.dep*100).toFixed(1).replace('.',',')+' см':'–'};out();let raf=0;sl.addEventListener('input',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const ch=sesDep(sl.value/1000*mx);out();if(ch)sesPaint();hotF()})});
   const ks=[];C.L.forEach(g=>{if(g.sys==='muscular')g.ids.forEach(i=>{const k=keyOfPart(i);if(k&&!ks.some(q=>q[0]===k))ks.push([k,sideOf(parts[i])||SES.sd])})});
   if(ks.length){SE('p','cap','Открыть карточку мышцы:',B);const r=SE('div','scroll',null,B);ks.slice(0,8).forEach(([k,s])=>SE('button','btn',MK[k].n,r,()=>sesMus(k,s)))}
-  SE('p','src','Глубина измерена по модели худощавого человека: слой кожи и клетчатки около 5–10 мм. Если слой у клиента толще, всё лежит глубже. Мелкие сосуды и нервы у людей проходят по-разному.',B);
+  SE('p','src','Глубина измерена по модели худощавого человека: слой кожи и клетчатки около 4–8 мм. Если слой у клиента толще, всё лежит глубже. Мелкие сосуды и нервы у людей проходят по-разному.',B);
   requestAnimationFrame(()=>{hotF()});cv._draw=hotF}
 function sesDz(j,sd){SES.dzCur=j;SES.dzSd=sd;sesPaint();const q=dzone(j,sd||1);if(q){const c=q.H.reduce((a,h)=>a.add(h.p),V3(0,0,0)).multiplyScalar(1/q.H.length);const v=DZ[j].v;sesFly(c,v?V3(v[0]*(sd===2?-1:1),v[1],v[2]).normalize():q.n,Math.max(.12,q.r*3.2,q.H.length>1?q.H[0].p.distanceTo(q.H[q.H.length-1].p)*.75:0))}sesRender();sesB.scrollTop=0}
 function rDz(B){const j=SES.dzCur;if(j<0){SE('p','slead','Коснитесь отмеченного места или выберите из списка.',B);const lg=SE('p','cap slg',null,B);lg.innerHTML='<i style="background:rgb(237,84,74)"></i>не давить <i style="background:rgb(245,173,64)"></i>плоско и мягко';const r=SE('div','chw',null,B);DZ.forEach((z,q)=>{const b=SE('button','btn',z.n,r,()=>sesDz(q,z.mid?0:(SES.dzSd||1)));b.style.borderColor=z.l===2?'#8a3f3b':'#7a5c2c'})}
@@ -4746,7 +4783,7 @@ function offlineInit(){const v=window.ATLAS_V,B=$('offl');if(!v||!B)return;B.hid
   if(location.protocol!=='https:'&&!/^(localhost|127\.)/.test(location.hostname)){p.textContent='Без интернета атлас работает, если открыть его по защищённому адресу: ';const a=SE('a','','https://'+location.host,p);a.href='https://'+location.host+location.pathname;a.style.color='var(--accent)';return}
   if(!('serviceWorker'in navigator)||!window.caches){say('Этот браузер не умеет хранить атлас для работы без интернета.');return}
   say('Сохраняю атлас для работы без интернета…');
-  const list=()=>{const L=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','app.js'+AV,'lib/three.min.js','lib/OrbitControls.js','data/manifest.json'+AV,'data/vcap.png'+AV,'data/sesskin.png'+AV];M.systems.forEach(s=>L.push('data/'+s[0]+'.png'+AV));try{catBuild().forEach(P=>L.push('data/thumbs/'+P.id+'.jpg'+AV))}catch(e){}return L};
+  const list=()=>{const L=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','app.js'+AV,'lib/three.min.js','lib/OrbitControls.js','data/manifest.json'+AV,'data/vcap.png'+AV,'data/skinmap.png'+AV,'data/skin.jpg'+AV];M.systems.forEach(s=>L.push('data/'+s[0]+'.png'+AV));try{catBuild().forEach(P=>L.push('data/thumbs/'+P.id+'.jpg'+AV))}catch(e){}return L};
   navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.t==='saved')say(d.bad?'Не всё сохранилось ('+d.bad+' файлов): откройте атлас ещё раз с интернетом.':'Готово: атлас откроется и без интернета. Чтобы держать под рукой, добавьте страницу на главный экран.')});
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{const w=r.active;if(w)w.postMessage({t:'save',v:AV,list:list()});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}).catch(()=>say('Этот браузер не дал сохранить атлас для работы без интернета. Откройте сайт в Chrome, Edge или Safari.'))}
 
@@ -5025,5 +5062,5 @@ new ResizeObserver(()=>document.documentElement.style.setProperty('--tb',$('tabs
 NAV.up=true;NAV.cur={m:'home'};homeFill();$('home').hidden=false;document.body.classList.add('hm');$('bHome').setAttribute('aria-pressed',true);showPane(null);
 let _w=wide();addEventListener('resize',()=>{const w=wide();if(w!==_w){_w=w;const h=NAV.home;if(w||openPane==='view')showPane(null);if(h!==NAV.home)homeSet(h)}});
 
-window.__atlas={NAV,skinData,SES,sesSet,sesTool,sesTap,sesHand,sesMus,sesDz,sesStep,sesPaint,sesRender,columnAt,musSpot,zone,dzone,zoneAt,ZN,DZ,TECH,REF,NRV,ASK,MGR,sceneFor,painVers,cliOpen,cliClose,showPane,sesTab,skinRay,get M(){return M},vcap:()=>VCAP&&VCAP.t,vcapOn:v=>{if(VCAP){VCAP.off=!v}},vcapDump:()=>{const o={};for(const id of FLD_SYS){const m=meshes[id];if(m&&m.geometry.attributes.fz){const a=m.geometry.attributes.fz.array;let b='';for(let i=0;i<a.length;i+=8192)b+=String.fromCharCode.apply(null,a.subarray(i,i+8192));o[id]=btoa(b)}}return o},mvApply:k=>mvApply(k),get parts0(){return parts},catBuild:()=>catBuild().map(P=>P.id+':'+P.ids.length),catApply:id=>{catApply(id);snap()},catIds:()=>catBuild().map(P=>P.id),sk2Rebuild:it=>{SK2IT=it;SK2=null;sk2Build();dirty=true},layers:ids=>{LAYERS.forEach(l=>setLayer(l,ids.includes(l.id)));focus=null;paint()},fly:(t,d,az,pol)=>{flyTo(new THREE.Vector3(t[0],t[1],t[2]),d,az,pol);snap()},ghost:on=>{ghostFn=on&&catCur?catCur.gf:null;paint()},setSk2:v=>{U.uSk2.value=v?1:0;dirty=true},get meshes(){return meshes},get U(){return U},setSUV:v=>{SUV=v},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,pick,hidden,paint,LAYERS,setLayer,stage,U};
+window.__atlas={NAV,zoneDec,sesDecals,skinData,SES,sesSet,sesTool,sesTap,sesHand,sesMus,sesDz,sesStep,sesPaint,sesRender,columnAt,musSpot,zone,dzone,zoneAt,ZN,DZ,TECH,REF,NRV,ASK,MGR,sceneFor,painVers,cliOpen,cliClose,showPane,sesTab,skinRay,get M(){return M},vcap:()=>VCAP&&VCAP.t,vcapOn:v=>{if(VCAP){VCAP.off=!v}},vcapDump:()=>{const o={};for(const id of FLD_SYS){const m=meshes[id];if(m&&m.geometry.attributes.fz){const a=m.geometry.attributes.fz.array;let b='';for(let i=0;i<a.length;i+=8192)b+=String.fromCharCode.apply(null,a.subarray(i,i+8192));o[id]=btoa(b)}}return o},mvApply:k=>mvApply(k),get parts0(){return parts},catBuild:()=>catBuild().map(P=>P.id+':'+P.ids.length),catApply:id=>{catApply(id);snap()},catIds:()=>catBuild().map(P=>P.id),sk2Rebuild:it=>{SK2IT=it;SK2=null;sk2Build();dirty=true},layers:ids=>{LAYERS.forEach(l=>setLayer(l,ids.includes(l.id)));focus=null;paint()},fly:(t,d,az,pol)=>{flyTo(new THREE.Vector3(t[0],t[1],t[2]),d,az,pol);snap()},ghost:on=>{ghostFn=on&&catCur?catCur.gf:null;paint()},setSk2:v=>{U.uSk2.value=v?1:0;dirty=true},get meshes(){return meshes},get U(){return U},setSUV:v=>{SUV=v},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,pick,hidden,paint,LAYERS,setLayer,stage,U};
 })();
