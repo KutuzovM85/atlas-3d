@@ -203,7 +203,23 @@ input[type=range]{accent-color:var(--accent)}
 .cgrid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
 /* ---------- нижняя панель ---------- */
 #panel{flex:none;background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
-.pane{padding:11px 16px 11px;display:flex;flex-direction:column;gap:10px;max-height:36vh;overflow-y:auto;overscroll-behavior:contain}
+.pane{padding:1px 16px 11px;display:flex;flex-direction:column;gap:10px;max-height:var(--ph,32vh);overflow-y:auto;overscroll-behavior:contain}
+#grip{order:0;flex:none;height:26px;width:100%;border:0;padding:0;margin:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:12.5px;line-height:1;touch-action:none;cursor:row-resize;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#grip i{width:46px;height:5px;border-radius:3px;background:#46587a;transition:background .15s}
+#grip:hover i,#grip.dr i{background:var(--accent)}
+#grip span{display:none}
+#panel.z #grip span{display:inline}
+#panel.z #grip i{width:26px}
+#panel.np #grip{display:none}
+#panel.z .pane{display:none}
+#panel.z #grip{height:30px}
+/* движение: самый низкий размер – только пуск и ползунок */
+#panel.c #p-move>.mvtop,#panel.c #mvScenes,#panel.c #mvPh,#panel.c #mvInfo,#panel.c #mvFree{display:none!important}
+#panel.c #p-move{overflow:hidden}
+body.pdrag,body.pdrag *{user-select:none!important;-webkit-user-select:none!important}
+body.mv #p-move{max-height:var(--ph,27vh)}
+body.mv #legend{column-gap:9px;row-gap:0;padding:3px 9px;margin:0 10px;width:max-content;max-width:calc(100% - 20px);background:rgba(11,16,23,.72);border:1px solid var(--line);border-radius:10px}
+body.mv #legend button{border:0;background:none;padding:2px 0;font-size:11.5px;gap:4px;letter-spacing:-.01em}
 .pane .btn{padding:8px 12px;font-size:13.5px}
 .pane .ph{display:flex;align-items:center;gap:8px}
 .pane .ph b{flex:1;font-weight:600;font-size:14.5px;line-height:1.25}
@@ -264,7 +280,7 @@ input[type=range]{accent-color:var(--accent)}
 .modes button[aria-pressed="true"]{border-color:var(--accent);background:var(--on)}
 .modes small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 /* ---------- сеанс ---------- */
-body.ses .pane{max-height:48vh}
+body.ses .pane{max-height:var(--ph,43vh)}
 #p-ses{gap:0;padding-top:8px;overflow:hidden}
 #sesTools{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
 #sesTools button{display:grid;grid-template-columns:28px 1fr;column-gap:9px;align-items:center;text-align:left;border:1px solid var(--line);background:#19222f;border-radius:12px;padding:9px 11px;min-height:62px}
@@ -364,16 +380,21 @@ body:not(.m-body) #tools{display:none}
 #hWait:empty{display:none}
 /* ---------- широкий экран: сцена слева, управление справа ---------- */
 @media (min-width:700px){
- body{display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,40vw,430px);grid-template-rows:auto minmax(0,1fr)}
+ body{display:grid;grid-template-columns:minmax(0,1fr) var(--pw,clamp(330px,40vw,430px));grid-template-rows:auto minmax(0,1fr)}
  #hdr{grid-area:1/1/2/3}
  #stage{grid-area:2/1;min-width:0}
  #panel{grid-area:2/2;border-top:0;border-left:1px solid var(--line);min-height:0}
- .pane,body.ses .pane{flex:1;max-height:none;min-height:0}
+ .pane,body.ses .pane,body.mv #p-move{flex:1;max-height:none;min-height:0;padding-top:11px}
+ #panel{position:relative}
+ #grip{position:absolute;left:0;top:0;bottom:0;width:13px;height:auto!important;cursor:col-resize;z-index:4;justify-content:flex-start}
+ #grip i,#panel.z #grip i{width:4px;height:46px;margin-left:3px}
+ #grip span{display:none!important}
+ #panel.np #grip{display:flex}
  #tools{order:0}
  #tabs{border-top:1px solid var(--line)}
  #panel::after{content:"";order:2;flex:0 0 0}
  #home{bottom:var(--tb,52px)}
- .sheet{left:auto;width:clamp(330px,40vw,430px);border-left:1px solid var(--line)}
+ .sheet{left:auto;width:var(--pw,clamp(330px,40vw,430px));border-left:1px solid var(--line)}
  body.cli #stage,body.reel #stage{grid-area:1/1/3/3}
  body.cli #panel,body.reel #panel{display:none}
  #sesTools:not(.mini){grid-template-columns:1fr}
@@ -413,6 +434,7 @@ body:not(.m-body) #tools{display:none}
 </main>
 
 <footer id="panel">
+  <button type="button" id="grip" aria-label="Высота панели: потяните или нажмите"><i></i><span>Показать кнопки</span></button>
   <div class="pane" id="p-ses" hidden><div id="sesTools" role="tablist" aria-label="Сеанс"></div><div id="sesBody" hidden></div></div>
   <div class="pane" id="p-view" hidden>
     <h4>Область</h4><div class="wrap" id="aFast"></div>
@@ -563,9 +585,9 @@ body:not(.m-body) #tools{display:none}
   <form class="ask top" id="askForm"><input id="askIn" type="text" placeholder="Вопрос по анатомии…" autocomplete="off"><button class="btn" type="button" id="bMic" hidden aria-label="Диктовать">Голос</button><button class="btn pri" type="submit">Спросить</button></form>
 </section>
 
-<script>window.ATLAS_V="17"</script>
+<script>window.ATLAS_V="18"</script>
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
