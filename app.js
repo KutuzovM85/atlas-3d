@@ -409,7 +409,7 @@ const _pa=new THREE.Vector3(),_pd=new THREE.Vector3();
 /* пронация: поворот вокруг оси «головка лучевой – головка локтевой»; full – кисть и лучевая кость, иначе вес растёт к запястью */
 /* веса из data/tw.png: часть → 4 байта на вершину; точка берёт вес ближайшей вершины своей части */
 let TWD=null;const twC=new Map();
-async function twLoad(){if(!M.tw)return;const b=new Uint8Array(await loadBin('data/tw.png'+AV,M.tw.n)),mp=new Map(),off={},vo={};let N=0;for(const i of M.tw.p)N+=parts[i].v;parts.forEach((p,i)=>{if(!(p.sysId in off))off[p.sysId]=0;vo[i]=off[p.sysId];off[p.sysId]+=p.v});
+async function twLoad(){if(!M.tw)return;const b=new Uint8Array(await loadChk('data/tw.png'+AV,M.tw.n,M.fh&&M.fh.tw)),mp=new Map(),off={},vo={};let N=0;for(const i of M.tw.p)N+=parts[i].v;parts.forEach((p,i)=>{if(!(p.sysId in off))off[p.sysId]=0;vo[i]=off[p.sysId];off[p.sysId]+=p.v});
   const arr={};let o=0;for(const i of M.tw.p){const p=parts[i],me=meshes[p.sysId],a=arr[p.sysId]||(arr[p.sysId]=new Uint8Array(me.geometry.attributes.position.count*4)),k=vo[i]*4;for(let j=0;j<p.v;j++)for(let c=0;c<4;c++)a[k+j*4+c]=b[c*N+o+j];mp.set(i,k/4);o+=p.v}
   if(o!==N||N*4!==M.tw.n)throw new Error('tw');for(const id in arr)meshes[id].geometry.setAttribute('tw',new THREE.BufferAttribute(arr[id],4,true));TWD={mp,arr};twC.clear();if(SK2){SK2=null;sk2Build()}dirty=true}
 function twOf(i,pt){if(!TWD)return null;const vo=TWD.mp.get(i);if(vo===undefined)return null;const key=i+':'+pt[0].toFixed(4)+'_'+pt[1].toFixed(4)+'_'+pt[2].toFixed(4);let r=twC.get(key);if(r)return r;const p=parts[i],pos=meshes[p.sysId].geometry.attributes.position.array,a=TWD.arr[p.sysId],mn=M.min,ex=M.ext,q=[0,1,2].map(k=>(pt[k]-mn[k])/ex[k]*65535);let b=0,m=1e18;
@@ -519,14 +519,14 @@ function hipContact(i,v,S,wL,yq,z0,tp){const hc=U.uHC.value;if(!(hc>0))return v;
    идут вместе с ними и плавно переходят к брюшной стенке. Список частей – M.vcap. */
 let VCAP=null;const FLD_SYS=new Set(['arterial','venous','lymphnodes','nerves','lymphatic']);
 /* готовые веса (data/vcap.png, по системам) – без расчёта при загрузке; расчёт ниже – если данных нет */
-async function vcapLoad(){if(VCAP||!M.vcapd)return false;const t0=performance.now(),buf=await loadBin('data/vcap.png'+AV,M.vcapd.n),m=new Map();let o=0,nv=0;
+async function vcapLoad(){if(VCAP||!M.vcapd)return false;const t0=performance.now(),buf=await loadChk('data/vcap.png'+AV,M.vcapd.n,M.fh&&M.fh.vcap),m=new Map();let o=0,nv=0;
   for(const [id,V] of M.vcapd.s){const za=new Uint8Array(buf,o,V);o+=V;const me=meshes[id];if(!me)continue;const g=me.geometry,pos=g.attributes.position.array;
     if(g.attributes.position.count!==V)throw new Error('vcap '+id);g.setAttribute('fz',new THREE.BufferAttribute(za,1,true));let vo=0;
     for(let i=0;i<parts.length;i++){const p=parts[i];if(p.sysId!==id)continue;for(let j=0;j<p.v;j++){const v=vo+j;if(za[v]<255){nv++;m.set(i+':'+pos[v*3]+'_'+pos[v*3+1]+'_'+pos[v*3+2],za[v]/255)}}vo+=p.v}}
   VCAP={m,t:[Math.round(performance.now()-t0),0,nv]};dirty=true;return true}
 const FASTOP=/^(?:(?:left|right) )?(antebrachial fascia|axillary fascia|brachial fascia|crural fascia|deltoid fascia|fascia lata|fascia of latissimus|gluteal (fascia|aponeurosis)|investing abdominal|masseteric|pectoral fascia|popliteal fascia|posterior layer of thoracolumbar|cervicothoracic part|superficial (investing|layer))/i;
 const FASSK=/^(?:(?:left|right) )?(axillary fascia|pectoral fascia|fascia of latissimus|superficial investing cervical|cervicothoracic part)/i;
-async function lyrLoad(){if(!M.lyr)return;const b=new Uint8Array(await loadBin('data/lyr.png'+AV,M.lyr.n)),v=M.lyr.v;let o=0;for(const [id,V] of M.lyr.s){const g=meshes[id].geometry;if(g.attributes.position.count!==V)throw new Error('lyr '+id);const a=new Int8Array(V);for(let j=0;j<V;j++)a[j]=v[b[o+j]];o+=V;g.setAttribute('lyr',new THREE.BufferAttribute(a,1))}{const m=meshes.fascia;if(m){const a=new Int8Array(m.geometry.attributes.position.count);let o=0;parts.forEach(p=>{if(p.sysId!=='fascia')return;const v=FASTOP.test(p.en)?-100:/retinaculum|aponeurosis|fascia of (hand|foot|sole)|dorsal fascia|palmar fascia|patellar|iliotibial/i.test(p.en)?-16:0;if(v)a.fill(v,o,o+p.v);o+=p.v});m.geometry.setAttribute('lyr',new THREE.BufferAttribute(a,1))}}M.lyr.ok=true;dirty=true}
+async function lyrLoad(){if(!M.lyr)return;const b=new Uint8Array(await loadChk('data/lyr.png'+AV,M.lyr.n,M.fh&&M.fh.lyr)),v=M.lyr.v;let o=0;for(const [id,V] of M.lyr.s){const g=meshes[id].geometry;if(g.attributes.position.count!==V)throw new Error('lyr '+id);const a=new Int8Array(V);for(let j=0;j<V;j++)a[j]=v[b[o+j]];o+=V;g.setAttribute('lyr',new THREE.BufferAttribute(a,1))}{const m=meshes.fascia;if(m){const a=new Int8Array(m.geometry.attributes.position.count);let o=0;parts.forEach(p=>{if(p.sysId!=='fascia')return;const v=FASTOP.test(p.en)?-100:/retinaculum|aponeurosis|fascia of (hand|foot|sole)|dorsal fascia|palmar fascia|patellar|iliotibial/i.test(p.en)?-16:0;if(v)a.fill(v,o,o+p.v);o+=p.v});m.geometry.setAttribute('lyr',new THREE.BufferAttribute(a,1))}}M.lyr.ok=true;dirty=true}
 function vcapBuild(){if(VCAP||!M.vcap)return;const t0=performance.now(),mn=M.min,ex=M.ext,ss=THREE.MathUtils.smoothstep,C=new Set(M.vcap.p),cap=new Map();
   const off={};{const o={};parts.forEach((p,i)=>{if(!(p.sysId in o))o[p.sysId]=0;off[i]=o[p.sysId];o[p.sysId]+=p.v})}
   const P3=(i,j)=>{const pos=meshes[parts[i].sysId].geometry.attributes.position.array,k=(off[i]+j)*3;return [pos[k]/65535*ex[0]+mn[0],pos[k+1]/65535*ex[1]+mn[1],pos[k+2]/65535*ex[2]+mn[2]]};
@@ -1322,7 +1322,35 @@ if(window.claude&&typeof claude.use==='function'){
     d.onState(({state})=>$('bMic').classList.toggle('on',state==='listening'))}).catch(()=>{})}
 
 /* ---------- загрузка: геометрия лежит в PNG-контейнерах, распаковываем без потерь ---------- */
-async function loadBin(url,bytes){const res=await fetch(url,{cache:'no-cache'});if(!res.ok)throw new Error(url);const ab=await res.arrayBuffer();
+/* ---------- сверка выпуска: страница, программа, манифест и файлы данных должны быть от одного выпуска ---------- */
+const BUILD='bcf5768361563';
+/* контрольная сумма данных: две суммы по 32-битным словам – обычная и с номером слова (та же, что в упаковщике) */
+function fsum(buf){const n=buf.byteLength,n4=n>>2,w=new Uint32Array(buf,0,n4);let a=0,b=0;for(let i=0;i<n4;i++){const x=w[i];a=(a+x)|0;b=(b+Math.imul(x,i+1))|0}
+  if(n&3){const t=new Uint8Array(buf,n4*4);let x=0;for(let k=0;k<t.length;k++)x|=t[k]<<(8*k);a=(a+x)|0;b=(b+Math.imul(x,n4+1))|0}
+  const h=v=>('0000000'+(v>>>0).toString(16)).slice(-8);return h(a)+h(b)}
+const relErr=u=>{const e=new Error('файл от другого выпуска: '+u);e.stale=true;return e};
+/* верная копия – на место неверной в хранилище сайта */
+function relHeal(url){if(!AV||!window.caches)return;(async()=>{for(const k of await caches.keys())if(/^atlas/.test(k))await(await caches.open(k)).delete(url);await fetch(url,{cache:'reload'})})().catch(()=>{})}
+async function loadChk(url,bytes,sum){let b=await loadBin(url,bytes);if(!sum||fsum(b)===sum)return b;
+  console.warn('файл данных от другого выпуска:',url);
+  /* свежий файл с сервера: на сайте – под другим адресом (хранилище сайта подбирает копию по адресу), иначе – в обход памяти браузера */
+  b=await loadBin(AV?url+'&r='+Date.now():url,bytes,{cache:'reload'});
+  if(fsum(b)!==sum)throw relErr(url);
+  relHeal(url);return b}
+/* устарела сама страница: убираем сохранённые копии и открываем заново – один раз, чтобы не зациклиться */
+let relBusy=false;
+async function relFix(why){if(relBusy)return;relBusy=true;console.warn('выпуск собран из разных версий:',why);
+  let last=0;try{last=+sessionStorage.getItem('atlas.fix')||0}catch(e){}
+  if(!last){const m=/^atlasfix(\d+)$/.exec(window.name||'');if(m)last=+m[1]}
+  if(Date.now()-last<180000){fail('Атлас на этом устройстве собран из файлов разных версий и не смог обновиться сам. Проверьте интернет и откройте атлас заново; если не поможет – очистите данные сайта в настройках браузера.');return}
+  let ok=false;try{sessionStorage.setItem('atlas.fix',String(Date.now()));ok=true}catch(e){}
+  if(!ok){try{window.name='atlasfix'+Date.now();ok=true}catch(e){}}
+  if(!ok){fail('Атлас на этом устройстве собран из файлов разных версий. Откройте его заново.');return}
+  hint.hidden=false;hint.textContent='Обновляю атлас до свежей версии…';
+  try{if(window.caches)for(const k of await caches.keys())if(/^atlas/.test(k))await caches.delete(k)}catch(e){}
+  try{await Promise.all(['app.js'+AV,'data/manifest.json'+AV].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)))}catch(e){}
+  if(AV)location.replace(location.pathname+'?fresh='+Date.now());else location.reload()}
+async function loadBin(url,bytes,init){const res=await fetch(url,init||{cache:'no-cache'});if(!res.ok)throw new Error(url);const ab=await res.arrayBuffer();
   const dv=new DataView(ab),w=dv.getUint32(16),h=dv.getUint32(20);
   if(window.DecompressionStream){const idat=[];let o=8;while(o<ab.byteLength){const len=dv.getUint32(o),type=String.fromCharCode(dv.getUint8(o+4),dv.getUint8(o+5),dv.getUint8(o+6),dv.getUint8(o+7));
       if(type==='IDAT')idat.push(new Uint8Array(ab,o+8,len));o+=12+len}
@@ -1355,7 +1383,7 @@ function recolor(){const mvc=mv.on&&mv.mode==='act'&&!mv.gapsOn;parts.forEach((p
   for(let j=0;j<3;j++){colData[i*4+j]=Math.min(255,c[j]*k);colDataB[i*4+j]=Math.min(255,cb[j]*k)}});tCol.needsUpdate=tColB.needsUpdate=true;dirty=true}
 function hex(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
 async function load(){
-  const r=await fetch('data/manifest.json'+AV,AV?{}:{cache:'no-cache'});if(!r.ok)throw new Error('manifest');M=await r.json();groups=M.groups;
+  const r=await fetch('data/manifest.json'+AV,AV?{}:{cache:'no-cache'});if(!r.ok)throw new Error('manifest');M=await r.json();if(M.bid&&BUILD.charAt(0)!=='@'&&M.bid!==BUILD)throw relErr('manifest.json');groups=M.groups;
   U.uMin.value.fromArray(M.min);U.uExt.value.fromArray(M.ext);
   const sysIds=M.systems.map(s=>s[0]);
   parts=M.parts.map((a,i)=>{const sysId=sysIds[a[1]],layer=layerOfSys[sysId];let rgb=hex(layer.color);
@@ -1387,7 +1415,7 @@ async function load(){
   computeOffsets();buildRegions();flyTo(HOME,bodyDist(),0);paint();
   /* сначала то, что включено при открытии; файлы качаются по три сразу, разбираются по очереди */
   const total=M.systems.reduce((s,x)=>s+x[3],0),fst={};let done=0;parts.forEach((p,i)=>{if(!(p.sysId in fst))fst[p.sysId]=i});
-  const ord=M.systems.filter(x=>layerOfSys[x[0]].on).concat(M.systems.filter(x=>!layerOfSys[x[0]].on)),jobs=[],get=k=>{if(k<ord.length&&!jobs[k]){const f=()=>loadBin('data/'+ord[k][0]+'.png'+AV,ord[k][3]),w=t=>new Promise(r=>setTimeout(r,t));/* обрыв связи: ещё две попытки */jobs[k]=f().catch(()=>w(800).then(f)).catch(()=>w(2500).then(f));jobs[k].catch(()=>{})}};
+  const ord=M.systems.filter(x=>layerOfSys[x[0]].on).concat(M.systems.filter(x=>!layerOfSys[x[0]].on)),jobs=[],get=k=>{if(k<ord.length&&!jobs[k]){const f=()=>loadChk('data/'+ord[k][0]+'.png'+AV,ord[k][3],ord[k][5]),w=t=>new Promise(r=>setTimeout(r,t)),again=t=>e=>e&&e.stale?Promise.reject(e):w(t).then(f);/* обрыв связи: ещё две попытки; файл от другого выпуска повторять незачем */jobs[k]=f().catch(again(800)).catch(again(2500));jobs[k].catch(()=>{})}};
   for(let k=0;k<ord.length;k++){const [id,V,I,bytes,X]=ord[k];
     hint.textContent='Загрузка: '+layerOfSys[id].name.toLowerCase()+'…';
     get(k);get(k+1);get(k+2);const buf=await jobs[k];jobs[k]=1;
@@ -1402,8 +1430,8 @@ async function load(){
     {const gm=new THREE.Mesh(g,mat(1,false,2));gm.frustumCulled=false;gm.renderOrder=4;gm.visible=false;scene.add(gm);ghostMeshes[id]=gm}
     if(id==='sensory'){glassMesh=new THREE.Mesh(g,mat(1,false,1));glassMesh.frustumCulled=false;glassMesh.renderOrder=2;scene.add(glassMesh)}
     done+=bytes;bar.style.width=Math.round(done/total*100)+'%';paint()}
-  loaded=true;try{sk2Build()}catch(e){console.warn('sk2',e)}twLoad().catch(e=>console.warn('tw',e));vcapLoad().then(ok=>{if(!ok)vcapBuild()}).catch(e=>{console.warn('vcap',e);try{vcapBuild()}catch(e2){}});lyrLoad().catch(e=>console.warn('lyr',e));bar.style.opacity=0;hint.textContent='Вращайте пальцем, нажмите на структуру';legendShow(regionLegend());paint();mv.want=false;sesReady();navReady();nrgOpen();orgOpen()}
-load().catch(e=>{console.error(e);fail('Не удалось загрузить модель. Обновите страницу или проверьте соединение.')});
+  loaded=true;try{sk2Build()}catch(e){console.warn('sk2',e)}{const st=(n,e)=>{console.warn(n,e);if(e&&e.stale){relFix(e.message);return true}return false};twLoad().catch(e=>st('tw',e));vcapLoad().then(ok=>{if(!ok)vcapBuild()}).catch(e=>{if(st('vcap',e))return;try{vcapBuild()}catch(e2){}});lyrLoad().catch(e=>st('lyr',e))}bar.style.opacity=0;hint.textContent='Вращайте пальцем, нажмите на структуру';legendShow(regionLegend());paint();mv.want=false;sesReady();navReady();nrgOpen();orgOpen()}
+load().catch(e=>{console.error(e);if(e&&e.stale){relFix(e.message);return}fail('Не удалось загрузить модель. Обновите страницу или проверьте соединение.')});
 
 /* ---------- цикл: рисуем только когда что-то изменилось ---------- */
 let last=performance.now(),clock=0;
@@ -4688,10 +4716,10 @@ const sideTx=s=>s===1?', слева':s===2?', справа':'';
 let SKN=null,PBX=null;
 /* фигура сеанса – та же кожа, что в слое «Кожа»: одна поверхность, посаженная на мышцы; к ней – карта кожи (развёртка, затенение складок, бельё) и текстура */
 let sesBuf=null,sesWait=null;
-function sesLoad(){return sesWait||(sesWait=(async()=>{const V=M.skm[0],b=new Uint8Array(await loadBin('data/skinmap.png'+AV,M.skm[1])),uv=new Uint16Array(V*2),s=new Uint8Array(V*4);let o=0;
+function sesLoad(){return sesWait||(sesWait=(async()=>{const V=M.skm[0],b=new Uint8Array(await loadChk('data/skinmap.png'+AV,M.skm[1],M.fh&&M.fh.skinmap)),uv=new Uint16Array(V*2),s=new Uint8Array(V*4);let o=0;
   for(let k=0;k<2;k++){let a=0;for(let i=0;i<V;i++){const z=b[o+i]|b[o+V+i]<<8;a=a+(z&1?-(z+1>>1):z>>1)&65535;uv[i*2+k]=a}o+=2*V}
   for(let k=0;k<4;k++){let a=0;for(let i=0;i<V;i++){a=a+b[o+i]&255;s[i*4+k]=a}o+=V}
-  skinTexLoad();const g=meshes.integumentary.geometry;g.setAttribute('uv',new THREE.BufferAttribute(uv,2,true));g.setAttribute('aS',new THREE.BufferAttribute(s,4,true));SKU.uSkM.value=1;sesBuf={uv,s};dirty=true})().catch(e=>{sesWait=null;throw e}))}
+  skinTexLoad();const g=meshes.integumentary.geometry;g.setAttribute('uv',new THREE.BufferAttribute(uv,2,true));g.setAttribute('aS',new THREE.BufferAttribute(s,4,true));SKU.uSkM.value=1;sesBuf={uv,s};dirty=true})().catch(e=>{sesWait=null;if(e&&e.stale)relFix(e.message);throw e}))}
 function skinTexLoad(){if(SKU.tSkin.value)return;new THREE.TextureLoader().load('data/skin.jpg'+AV,t=>{t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());SKU.tSkin.value=t;SKU.uTx.value=1;dirty=true},undefined,()=>{})}
 function skinData(){if(SKN)return SKN;const g=meshes.integumentary.geometry,Q=g.attributes.position.array,N8=g.attributes.normal.array,ia=g.index.array,s4=sesBuf.s,idx=(()=>{let n=0;const o=new Uint32Array(ia.length);for(let k=0;k<ia.length;k+=3)if(s4[ia[k]*4+3]){o[n]=ia[k];o[n+1]=ia[k+1];o[n+2]=ia[k+2];n+=3}return o.slice(0,n)})(),nv=Q.length/3,pos=new Float32Array(nv*3),nor=new Float32Array(nv*3);
   for(let j=0;j<nv*3;j++){pos[j]=Q[j]/65535*M.ext[j%3]+M.min[j%3];nor[j]=N8[j]/127}
@@ -5033,13 +5061,23 @@ function cliClose(){document.body.classList.remove('cli');cliE.hidden=true;SES.c
 new ResizeObserver(()=>{const c=sesB.querySelector('canvas');if(c&&c._draw&&SES.col)c._draw()}).observe(sesB);
 
 /* ================= работа без интернета (только на сайте) ================= */
-function offlineInit(){const v=window.ATLAS_V,B=$('offl');if(!v||!B)return;B.hidden=false;const p=SE('p','cap','',B),say=t=>{p.textContent=t};
+/* на сервере выпуск новее открытого (страница пришла из сохранённой копии, потому что сеть не ответила вовремя) – предлагаем обновить */
+function updBar(){if($('upd'))return;const b=SE('button','btn','Вышла новая версия атласа – обновить',document.body);b.id='upd';b.type='button';
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 62px);z-index:80;background:var(--accent);color:#06221f;border:0;border-radius:999px;padding:9px 16px;font-weight:600;box-shadow:0 6px 22px rgba(0,0,0,.45);max-width:92vw;white-space:normal';
+  b.addEventListener('click',()=>{b.disabled=true;b.textContent='Обновляю…';location.replace(location.pathname+'?fresh='+Date.now())})}
+function offlineInit(){const v=window.ATLAS_V,B=$('offl');if(!v||!B)return;B.hidden=false;const p=SE('p','cap','',B),say=t=>{p.textContent='Версия '+v+'. '+t};
+  if(/[?&]fresh=/.test(location.search)){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
   if(location.protocol!=='https:'&&!/^(localhost|127\.)/.test(location.hostname)){p.textContent='Без интернета атлас работает, если открыть его по защищённому адресу: ';const a=SE('a','','https://'+location.host,p);a.href='https://'+location.host+location.pathname;a.style.color='var(--accent)';return}
   if(!('serviceWorker'in navigator)||!window.caches){say('Этот браузер не умеет хранить атлас для работы без интернета.');return}
   say('Сохраняю атлас для работы без интернета…');
-  const list=()=>{const L=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','app.js'+AV,'lib/three.min.js','lib/OrbitControls.js','data/manifest.json'+AV,'data/vcap.png'+AV,'data/lyr.png'+AV,'data/tw.png'+AV,'data/skinmap.png'+AV,'data/skin.jpg'+AV];M.systems.forEach(s=>L.push('data/'+s[0]+'.png'+AV));try{catBuild().forEach(P=>L.push('data/thumbs/'+P.id+'.jpg'+AV))}catch(e){}return L};
-  navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.t==='saved')say(d.bad?'Не всё сохранилось ('+d.bad+' файлов): откройте атлас ещё раз с интернетом.':'Готово: атлас откроется и без интернета. Чтобы держать под рукой, добавьте страницу на главный экран.')});
-  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{const w=r.active;if(w)w.postMessage({t:'save',v:AV,list:list()});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}).catch(()=>say('Этот браузер не дал сохранить атлас для работы без интернета. Откройте сайт в Chrome, Edge или Safari.'))}
+  const list=()=>{const L=['manifest.webmanifest','icon-192.png','icon-512.png','app.js'+AV,'lib/three.min.js','lib/OrbitControls.js','data/manifest.json'+AV,'data/vcap.png'+AV,'data/lyr.png'+AV,'data/tw.png'+AV,'data/skinmap.png'+AV,'data/skin.jpg'+AV];M.systems.forEach(s=>L.push('data/'+s[0]+'.png'+AV));try{catBuild().forEach(P=>L.push('data/thumbs/'+P.id+'.jpg'+AV))}catch(e){}return L};
+  const newer=t=>{if(t&&t!==v){say('Открыта сохранённая копия (выпуск '+v+'), на сервере уже выпуск '+t+'.');updBar()}};
+  navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};
+    if(d.t==='fresh')newer(d.v);
+    else if(d.t==='saved'){if(d.bad<0){if(d.newer)newer(d.newer);else say('Нет связи с сервером: открыта сохранённая копия, обновление проверю при следующем входе.')}else say(d.bad?'Не всё сохранилось ('+d.bad+' файлов): откройте атлас ещё раз с интернетом.':'Готово: атлас откроется и без интернета. Чтобы держать под рукой, добавьте страницу на главный экран.')}});
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async r=>{
+    try{const c=await caches.open('atlas-meta'),q=await c.match('latest');if(q)newer(await q.text())}catch(e){}
+    const w=r.active;if(w)w.postMessage({t:'save',v:AV,list:list()});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}).catch(()=>say('Этот браузер не дал сохранить атлас для работы без интернета. Откройте сайт в Chrome, Edge или Safari.'))}
 
 /* ================= НАВИГАЦИЯ: где я, куда идти, назад, поиск, главный экран =================
    место – это раздел + область/вид + выбранная структура (или инструмент сеанса, движение, тема).
