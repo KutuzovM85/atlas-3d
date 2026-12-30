@@ -577,6 +577,22 @@ function clvFolPt(pt,p,S,wd){const sd=pt[0]*M.rig[1].gh[0]>0?1:2,G=clvGeo(pt,sd,
     const ea=G.ex*a.x+G.ey*a.y+G.ez*a.z,rx=G.ex-a.x*ea,ry=G.ey-a.y*ea,rz=G.ez-a.z*ea,le=Math.hypot(rx,ry,rz);if(le>1e-5){const u=.004*G.ks*Math.min(1,Math.abs(Math.sin(ca))*2)*(1-ss(G.dm,.004,.02))/le;q.x+=rx*u;q.y+=ry*u;q.z+=rz*u}}
   const m=S.bones[sd>1?6:1],wn=1-ss(G.dm,.004,.02),o=_clv.copy(q).sub(cq),ro=_clo.copy(o).transformDirection(m).multiplyScalar(o.length());cq.applyMatrix4(m);o.lerp(ro,wn);p.lerp(cq.add(o),G.wt);return G.wt}
 function clvCarPt(pt,p,sd,m,out){const G=clvSl(pt,sd,_clG),cf=_clc.set(G.cx,G.cy,G.cz),o=_clv.copy(p).sub(cf),ro=_clo.copy(o).transformDirection(m).multiplyScalar(o.length());o.lerp(ro,1-ss(G.dm,.004,.02));return out.copy(cf).applyMatrix4(m).add(o)}
+const _bx=new THREE.Vector3(),_bq=new THREE.Vector3(),_bL=new THREE.Vector3(),_bR=new THREE.Vector3(),_bc=new THREE.Vector3();
+/* смещение точки r при повороте вокруг оси om на угол |om|·k (как rbr в шейдере) */
+function rbrC(ox,oy,oz,r,k){const l=Math.hypot(ox,oy,oz),a=l*k;if(Math.abs(a)<1e-6)return r.set(0,0,0);_bx.set(ox/l,oy/l,oz/l);const c=Math.cos(a),s=Math.sin(a),d=_bx.dot(r);_bc.crossVectors(_bx,r);return r.multiplyScalar(c-1).addScaledVector(_bc,s).addScaledVector(_bx,d*(1-c))}
+function brTopC(tu,z){const Y=U.uBrY.value,yl=.8+tu*.01,S3=THREE.MathUtils.smoothstep;if(yl<Y-.005)return 1;const L=1-S3(yl,Y+.005,Y+.06),Sh=1-S3(yl,Y-.005,Y+.012);return 1+(Sh/Math.max(L,1e-3)-1)*(1-S3(z-U.uNy.value.z,.018,.04))}
+/* дыхание – зеркало блока шейдера: pt – точка в покое, p – она же после движения конечностей, tu – уровень в цепочке корпуса, nl – доля тканей, не привязанных к конечностям */
+function brPt(i,pt,p,S,tu,nl){const r=parts[i].rg,m=r?r[0]:0,bx=S.br.x,by=S.br.y,S3=THREE.MathUtils.smoothstep,x=pt[0],y=pt[1],z=pt[2],cl=(v,a,b)=>Math.min(Math.max(v,a),b);
+  if(m===2){_bx.set(r[4],r[5],r[6]);const l=_bx.length();if(l*Math.abs(bx)>1e-6){_bx.multiplyScalar(1/l);_bq.set(r[1],r[2],r[3]);p.sub(_bq).applyAxisAngle(_bx,l*bx).add(_bq)}return}
+  if(m===5){p.x+=r[4]*bx;p.y+=r[5]*bx;p.z+=r[6]*bx;return}
+  if(!(m===0||m===3||m===7))return;const W=U.uWa.value,Z=U.uWz.value;
+  if(bx&&SPB){const j=Math.floor(tu),f=tu-j,a=j*4,h=(SPN+j)*4,L=o=>SPB[o]+(SPB[o+4]-SPB[o])*f,ox=L(a),oy=L(a+1),oz=L(a+2),hx=L(h),hy=L(h+1),hz=L(h+2),ka=L(a+3)*bx*nl*brTopC(tu,z),uu=cl((hy-.95)/.08,0,6.999),jj=Math.floor(uu),g=uu-jj,
+      xm=Math.max(.02,W[jj].w+(W[jj+1].w-W[jj].w)*g+.01-hx),zm=Math.max(.02,Z[jj]+(Z[jj+1]-Z[jj])*g+W[jj].z+(W[jj+1].z-W[jj].z)*g-.01-hz),sl=oz>1e-5?-ox/oz:1;
+    _bL.set(cl(x-hx,0,xm),y-hy,0);_bL.z=cl(z-hz,-_bL.x*sl,zm);_bR.set(cl(x+hx,-xm,0),y-hy,0);_bR.z=cl(z-hz,_bR.x*sl,zm);
+    rbrC(ox,oy,oz,_bL,ka*(1-S3(x-hx-xm,0,.05)));rbrC(ox,-oy,-oz,_bR,ka*(1-S3(-x-hx-xm,0,.05)));_bR.lerp(_bL,S3(x,-.015,.015));
+    const wst=stW(x,y,z),B=U.uBrS.value;p.x+=_bR.x+(B.x*ka-_bR.x)*wst;p.y+=_bR.y+(B.y*ka-_bR.y)*wst;p.z+=_bR.z+(B.z*ka-_bR.z)*wst}
+  if(by&&m!==7){const u2=cl((y-.95)/.08,0,6.999),j2=Math.floor(u2),fz=z-(Z[j2]+(Z[j2+1]-Z[j2])*(u2-j2)),yb=1.24-1.1*Math.abs(x);p.z+=.03*by*S3(y,.9,1.02)*(1-S3(y,yb-.05,yb))*nl*S3(fz,.04,.12)*(1-S3(Math.abs(x),.1,.19))}
+  if(m===3)p.y-=r[10]*(.012*bx+.06*by)*S3(y,r[4],r[5])*(1-S3(z,r[6],r[7]))*(1-S3(Math.abs(x),r[8],r[9]))*nl}
 function skinPoint(i,pt,S){const k=parts[i].skin,p=new THREE.Vector3(pt[0],pt[1],pt[2]),y0=p.y,B=S.bones;let yq=k?y0:null,wL=0,wA=0,wG=0;
   if(k){if(S.clr&&(S.clr[0]||S.clr[1])&&Math.floor((k[0]%1000)/100+.001)<3)clvPt(pt,p,S)}else if(!parts[i].rg)wG=clvFolPt(pt,p,S,parts[i]._cw?1:0);
   if(k&&U.uSk2.value>.5&&SK2&&SK2.reg.has(i)){wG=sk2Point(i,p,B,pt)}else if(k){let code=k[0];const sd=Math.floor(code/1000+.001);code-=sd*1000;const md=Math.floor(code/100+.001);code-=md*100;const bA=Math.floor(code/10+.001),bB=code-bA*10,so=sd>1?5:0,R=M.rig[sd],iA=bA>0?bA+so:0,iB=bB>0?bB+so:0;if(md===2||md===3)yq=9;const tp=md===2||md===4||md===5?twOf(i,pt):null;if((md===2||md===3||md===5)&&S.hd)handPt(sd,p,S.hd[sd-1],tp&&md===2?tp[2]:0);if(md===2||md===5||md===3&&bA>3)pronPt(sd,p,S,md===3?(bA>4||bB>4?true:null):false,tp?tp[0]:undefined);
@@ -587,8 +603,9 @@ function skinPoint(i,pt,S){const k=parts[i].skin,p=new THREE.Vector3(pt[0],pt[1]
     else{const vc=vcapOf(i,pt[0],pt[1],pt[2]),hp=R.hip,kn=R.kn,fm=R.fm,L=S.leg,la=sd>1?L.z:L.x,lb=sd>1?L.w:L.y,rh=la-(S.pv?S.pv.x+S.pv.y:0),W1=Math.max(.05,.7*(p.z<hp[2]?Math.min(Math.hypot(p.y-hp[1],p.z-hp[2]),Math.abs(p.z-hp[2])+U.uGW.value):Math.abs(p.z-hp[2]))*Math.abs(rh)),W2=Math.max(.04,(p.z>kn[2]?1.15:.7)*Math.abs(kn[2]-p.z)*Math.abs(lb)),w1=twHip(tp,Math.min(bB>0?1:ss((p.x-hp[0])*fm[0]+(p.y-hp[1])*fm[1]+(p.z-hp[2])*fm[2],-W1,W1),vc)),w2=bB>1?1:bB>0?0:ss((p.x-kn[0])*fm[0]+(p.y-kn[1])*fm[1]+(p.z-kn[2])*fm[2],-W2,W2),w3=bB>2?1:bB>0?0:1-ss(p.y,R.ank[1]-.015,R.ank[1]+.03),g=S.ank?(sd>1?S.ank.y:S.ank.x)*w3:0;wL=w1;const hbx=S.hab?(sd===1?S.hab.x:S.hab.z):0,hby=S.hab?(sd===1?S.hab.y:S.hab.w):0,qx=p.x-hp[0],qy=p.y-hp[1],qz=p.z-hp[2],hd=qx*fm[0]+qy*fm[1]+qz*fm[2],rp=Math.hypot(qx-fm[0]*hd,qy-fm[1]*hd,qz-fm[2]*hd),WX=Math.max(W1,.7*rp*Math.max(Math.abs(hbx),Math.abs(hby))),w1x=twHip(tp,Math.min(bB>0?1:ss(hd,-WX,WX),vc));if(w3>0)toePt(sd,p,S,w3);
       if(tp&&tp[0]>.01){const k=1+(Math.cos(.5*la)/Math.cos(la*(w1-.5))-1)*tp[0];p.y=hp[1]+(p.y-hp[1])*k;p.z=hp[2]+(p.z-hp[2])*k}rotYZ(p,hp[1],hp[2],la*w1);const k2=rotYZ(_sa.set(kn[0],kn[1],kn[2]),hp[1],hp[2],la);rotYZ(p,k2.y,k2.z,lb*w2);const A=rotYZ(rotYZ(_sb.set(R.ank[0],R.ank[1],R.ank[2]),hp[1],hp[2],la),k2.y,k2.z,lb);if(bB===0&&U.uKC.value>0){const tY=hp[1]-k2.y,tZ=hp[2]-k2.z,tL=Math.hypot(tY,tZ),sY=A.y-k2.y,sZ=A.z-k2.z,sL=Math.hypot(sY,sZ);let bY=tY/tL+sY/sL,bZ=tZ/tL+sZ/sL;const bl=Math.hypot(bY,bZ);
         if(bl>1){bY/=bl;bZ/=bl;const dT=tY/tL*bY+tZ/tL*bZ;let mY=tY/tL-bY*dT,mZ=tZ/tL-bZ*dT;const mL=Math.hypot(mY,mZ);mY/=mL;mZ/=mL;const qY=p.y-k2.y,qZ=p.z-k2.z,ax=qY*bY+qZ*bZ,sdd=qY*mY+qZ*mZ,act=U.uKC.value*ss(bl,1,1.45)*ss(ax,0,.03)*(1-w3),tg=w2<.5?Math.max(sdd,.002):Math.min(sdd,-.002);p.y+=mY*(tg-sdd)*act;p.z+=mZ*(tg-sdd)*act}}if(g)ankRot(sd,p,S,A,la+lb,g);{const fr=S.fev?(sd>1?S.fev.y:S.fev.x)*w3:0;if(fr)fevRot(sd,p,A,la+lb+(S.ank?(sd>1?S.ank.y:S.ank.x):0),fr)}kneeTwist(sd,p,S,kn[0],k2,A,lb,w2);hipX(sd,p,S,A,w1x,1-w3)}}
-  spApply(S,0,nkY(pt[0],pt[1],pt[2]),p,pt[2]);
   let lv=yq===9?9:wpY(pt[0],pt[1],pt[2]);if(wA>0){const u0=Math.max(0,Math.min(126.999,(lv-SPY0)/SPDY));lv=SPY0+SPDY*(u0+(126.999-u0)*wA)}if(wG>0){const u0=Math.max(0,Math.min(126.999,(lv-SPY0)/SPDY));lv=SPY0+SPDY*(u0+(Math.max(u0,66)-u0)*wG)}
+  if(S.br&&(S.br.x||S.br.y)&&yq!==9){let lb=lv;const r=parts[i].rg;/* рёберный хрящ: уровень – между своим ребром и грудиной */if(r&&r[0]===7){const ax=r[4]-r[1],ay=r[5]-r[2],az=r[6]-r[3];lb=r[7]+(r[8]-r[7])*Math.max(0,Math.min(1,((pt[0]-r[1])*ax+(pt[1]-r[2])*ay+(pt[2]-r[3])*az)/(ax*ax+ay*ay+az*az)))}brPt(i,pt,p,S,Math.max(0,Math.min(126.999,(lb-SPY0)/SPDY)),(1-wL)*(1-wA)*(1-wG))}
+  spApply(S,0,nkY(pt[0],pt[1],pt[2]),p,pt[2]);
   if(!parts[i].rg&&yq!==9&&wL<.5){const w=stW(pt[0],pt[1],pt[2])*(1-wG)*(1-wA);if(w>0)lv+=(stLv()-lv)*w}
   return hipContact(i,trunkPt(p,S,lv,wL,!k),S,wL,yq==null?y0:yq,pt[2],k?twOf(i,pt):null)}
 /* длина мышцы относительно позы покоя: ломаная конец – середина – конец */
@@ -622,7 +639,15 @@ function lenPath(i,S){const p=parts[i],V=M.via&&M.via[i];if(!V)return 0;const e=
   if(p.lq0===undefined){const mean=(L,o)=>{o.set(0,0,0);for(const j of L)o.add(_ld.fromArray(parts[j].c));return o.multiplyScalar(1/L.length)};p.lqF=V.map(q=>!parts[q[3]].skin);p.lq0=viaLen(mean(e.o,_lp).clone(),mean(e.i,_lq).clone(),V.map(q=>new THREE.Vector3(q[0],q[1],q[2])),V.map(q=>new THREE.Vector3(q[4],q[5],q[6])),p.lqF)}
   if(p.lq0<.02)return 0;const at=(L,o)=>{o.set(0,0,0);for(const j of L)o.add(skinPoint(j,parts[j].c,S));return o.multiplyScalar(1/L.length)};
   const W=V.map(q=>skinPoint(q[3],q,S)),N=V.map((q,k)=>skinPoint(q[3],[q[0]+q[4]*.01,q[1]+q[5]*.01,q[2]+q[6]*.01],S).sub(W[k]));return viaLen(at(e.o,_lp),at(e.i,_lq),W,N,p.lqF)/p.lq0}
-function lenGeo(i,S){const p=parts[i],e=p.ends;if(!e)return 1;{const g=lenPath(i,S)||lenPads(i,S);if(g)return g}if(!p.l0){const c=p.c;p.l0=Math.hypot(e[0]-c[0],e[1]-c[1],e[2]-c[2])+Math.hypot(e[3]-c[0],e[4]-c[1],e[5]-c[2])}
+let _dmA=null;
+function lenDome(i,S){if(_dmA===null){const p=parts[i],me=meshes[p.sysId];if(!me)return 0;let o=0;for(let j=0;j<i;j++)if(parts[j].sysId===p.sysId)o+=parts[j].v;const a=me.geometry.attributes.position.array,V=new Float32Array(p.v*3);let top=-1;
+    for(let j=0;j<p.v;j++){const k=(o+j)*3;V[j*3]=a[k]/65535*M.ext[0]+M.min[0];V[j*3+1]=a[k+1]/65535*M.ext[1]+M.min[1];V[j*3+2]=a[k+2]/65535*M.ext[2]+M.min[2];if(top<0||V[j*3+1]>V[top*3+1])top=j}
+    const zc=V[top*3+2]+.016,N=36,B=new Array(N).fill(null);let ym=9,xs=0,n=0;for(let k=0;k<V.length;k+=3)if(Math.abs(V[k+2]-zc)<.006){if(V[k+1]<ym)ym=V[k+1];xs+=V[k];n++}
+    _dmA=[];if(n<40)return 0;const ox=xs/n,oy=ym+.005;
+    for(let k=0;k<V.length;k+=3){if(Math.abs(V[k+2]-zc)>=.006)continue;const th=Math.atan2(V[k+1]-oy,V[k]-ox);if(th<0)continue;const b=Math.min(N-1,Math.floor(th/Math.PI*N)),r=Math.hypot(V[k]-ox,V[k+1]-oy);if(!B[b]||r>B[b][3])B[b]=[V[k],V[k+1],V[k+2],r]}
+    _dmA=B.filter(Boolean);let l=0;for(let k=1;k<_dmA.length;k++)l+=Math.hypot(_dmA[k][0]-_dmA[k-1][0],_dmA[k][1]-_dmA[k-1][1],_dmA[k][2]-_dmA[k-1][2]);_dmA.l0=l}
+  if(_dmA.length<12||!(_dmA.l0>.2))return 0;let l=0,a=null;for(const q of _dmA){const v=skinPoint(i,q,S);if(a)l+=v.distanceTo(a);a=v}return l/_dmA.l0}
+function lenGeo(i,S){const p=parts[i],e=p.ends;if(!e)return 1;if(p.dome===undefined)p.dome=/^Diaphragm$/i.test(p.en);if(p.dome){const g=lenDome(i,S);if(g)return g}{const g=lenPath(i,S)||lenPads(i,S);if(g)return g}if(!p.l0){const c=p.c;p.l0=Math.hypot(e[0]-c[0],e[1]-c[1],e[2]-c[2])+Math.hypot(e[3]-c[0],e[4]-c[1],e[5]-c[2])}
   const a=skinPoint(i,e,S),m=skinPoint(i,p.c,S),b=skinPoint(i,[e[3],e[4],e[5]],S);return(a.distanceTo(m)+m.distanceTo(b))/Math.max(p.l0,1e-4)}
 
 /* ---------- области ---------- */
