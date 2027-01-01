@@ -77,7 +77,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #chat .ask{display:flex;gap:6px}
 #bMic.on{background:var(--bad);border-color:var(--bad)}
 #reelExit{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(11,16,23,.4);color:var(--muted);font-size:16px;line-height:1;padding:0}
-#fail{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
+#fail{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted);background:var(--bg)}
+#fail>div{max-width:420px;display:flex;flex-direction:column;gap:12px;align-items:center}#fail b{color:var(--text);font-size:17px;font-weight:600}#fail p{margin:0;font-size:14.5px;line-height:1.45}#fail .btn{padding:10px 22px;font-size:15px}
 body.reel #panel,body.reel #hdr,body.reel #dock,body.reel #flip,body.reel .sheet,body.reel #labels,body.reel #legend,body.reel #legcap,body.reel #cmpLab{display:none}
 #catBar{position:absolute;left:10px;right:10px;top:8px;display:flex;flex-direction:column;gap:5px;pointer-events:none}
 #catChips{display:flex;flex-wrap:wrap;gap:4px;pointer-events:auto;margin:0 -10px;padding:0 10px}
@@ -344,6 +345,8 @@ body.ses .pane{max-height:var(--ph,43vh)}
 .sps span{display:flex;align-items:center;gap:5px}
 .sps svg{width:22px;height:22px;color:var(--accent)}
 .sps .hnd::before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid var(--accent)}
+.sld input.unset{opacity:.4}
+.scl,.schl{display:flex;flex-direction:column;gap:7px}.schl>.btn{text-align:left;white-space:normal;line-height:1.3}
 .sask{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:0 0 8px;font-size:13.5px;line-height:1.35}
 .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:none;align-items:stretch}
 .seg button{border:0;background:transparent;padding:7px 11px;font-size:13px;color:var(--muted);min-width:36px}
@@ -430,7 +433,7 @@ body:not(.m-body) #tools{display:none}
   <div id="cmpLab" hidden><span></span><span></span></div>
   <section id="cliScr" hidden aria-live="polite"></section>
   <button type="button" id="reelExit" hidden aria-label="Выйти из режима съёмки">×</button>
-  <div id="fail" hidden>Не удалось запустить 3D. Откройте страницу в браузере с поддержкой WebGL.</div>
+  <div id="fail" hidden role="alert"><div><b id="failT">3D не запустилось</b><p id="failM">Браузер не дал атласу графику. Закройте лишние вкладки и нажмите «Повторить». Если не поможет – откройте атлас в другом браузере или включите в настройках браузера аппаратное ускорение.</p><button class="btn pri" type="button" id="failR">Повторить</button></div></div>
 </main>
 
 <footer id="panel">
@@ -585,9 +588,9 @@ body:not(.m-body) #tools{display:none}
   <form class="ask top" id="askForm"><input id="askIn" type="text" placeholder="Вопрос по анатомии…" autocomplete="off"><button class="btn" type="button" id="bMic" hidden aria-label="Диктовать">Голос</button><button class="btn pri" type="submit">Спросить</button></form>
 </section>
 
-<script>window.ATLAS_V="24"</script>
+<script>window.ATLAS_V="25"</script>
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>
