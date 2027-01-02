@@ -1082,7 +1082,7 @@ function showCard(){const card=$('card');if(primary<0||quiz||SES&&SES.on){card.h
   $('cSys').textContent=p.layer.name+(p.depth&&!multi?' · '+DEPTH[p.depth]:'')+(p.host>=0&&!multi?(p.kind===1?' · начало':' · прикрепление'):'')+(p.gland&&!multi?' · '+GLANDS[p.gland]:'')+(p.lobe&&!multi?' · '+BRAIN[p.lobe].n.toLowerCase():'')+(multi?' · выбрано структур: '+sel.size:'');$('cName').textContent=multi&&p.gname?p.gname:title(p);
   let gLa='';if(multi&&p.gname){const gn=p.gname.replace(/ \((слева|справа)\)$/,'');for(const i of sel){const q=parts[i];if(q.la&&q.ru===gn){gLa=q.la;break}}}
   $('cLat').textContent=multi?gLa:[p.la,p.ru?p.en:''].filter(Boolean).join(' · ');
-  $('cFact').textContent=p.host>=0&&!multi?((p.links||[]).length&&p.links.every(j=>parts[j]&&parts[j].sysId!=='muscular')?(p.kind===1?'Здесь начинается связка. ':'Здесь прикрепляется связка. '):(p.kind===1?'Здесь мышца начинается. ':'Здесь мышца прикрепляется. '))+'Кость: '+title(parts[p.host])+'.':p.fact?M.facts[p.fact-1]:p.lobe?BRAIN[p.lobe].n+'. '+BRAIN[p.lobe].d:p.layer.d;
+  $('cFact').textContent=p.host>=0&&!multi?((p.links||[]).length&&p.links.every(j=>parts[j]&&parts[j].sysId!=='muscular')?(p.links.some(j=>/tendon|anserinus/i.test(parts[j].en))?'Здесь прикрепляется сухожилие. ':p.kind===1?'Здесь начинается связка. ':'Здесь прикрепляется связка. '):(p.kind===1?'Здесь мышца начинается. ':'Здесь мышца прикрепляется. '))+'Кость: '+title(parts[p.host])+'.':p.fact?M.facts[p.fact-1]:p.lobe?BRAIN[p.lobe].n+'. '+BRAIN[p.lobe].d:p.layer.d;
   if(!multi&&p.gland&&/liver|Hepatovenous/i.test(p.en))$('cFact').textContent='Печень – самая крупная железа тела: вырабатывает жёлчь и выводит её по протокам в кишку, а в кровь выделяет белки и гормоны. '+$('cFact').textContent;
   if(!multi){const mn=moveNote(primary);if(mn)$('cFact').textContent=mn+$('cFact').textContent}
   const g=$('cGrp');g.textContent='';if(p.groups.length){g.append('Входит в группу:');p.groups.filter(gi=>groups[gi][1]).forEach(gi=>{const G=groups[gi],b=document.createElement('button');b.type='button';
@@ -1093,7 +1093,7 @@ function showCard(){const card=$('card');if(primary<0||quiz||SES&&SES.on){card.h
     row('Цвет:',IRIS.map((c,k)=>[c[0],k]),()=>irisK,k=>{irisK=k;U.uIris.value.fromArray(IRIS[k][1]);store('atlas.iris.v1',k);dirty=true});
     row('Зрачок:',[['на свету',.0013],['обычный',.002],['в темноте',.0036]],()=>pupilT,v=>{pupilT=v})}
   if(p.links.length&&!multi){const chip=(t,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('click',fn);g.appendChild(b)};
-    if(p.host>=0){const seen=new Set();p.links.forEach(mi=>{const t=title(parts[mi]);if(seen.has(t))return;seen.add(t);chip('Мышца: '+t,()=>select(mi,true))})}
+    if(p.host>=0){const seen=new Set();p.links.forEach(mi=>{const t=title(parts[mi]);if(seen.has(t))return;seen.add(t);chip(parts[mi].sysId==='muscular'?'Мышца: '+t:t,()=>select(mi,true))})}
     else[1,2].forEach(k=>{const ids=p.links.filter(i=>parts[i].kind===k&&parts[i].loaded);if(!ids.length)return;const bones=[...new Set(ids.map(i=>parts[parts[i].host].ru||parts[parts[i].host].en))];
       chip((k===1?'Начало: ':'Прикрепление: ')+bones.slice(0,3).join(', ')+(bones.length>3?' и ещё '+(bones.length-3):''),()=>selectSet(ids,ids[0],(k===1?'Начало: ':'Прикрепление: ')+title(p)))})}
   $('bIso').setAttribute('aria-pressed',isolated);$('bXray').setAttribute('aria-pressed',xraySel);{const k=nrgKey(p),o=k?'':orgKey(p),a=$('bNrg');a.hidden=!(k||o);if(window.ATLAS_V)a.hidden=true;/* карта обмена веществ пока открывается только владельцу – на сайте ссылку не показываем */else if(k||o){a.href=NRG+(k?'#m-'+k:'#o-'+o);a.textContent=k?'Энергия мышцы в покое и работе':'Что здесь происходит';a.title=k?'Чем мышца питается в покое, рывке и долгой работе – на карте метаболизма':'Обмен веществ в этом органе – на карте метаболизма'}cardExtra(p,multi)}card.hidden=false;hint.hidden=true}
@@ -1179,7 +1179,7 @@ $('views').addEventListener('click',e=>{const b=e.target.closest('button[data-a]
   $('views').querySelectorAll('button[data-a]').forEach(x=>x.setAttribute('aria-pressed',x===b));flyTo(null,null,parseFloat(b.dataset.a),b.dataset.pol?+b.dataset.pol:undefined)});
 function resetAll(){if(SES&&SES.on){sesSet(false);return}if(mv.on)mvQuiet();abK=0;regStep=-1;legendShow(null);hidden.clear();marks.clear();tourHide.clear();focus=null;foc=null;ghostFn=null;catClear();lymphFocus=false;bloodV=false;U.uDim.value=0;U.uInfl.value=.0008;U.uInflN.value=.0003;isolated=false;LAYERS.forEach(l=>setLayer(l,LDEF.includes(l.id)));peel=0;setPeel(0);setSpread(0);setClip(-1);select(-1);
   setView(0);if(REGIONS.length){markRegion(0);flyTo(HOME,bodyDist(),0)}}
-$('bReset').addEventListener('click',()=>goBody(()=>resetAll()));
+$('bReset').addEventListener('click',()=>goBody(()=>{resetAll();dispSet(DISP0)}));
 
 /* ---------- срез ---------- */
 let clipAx=-1,clipSign=1,clipAt=null;
@@ -1194,21 +1194,37 @@ $('clipFlip').addEventListener('click',()=>{clipSign=-clipSign;setClip()});
 $('clipPos').addEventListener('input',()=>{if(clipAx<0)return;const g=clipRng(clipAx),t=$('clipPos').value/100;clipAt=g[0]+(g[1]-g[0])*t;U.uClip.value.w=clipSign*clipAt;$('clipOut').textContent=Math.round(t*100)+'%';dirty=true;labelsStale=true});
 function eyeCut(){if(!M||!M.eye||!M.eye[1])return;const E=M.eye[1],ei=REGIONS.findIndex(r=>r.eye);if(region!==ei)goRegion(ei);if(spread>0)setSpread(0);clipSign=1;setClip(1,E.c[1]+.0003);flyTo(eyeTarget(),fitDist(.022),.45,.62)}
 
-/* ---------- сохранённые виды ---------- */
+/* ---------- сохранённые виды ----------
+   Структуры в виде записаны не номерами, а постоянными ключами (система, английское название, сторона, который по счёту): номера меняются при каждой пересборке модели. */
+let PKM=null;
+function partKeys(){if(PKM)return PKM;const C=new Map(),K=[],I=new Map();parts.forEach((p,i)=>{const b=p.sysId+'|'+p.en+'|'+p.side,n=(C.get(b)||0)+1,k=b+(n>1?'|'+n:'');C.set(b,n);K.push(k);I.set(k,i)});return PKM={K,I}}
+const keysOf=L=>[...L].map(i=>partKeys().K[i]).filter(Boolean),idsOf=L=>(L||[]).map(k=>partKeys().I.get(k)).filter(i=>i!==undefined);
+/* переключатели показа: подписи, фактура, ток крови, пульс и дыхание, доли */
+const dispGet=()=>({lab:!!labelsOn,real:U.uReal.value>.5,bld:!!bloodT,liv:!!live,lob:!!lobesOn});
+function dispSet(o){if(!o)return;const c=dispGet();[['tLabels','lab'],['tReal','real'],['tBlood','bld'],['tLive','liv'],['tLobes','lob']].forEach(([id,k])=>{if(k in o&&o[k]!==c[k])$(id).click()})}
+const DISP0=dispGet();
+/* виды прошлой версии: номера скрытых структур переводятся по таблице этой сборки (M.mig) и дальше хранятся ключами */
+function viewsMig(){const m=M.mig;if(!m||!Array.isArray(views))return;let n=0;views.forEach(v=>{if(v.hid||(v.mver||1)!==m.v)return;v.hid=keysOf((v.hidden||[]).filter(i=>!m.d.includes(i)).map(i=>i-m.d.filter(d=>d<i).length+(i>=m.a?m.n:0)));delete v.hidden;v.mver=M.ver;n++});if(n)store(VKEY,views)}
+const viewHid=v=>v.hid?idsOf(v.hid):(v.mver||1)===(M.ver||1)?v.hidden||[]:[];
 const VKEY='atlas.views.v1';let views=store(VKEY)||[];
 const FEM_PERI=/^(Broad ligament of uterus|Vesico-uterine pouch|Mesosalpinx|Mesovarium)$/;
 function sexSet(v,quiet){const was=SEX;SEX=v===2?2:1;if(SEX===2&&was!==2)parts.forEach((p,i)=>{if(p.sx===2&&FEM_PERI.test(p.en))hidden.add(i)});document.querySelectorAll('#sexSel button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===SEX));if(primary>=0&&parts[primary]&&parts[primary].sx&&parts[primary].sx!==SEX)select(-1);paint();if(!quiet)hint.textContent=(SEX===2?'Женская анатомия: органы малого таза и молочные железы (HuBMAP); скелет и мышцы – мужские. Широкая связка скрыта.':'Мужская анатомия')}
 {const ss=document.getElementById('sexSel');if(ss)ss.addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)sexSet(+b.dataset.s)})}
 function snapshot(){return{mver:M.ver||1,cam:camera.position.toArray(),tg:controls.target.toArray(),layers:LAYERS.filter(l=>l.on).map(l=>l.id),spread,clip:[clipAx,clipSign,+$('clipPos').value,clipAt],hidden:[...hidden],region,peel,sex:SEX}}
-function applyView(v){if(v.sex)sexSet(v.sex,true);LAYERS.forEach(l=>setLayer(l,v.layers.includes(l.id)));hidden.clear();/* после пересборки модели номера структур меняются: скрытые из старых видов не переносим */if((v.mver||1)===(M.ver||1))(v.hidden||[]).forEach(i=>hidden.add(i));isolated=false;select(-1);
+function applyView(v){if(v.sex)sexSet(v.sex,true);LAYERS.forEach(l=>setLayer(l,v.layers.includes(l.id)));hidden.clear();viewHid(v).forEach(i=>hidden.add(i));isolated=false;select(-1);
   peel=v.peel||0;setPeel(peel);clipBack(v.clip);markRegion(-1);setSpread(v.spread);anim=null;
   controls.target.fromArray(v.tg);camera.position.fromArray(v.cam);paint()}
-function renderViews(){['vlist','vlist2'].forEach(id=>{const ul=$(id);ul.textContent='';views.forEach((v,i)=>{const li=document.createElement('li'),a=document.createElement('button'),d=document.createElement('button');
-  a.type=d.type='button';a.className=d.className='btn';a.textContent=v.name;d.textContent='Удалить';d.setAttribute('aria-label','Удалить вид '+v.name);
-  a.addEventListener('click',()=>goBody(()=>viewGo(v)));d.addEventListener('click',()=>{views.splice(i,1);store(VKEY,views);renderViews()});li.append(a,d);ul.appendChild(li)})})}
-$('bSave').addEventListener('click',()=>{const v=viewNow();const r=REGIONS[region];v.name='Вид '+(1+views.reduce((m,x)=>Math.max(m,+(/^Вид (\d+)/.exec(x.name||'')||[])[1]||0),0))+(primary>=0?' · '+title(parts[primary]):r?' · '+r.name:'');
+let viewEd=-1;
+function renderViews(){['vlist','vlist2'].forEach(id=>{const ul=$(id);ul.textContent='';views.forEach((v,i)=>{const li=document.createElement('li'),bt=(t,l,f)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=t;if(l)b.setAttribute('aria-label',l);b.addEventListener('click',f);li.appendChild(b);return b};
+  if(viewEd===i){const f=document.createElement('input');f.type='text';f.maxLength=60;f.value=v.name;f.setAttribute('aria-label','Имя вида');const ok=()=>{const t=f.value.replace(/\s+/g,' ').trim(),was=v.name;viewEd=-1;if(t&&t!==was){v.name=t;if(store(VKEY,views)===null){v.name=was;viewSay('Браузер не дал сохранить имя.')}else viewSay('')}renderViews()};
+    f.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok()}else if(e.key==='Escape'){e.stopPropagation();viewEd=-1;renderViews()}});li.appendChild(f);bt('Готово','',ok);bt('Отмена','',()=>{viewEd=-1;renderViews()});ul.appendChild(li);return}
+  bt(v.name,'',()=>goBody(()=>viewGo(v)));bt('Имя','Изменить имя: '+v.name,()=>{viewEd=i;viewSay('');renderViews();const f=ul.querySelector('input');if(f){f.focus();f.select()}});
+  bt('Удалить','Удалить вид '+v.name,()=>{views.splice(i,1);viewEd=-1;store(VKEY,views);viewSay('');renderViews()});ul.appendChild(li)})})}
+/* имя нового вида: что выделено или где мы находимся */
+function viewName(){const n='Вид '+(1+views.reduce((m,x)=>Math.max(m,+(/^Вид (\d+)/.exec(x.name||'')||[])[1]||0),0));let t='';if(primary>=0)t=sel.size>1&&parts[primary].gname||title(parts[primary]);else{t=placeText()[0];if(t==='Всё тело')t=''}return(n+(t?' · '+t:'')).slice(0,60)}
+$('bSave').addEventListener('click',()=>{const v=viewNow();v.name=viewName();
   if(views.length>=VMAX){viewSay('Сохранено видов: '+views.length+' – больше не помещается. Удалите ненужный вид, и новый сохранится.');return}
-  views.push(v);if(store(VKEY,views)===null){views.pop();viewSay('Браузер не дал сохранить вид.')}else viewSay('');renderViews()});
+  viewEd=-1;views.push(v);if(store(VKEY,views)===null){views.pop();viewSay('Браузер не дал сохранить вид.')}else viewSay('Вид сохранён: вместе с ним – выделенное, скрытое, срез, слои и подписи. Имя можно изменить.');renderViews()});
 const VMAX=40;function viewSay(t){document.querySelectorAll('.vmsg').forEach(e=>e.remove());if(!t)return;['vlist','vlist2'].forEach(id=>{const p=document.createElement('p');p.className='cap vmsg';p.setAttribute('role','status');p.textContent=t;$(id).before(p)})}
 renderViews();
 
@@ -1331,7 +1347,7 @@ if(window.claude&&typeof claude.use==='function'){
 
 /* ---------- загрузка: геометрия лежит в PNG-контейнерах, распаковываем без потерь ---------- */
 /* ---------- сверка выпуска: страница, программа, манифест и файлы данных должны быть от одного выпуска ---------- */
-const BUILD='b8b87aa2b800d';
+const BUILD='b50118a42fd24';
 /* контрольная сумма данных: две суммы по 32-битным словам – обычная и с номером слова (та же, что в упаковщике) */
 function fsum(buf){const n=buf.byteLength,n4=n>>2,w=new Uint32Array(buf,0,n4);let a=0,b=0;for(let i=0;i<n4;i++){const x=w[i];a=(a+x)|0;b=(b+Math.imul(x,i+1))|0}
   if(n&3){const t=new Uint8Array(buf,n4*4);let x=0;for(let k=0;k<t.length;k++)x|=t[k]<<(8*k);a=(a+x)|0;b=(b+Math.imul(x,n4+1))|0}
@@ -1420,7 +1436,7 @@ async function load(){
   if(M.rig)[1,2].forEach(sd=>{const R=M.rig[sd];if(!R)return;U.uGH.value[sd-1].fromArray(R.gh);if(R.sc&&R.ac){U.uClp.value[sd-1].fromArray(R.sc);U.uCla.value[sd-1].set(R.ac[0]-R.sc[0],R.ac[1]-R.sc[1],R.ac[2]-R.sc[2]);U.uCll.value.setComponent(sd-1,U.uCla.value[sd-1].length());U.uCla.value[sd-1].normalize();if(sd===1&&M.clc&&U.uPlI.value.x<0){M.clc.forEach((q,k)=>{if(k<8)U.uClc.value[k].fromArray(q)});const I=[-9,-9,-9];parts.forEach((q,k)=>{if(q.sysId==='muscular'&&/platysma/i.test(q.en)){q._cw=1;I[I[0]<0?0:1]=k}else if(q.sysId==='integumentary'&&/^skin$/i.test(q.en)){q._cw=1;I[2]=k}});U.uPlI.value.set(I[0],I[1],I[2])}}U.uEL.value[sd-1].fromArray(R.el);U.uHA.value[sd-1].fromArray(R.ha);U.uFA.value[sd-1].fromArray(R.fa);{/* ось пронации: от головки лучевой кости к головке локтевой */if(!R.pa){R.pa=R.el;R.pu=[R.el[0]+R.fa[0]*.23,R.el[1]+R.fa[1]*.23,R.el[2]+R.fa[2]*.23]}const d=new THREE.Vector3().fromArray(R.pu).sub(new THREE.Vector3().fromArray(R.pa)).normalize();R.pd=d.toArray();U.uPa.value[sd-1].fromArray(R.pa);U.uPd.value[sd-1].copy(d)}{const ea=new THREE.Vector3().fromArray(R.ea).normalize(),c=new THREE.Vector3().crossVectors(ea,new THREE.Vector3().fromArray(R.ha)).normalize(),w0=new THREE.Vector3().fromArray(R.wr),w1=w0.clone().applyMatrix4(rotAbout(new THREE.Matrix4(),R.el,R.ea,.3));if(w1.sub(w0).dot(c)<0)c.negate();R.nf=c.toArray();R.eaN=ea.toArray();U.uEa.value[sd-1].copy(ea);U.uNf.value[sd-1].copy(c)}if(R.pn){U.uWr.value[sd-1].fromArray(R.wr);U.uPn.value[sd-1].fromArray(R.pn);U.uHg.value.set(R.mcp,R.lf);if(R.fg){{const wr=new THREE.Vector3().fromArray(R.wr),hxv=new THREE.Vector3().crossVectors(new THREE.Vector3().fromArray(R.fa),new THREE.Vector3().fromArray(R.pn)).normalize();R.fgd=R.fg.map(()=>[R.fdn,R.fdn,R.fdn]);const seen=new Set();(M.rg||[]).forEach(r=>{const p=parts[r[0]];if(r[1]!==9||!p||p.side!==sd||p.sysId!=='skeletal')return;const fu=(r[2]-wr.x)*hxv.x+(r[3]-wr.y)*hxv.y+(r[4]-wr.z)*hxv.z;let q=0;R.fg.forEach((f,j)=>{if(Math.abs(f[0]-fu)<Math.abs(R.fg[q][0]-fu))q=j});if(seen.has(q))return;seen.add(q);R.fg[q][1]=r[5];R.fg[q][2]=r[6];R.fg[q][3]=r[7];R.fgd[q]=[r[8],r[9],r[10]]});R.fgd.forEach((g,q)=>U.uFgD.value[(sd-1)*4+q].set(g[0],g[1],g[2]))}R.fg.forEach((f,q)=>U.uFg.value[(sd-1)*4+q].set(f[0],f[1],f[2],f[3]));U.uFd.value[sd===1?'x':'y']=R.fdn;{const ta=new THREE.Vector3().fromArray(R.th.a),fd=new THREE.Vector3().fromArray(R.hx).multiplyScalar(R.rad*.88).addScaledVector(new THREE.Vector3().fromArray(R.pn),.48);fd.addScaledVector(ta,-fd.dot(ta)).normalize();R.th.f=fd.toArray()}U.uTo.value[sd-1].fromArray(R.th.o);U.uTa.value[sd-1].fromArray(R.th.a);U.uTf.value[sd-1].fromArray(R.th.f);U.uTh.value[sd-1].set(R.th.mcp,R.th.ip,R.th.r,0)}}if(R.hip){U.uHip.value[sd-1].fromArray(R.hip);U.uKn.value[sd-1].fromArray(R.kn);if(R.pat){const q=R.pat;U.uPatA.value[sd-1].set(q.a[0],q.a[1],q.d[0],q.d[1]);U.uPatB.value[sd-1].set(q.b[0],q.b[1],q.u[0],q.u[1]);U.uPatC.value[sd-1].fromArray(q.c)}U.uFm.value[sd-1].fromArray(R.fm);if(R.ank)U.uAk.value[sd-1].fromArray(R.ank);U.uSt.value[sd-1].set(R.ank[0]+(sd===1?.004:-.004),R.ank[1]-.018,R.ank[2]);{const f=(rx)=>{const q=parts.find(p=>p.side===sd&&rx.test(p.en));return q?q.c:null},a=f(/first metatarsal/i),b=f(/proximal phalanx of .*big toe/i),c2=f(/fifth metatarsal/i),d=f(/proximal phalanx of .*little toe/i);if(a&&b&&c2&&d){R.mt=[b[0],a[2]+(b[2]-a[2])*.68,d[0],c2[2]+(d[2]-c2[2])*.68];U.uMt.value[sd-1].fromArray(R.mt);U.uMy.value=M.min[1]}{/* пальцы стопы: наклон их общего направления к оси «вперёд» и положение каждого пальца поперёк этого направления */const T=[],PR={},DS={};(M.rg||[]).forEach(r=>{const p=parts[r[0]];if(r[1]!==8||!p||p.side!==sd||p.sysId!=='skeletal')return;const m=/^(Proximal|Distal) phalanx of (?:left|right) (.+)$/i.exec(p.en);if(m)(m[1][0]==='P'?PR:DS)[m[2]]=r});let sl=0,n=0;for(const k in PR)if(DS[k]){sl+=(Math.abs(DS[k][2])-Math.abs(PR[k][2]))/(DS[k][4]-PR[k][4]);n++}if(n===5){sl/=n;U.uTs.value=sl;for(const k in PR){const r=PR[k];T.push([Math.abs(r[2])-sl*r[4],r[5],r[6]])}T.sort((u,v)=>u[0]-v[0]);R.tj=T;T.forEach((t,q)=>U.uTj.value[(sd-1)*5+q].set(t[0],t[1],t[2]))}}}}});if(M.neck)U.uNy.value.set(M.neck.y0,NKTOP,M.neck.z);
   if(M.sex){M.sex.m.forEach(i=>{if(parts[i])parts[i].sx=1});M.sex.f.forEach(i=>{if(parts[i])parts[i].sx=2})}
   envInit();recolor();
-  computeOffsets();buildRegions();flyTo(HOME,bodyDist(),0);paint();
+  computeOffsets();buildRegions();flyTo(HOME,bodyDist(),0);paint();try{namesReady()}catch(e){console.warn('names',e)}
   /* сначала то, что включено при открытии; файлы качаются по три сразу, разбираются по очереди */
   const total=M.systems.reduce((s,x)=>s+x[3],0),fst={};let done=0;parts.forEach((p,i)=>{if(!(p.sysId in fst))fst[p.sysId]=i});
   const ord=M.systems.filter(x=>layerOfSys[x[0]].on).concat(M.systems.filter(x=>!layerOfSys[x[0]].on)),jobs=[],get=k=>{if(k<ord.length&&!jobs[k]){const f=()=>loadChk('data/'+ord[k][0]+'.png'+AV,ord[k][3],ord[k][5]),w=t=>new Promise(r=>setTimeout(r,t)),again=t=>e=>e&&e.stale?Promise.reject(e):w(t).then(f);/* обрыв связи: ещё две попытки; файл от другого выпуска повторять незачем */jobs[k]=f().catch(again(800)).catch(again(2500));jobs[k].catch(()=>{})}};
@@ -5124,12 +5140,14 @@ function bakLoad(d){const A=(Array.isArray(d.list)?d.list:[]).filter(x=>x&&x.v==
     D.n=Math.max(D.n||0,id);return map[k]=id};
   const L=sesList(),have=new Set(L.map(x=>x.id));let n=0;[...A].sort((a,b)=>a.id-b.id).forEach(x=>{if(have.has(x.id))return;const y=Object.assign(newS(),x);y.cid=cid(x,x.date);L.push(y);n++});L.sort((a,b)=>b.id-a.id);
   const K=clientStore(),hk=new Set(K.map(x=>x.id));let m=0;C.forEach(x=>{if(hk.has(x.id))return;K.push(Object.assign({},x,{cid:cid(x,new Date().toISOString())}));m++});
-  if(store(PKEY,D)===null||store(SKEY+'.list',L)===null||(m&&!clientStore(K)))return null;return[n,m]}
+  if(store(PKEY,D)===null||store(SKEY+'.list',L)===null||(m&&!clientStore(K)))return null;return[n,m,viewsIn(d.views)]}
+/* сохранённые виды из файла: добавляются те, которых здесь нет, пока есть место */
+function viewsIn(A){if(!Array.isArray(A))return 0;const num=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite),sig=v=>v.name+'|'+v.cam.map(x=>(+x).toFixed(3))+'|'+v.tg.map(x=>(+x).toFixed(3)),have=new Set(views.map(sig));let k=0;A.forEach(v=>{if(!v||typeof v.name!=='string'||!num(v.cam)||!num(v.tg)||!Array.isArray(v.layers)||!Array.isArray(v.clip)||views.length>=VMAX||have.has(sig(v)))return;v.name=v.name.slice(0,60);views.push(v);k++});if(k){if(store(VKEY,views)===null){views.splice(-k);return 0}renderViews()}return k}
 function rOld(){const B=sesB;B.textContent='';const all=sesList(),t=bakT(),nb=bakNew();
-  btnR(B,[['‹ К опросу',()=>sesRender()],['Сохранить копию в файл',()=>{dl('atlas-seansy.json',JSON.stringify({v:2,list:sesList(),people:ppl().list,cards:clientStore()}));store(BKEY,Date.now());rOld()}]]);
+  btnR(B,[['‹ К опросу',()=>sesRender()],['Сохранить копию в файл',()=>{dl('atlas-seansy.json',JSON.stringify({v:2,list:sesList(),people:ppl().list,cards:clientStore(),views}));store(BKEY,Date.now());rOld()}]]);
   const fi=SE('input','',null,B);fi.type='file';fi.accept='.json,application/json';fi.hidden=true;const fm=SE('p','cap','',B);fm.setAttribute('aria-live','polite');
-  fi.addEventListener('change',()=>{const f=fi.files[0];if(!f)return;f.text().then(x=>{const r=bakLoad(JSON.parse(x));if(!r)throw 0;rOld();SE('p','cap','Из файла добавлено: сеансов – '+r[0]+', карт осмотра – '+r[1]+'. То, что здесь уже было, не менялось.',sesB)}).catch(()=>{fm.textContent='Файл не подошёл или браузер не дал сохранить.'})});btnR(B,[['Загрузить копию',()=>fi.click()]]);
-  SE('p','cap',(t?'Копия в файл: '+new Date(t).toLocaleDateString('ru-RU')+(nb?', после неё новых сеансов: '+nb:'')+'.':'Копии в файл ещё не было.')+' Записи лежат только в этом браузере и пропадут, если очистить его данные. В копию входят сеансы, клиенты и карты осмотра.',B);
+  fi.addEventListener('change',()=>{const f=fi.files[0];if(!f)return;f.text().then(x=>{const r=bakLoad(JSON.parse(x));if(!r)throw 0;rOld();SE('p','cap','Из файла добавлено: сеансов – '+r[0]+', карт осмотра – '+r[1]+(r[2]?', сохранённых видов – '+r[2]:'')+'. То, что здесь уже было, не менялось.',sesB)}).catch(()=>{fm.textContent='Файл не подошёл или браузер не дал сохранить.'})});btnR(B,[['Загрузить копию',()=>fi.click()]]);
+  SE('p','cap',(t?'Копия в файл: '+new Date(t).toLocaleDateString('ru-RU')+(nb?', после неё новых сеансов: '+nb:'')+'.':'Копии в файл ещё не было.')+' Записи лежат только в этом браузере и пропадут, если очистить его данные. В копию входят сеансы, клиенты, карты осмотра и сохранённые виды модели.',B);
   const q=SE('input','sq',null,B);q.type='search';q.placeholder='Имя или номер клиента';q.autocomplete='off';q.setAttribute('aria-label','Найти сеансы клиента');q.hidden=all.length<7;const box=SE('div','schl',null,B);
   const draw=()=>{box.textContent='';const s=pplNorm(q.value),F=all.filter(x=>!s||pplNorm(cliTx(x.cid,x.name)).includes(s));
     F.slice(0,80).forEach(x=>{const d=SE('details','sdet',null,box);SE('summary','',cliTx(x.cid,x.name)+' · '+dt(x)+' · '+painTx(x),d);
@@ -5346,12 +5364,16 @@ function clipGo(ax){if(ax<0){setClip(-1);return}const d=camera.position.clone().
 function camMark(){const d=camera.position.clone().sub(controls.target),h=d.length()||1,az=Math.atan2(d.x,d.z),pol=Math.acos(Math.max(-1,Math.min(1,d.y/h)));$('views').querySelectorAll('button').forEach(b=>{const P=b.dataset.pol?+b.dataset.pol:null,a=+b.dataset.a,da=Math.abs(Math.atan2(Math.sin(az-a),Math.cos(az-a)));b.setAttribute('aria-pressed',P!=null?Math.abs(pol-P)<.3:da<.3&&Math.abs(pol-1.5708)<.5)})}
 function clipMark(){$('clipEye').hidden=!eyeHere()}
 /* ---------- мои виды: помнят область ---------- */
-function viewNow(){const v=snapshot(),p=placeNow();v.nav={sd:p.sd,cat:p.cat,r:p.r,s:p.s,sp:p.sp?{ref:p.sp.ref,p:p.sp.p,add:p.sp.add,b:p.sp.b}:null};return v}
-function viewGo(v){const n=v.nav;if(!n&&!(v.region>0)){focus=null;resetAll();applyView(v);return}
+function viewNow(){const v=snapshot(),p=placeNow();delete v.hidden;v.hid=keysOf(hidden);v.hh=hideHist.map(h=>({k:keysOf(h.ids),n:h.n}));v.sel=keysOf(sel);v.pk=primary>=0?keysOf([primary])[0]:'';v.gn=primary>=0?parts[primary].gname||'':'';v.iso=isolated;v.xr=xraySel;v.dsp=dispGet();
+  v.nav={sd:p.sd,cat:p.cat,r:p.r,s:p.s,sp:p.sp?{ref:p.sp.ref,p:p.sp.p,add:p.sp.add,b:p.sp.b}:null};return v}
+/* скрытое вернётся кнопкой «Скрыто» и после открытия сохранённого вида */
+function viewHist(v){hideHist.length=0;if(v.hh)v.hh.forEach(h=>{const ids=idsOf(h.k).filter(i=>hidden.has(i));if(ids.length)hideHist.push({ids,n:h.n||'скрытое'})});else{const ids=viewHid(v).filter(i=>hidden.has(i)&&!(parts[i].sx===2&&FEM_PERI.test(parts[i].en)));if(ids.length)hideHist.push({ids,n:'скрытое'})}}
+function viewGo(v){const n=v.nav;if(!n&&!(v.region>0)){focus=null;resetAll();applyView(v);viewHist(v);return}
   if(NAV.cur&&NAV.key&&NAV.key!=='home')NAV.stack.push(Object.assign({k:NAV.key},NAV.cur));
-  const sp=n&&n.sp,add=sp&&sp.add||null,w=Object.assign({},v,{hidden:(v.mver||1)===(M.ver||1)?v.hidden||[]:[],sex:v.sex||1});
-  placeGo({m:'body',sd:n&&n.sd,cat:n&&(n.cat||add&&!sp.b&&sp.ref.cat)||null,r:n?n.r:v.region,s:n?n.s:-1,sp:add?(sp.b?{ref:sp.ref,p:sp.b}:null):sp,v:w,sel:[],pr:-1,gn:'',iso:false,xr:false});
+  const sp=n&&n.sp,add=sp&&sp.add||null,w=Object.assign({},v,{hidden:viewHid(v),sex:v.sex||1}),S=idsOf(v.sel),k=v.pk?idsOf([v.pk])[0]:undefined;
+  placeGo({m:'body',sd:n&&n.sd,cat:n&&(n.cat||add&&!sp.b&&sp.ref.cat)||null,r:n?n.r:v.region,s:n?n.s:-1,sp:add?(sp.b?{ref:sp.ref,p:sp.b}:null):sp,v:w,sel:S,pr:S.length?k!==undefined&&S.includes(k)?k:S[0]:-1,gn:v.gn||'',iso:!!(v.iso&&S.length),xr:!!(v.xr&&S.length)});
   if(add){NAV.lock++;add.forEach(id=>{const l=layerById[id];if(!l)return;setLayer(l,false);layerHere(l);if(!v.layers.includes(id)){setLayer(l,false);paint()}});NAV.lock--;NAV.cur=placeNow();NAV.pk=NAV.key=placeKey();NAV.wk=''}
+  viewHist(v);dispSet(v.dsp);
   if(openPane==='view')areaMark();if(openPane==='layers')preMark();navGuard()}
 function areaMark(){const g=regNow(),k=catCur?'c'+catCur.id:NAV.sp&&focus===NAV.sp.f?(NAV.sp.ref.cat?'c'+NAV.sp.ref.cat:'r'+REGIONS[NAV.sp.ref.region].name):REGIONS[g.i]?'r'+REGIONS[g.i].name:'';$('aFast').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
 /* ---------- где я ---------- */
@@ -5453,10 +5475,10 @@ const SCG=[['Движения суставов',/^Азбука/],['Быт и р�
 let scnF=-1;
 function scnGo(i,sd){ready(()=>{if(NAV.mode!=='move'||!mv.on)modeOff();NAV.first=1;showPane('move');if(sd)mv.side=sd;mv.mode='act';if(!mv.on){mv.sc=i;moveSet(true)}mvScene(i)})}
 function scnMode(m){ready(()=>{if(NAV.mode!=='move'||!mv.on){modeOff();showPane('move');moveSet(true)}showPane('move');NAV.first=1;if(m==='free'){mv.mode='act';mvScene(SCN.findIndex(s=>s.kind==='free'))}else{mv.mode='mus';mv.cmp=false;mv.play=false;if(SCN[mv.sc].kind)mv.sc=0;if(sel.size)select(-1);mvRefresh();mvCam()}})}
-function scnRender(){const B=$('scnBody'),q=norm($('scnQ').value);B.textContent='';
+function scnRender(){const B=$('scnBody'),q=norm($('scnQ').value),FQ=q?findQ($('scnQ').value,'scn'):null,FS=FQ?new Set((FQ.list.length?FQ.list:FQ.near).map(x=>x.i)):null;B.textContent='';if(FQ&&FQ.note&&FS.size){const c=document.createElement('p');c.className='cap';c.textContent=FQ.note;B.appendChild(c)}
   if(!q){const w=document.createElement('div');w.className='modes';[['Своя поза','Ползунки для каждого сустава','free'],['От мышцы','Отметить на модели – найти движение','mus']].forEach(m=>{const b=document.createElement('button');b.type='button';b.innerHTML='<b></b><small></small>';b.firstChild.textContent=m[0];b.lastChild.textContent=m[1];b.addEventListener('click',()=>scnMode(m[2]));w.appendChild(b)});w.style.gridTemplateColumns='1fr 1fr';B.appendChild(w);
     const f=document.createElement('div');f.className='wrap';f.style.marginTop='12px';[['Все',-1],...SCG.map((g,i)=>[g[0],i])].forEach(([t,i])=>btn(f,t,()=>{scnF=i;scnRender()}).setAttribute('aria-pressed',scnF===i));B.appendChild(f)}
-  let n=0;SCG.forEach((G,gi)=>{if(!q&&scnF>=0&&scnF!==gi)return;const by=new Map();SCN.forEach((s,i)=>{if(s.kind==='free'||!G[1].test(s.g))return;if(q&&!hit(norm(s.n+' '+s.g+' '+(s.t||'')),q))return;if(!by.has(s.g))by.set(s.g,[]);by.get(s.g).push([s,i])});
+  let n=0;SCG.forEach((G,gi)=>{if(!q&&scnF>=0&&scnF!==gi)return;const by=new Map();SCN.forEach((s,i)=>{if(s.kind==='free'||!G[1].test(s.g))return;if(q&&!FS.has(i))return;if(!by.has(s.g))by.set(s.g,[]);by.get(s.g).push([s,i])});
     by.forEach((L,g)=>{const h=document.createElement('h3');h.className='sh3';h.textContent=g.replace(/^Азбука: /,'').replace(/^./,c=>c.toUpperCase());B.appendChild(h);const w=document.createElement('div');w.className='wrap';L.forEach(([s,i])=>{n++;btn(w,s.n,()=>scnGo(i)).setAttribute('aria-pressed',mv.on&&mv.sc===i&&mv.mode==='act')});B.appendChild(w)})});
   if(!n)B.insertAdjacentHTML('beforeend','<p class="cap">Такого движения нет. Попробуйте короче: «наклон», «присед», «плечо».</p>')}
 function scnOpen(){sheetsOff('scnSheet');$('scnQ').value='';scnRender();$('scnSheet').hidden=false;$('scnBody').scrollTop=0}
@@ -5473,36 +5495,242 @@ const KI={mus:'<path d="M3 12c3.500-6 14.500-6 18 0-3.500 6-14.500 6-18 0Z"/><pa
 const SYN={trapU:'верхняя трапеция',rhom:'межлопаточная область',lev:'леватор',scm:'кивательная гскм',quad:'квадрицепс четырехглавая',bfem:'хамстринги бицепс бедра',pir:'грушевидная',tfl:'напрягатель тензор',glm:'ягодицы',ilps:'илиопсоас подвздошно поясничная',gas:'икры икроножная',sol:'камбаловидная икры'};
 const ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
 function vertQ(p){const m=/(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth) (cervical|thoracic|lumbar) vertebra/i.exec(p.en);if(/^Atlas$/.test(p.en))return' c1';if(/^Axis$/.test(p.en))return' c2';if(/brachial plexus/i.test(p.en)&&/roots/i.test(p.en))return' c5 c6 c7 c8 t1';if(/greater occipital/i.test(p.en))return' c2';if(!m)return'';const k=ORD.indexOf(m[1].toLowerCase());return m[2]==='cervical'?' c'+k+' с'+k:m[2]==='thoracic'?' t'+k+' th'+k:' l'+k}
-let IDX=null;
-function findBuild(){if(IDX)return IDX;const L=[],add=(k,t,s,q,w,go,acts)=>L.push({k,t,s,q:norm(t+' '+q),n:norm(t),w,go,acts});
-  for(const k in MK){const m=MK[k];if(!m.opp&&(TECH[k]||mkParts(k,0).length))add('mus',m.n,'Мышца',((TECH[k]||{}).m||'')+' '+(SYN[k]||''),40,()=>goSes(()=>sesMus(k,NAV.lastSide)),[['На модели',()=>goBody(()=>{const ids=mkParts(k,m.both?0:NAV.lastSide);if(ids.length){xraySel=true;isolated=false;selectSet(ids,ids[0],m.n);xraySel=true;showCard();paint()}})]])}
-  const S=new Map(),mk=new Set(L.map(x=>x.n));parts.forEach((p,i)=>{if(!p.loaded||p.host>=0)return;const k=p.layer.id+'|'+(p.ru||p.en);let g=S.get(k);if(!g){g={i,ids:[],p};S.set(k,g)}g.ids.push(i);if(p.side===2&&parts[g.i].side!==2)g.i=i});
-  S.forEach(g=>{const p=g.p,sx=p.sx===2?' · женская анатомия':p.sx===1?' · мужская анатомия':'';add('part',p.ru||p.en,p.layer.name+(p.la?' · '+p.la:'')+sx,p.en.replace(/\b(left|right|of|the)\b/gi,'')+' '+p.la+vertQ(p),20-Math.min(8,(p.ru||p.en).length/9),()=>goBody(()=>partGo(partSide(g))))});
-  groups.forEach((G,gi)=>{if(!G[1]||G[3].length<2)return;const t=gTitle(G);if(G[2]===1||S.has('x|'+t))return;const n=norm(G[1]);if(L.some(x=>x.k==='part'&&x.n===n)&&G[2]!==0)return;add('part',G[1],'Группа · '+G[3].length+' '+plural(G[3].length,'структура','структуры','структур'),G[0],14,()=>goBody(()=>{const k=G[3].find(i=>parts[i].loaded&&!(parts[i].sx&&parts[i].sx!==SEX));if(k!==undefined){selectGroup(gi,k);xraySel=true;showCard();paint()}}))});
-  FAST.forEach(f=>add('area',f[0],'Область','',34,()=>goFast(f)));catBuild().forEach(P=>add('area',P.n,'Готовый вид · '+CAT_REG.find(r=>r[0]===P.reg)[1],'вид',24,()=>goBody(()=>catApply(P.id))));REGIONS.forEach((R,i)=>{if(R.steps)R.steps.forEach((s,j)=>add('area',R.name+': '+s.n.toLowerCase(),'Область','',22,()=>goBody(()=>{goRegion(i);regStepGo(j)})))});
+/* Запрос разбирается на слова. Отдельно берётся сторона («левая почка»), сокращения и бытовые названия разворачиваются («ПКС», «трицепс голени»), номера приводятся
+   к цифрам («V», «5», «пятый»), латынь и русские слова сравниваются без окончаний. Слова нет ни в одном названии – проверяются раскладка клавиатуры и опечатки. */
+const SIDEW=[[/^(лев(ый|ая|ое|ой|ого|ую|ому|ым|ом|ые|ых|ыми)?|слева|left|sinist(er|ra|rum|ri))$/,1],[/^(прав(ый|ая|ое|ой|ого|ую|ому|ым|ом|ые|ых|ыми)?|справа|right|dext(er|ra|rum|ri))$/,2]];
+const sideW=w=>{const r=SIDEW.find(x=>x[0].test(w));return r?r[1]:0};
+/* слова, без которых запрос понятен: учитываются, но не обязательны */
+const SOFTW={m:'musculus',mm:'musculi',n:'nervus',nn:'nervi',a:'arteria',aa:'arteriae',v:'vena',vv:'venae',lig:'ligamentum',ligg:'ligamenta',r:'ramus',musculus:'musculus',musculi:'musculi',muscle:'muscle',muscles:'muscle',ligamentum:'ligamentum',ligament:'ligament',os:'os',ossis:'os',the:'',of:'',and:'',м:'мышца',мышц:'мышца',мышцу:'мышца',мышцей:'мышца',сустав:'сустав',сустава:'сустав',суставы:'сустав',суставов:'сустав',суставе:'сустав',joint:'сустав',массаж:'',массажа:'',массажу:'',массажем:'',массировать:'',находится:'',находятся:'',расположен:'',расположена:'',расположены:'',лечить:'',лечение:'',начало:'',начинается:'',прикрепление:'',прикрепления:'',прикрепляется:'',крепление:'',крепления:'',функция:'',функции:''};
+const ROMN={i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9,x:10,xi:11,xii:12};
+const ORDN=/^(перв|втор|трет|четверт|пят|шест|седьм|восьм|девят|десят|одиннадцат|двенадцат)(ый|ой|ий|ая|ое|ье|ья|ого|ьего|ом|ем|ьем|ую|ью|ому|ым|ей|ьей|ые|ых)$/,ORDL=['','перв','втор','трет','четверт','пят','шест','седьм','восьм','девят','десят','одиннадцат','двенадцат'];
+const numOf=w=>{if(/^\d{1,2}$/.test(w))return+w;const o=ORD.indexOf(w);if(o>0)return o;const m=ORDN.exec(w);return m?ORDL.indexOf(m[1]):0};
+/* «С5», «Л4», «Th7», «D7» – одно и то же в разных раскладках и школах */
+const vertW=w=>{const m=/^(с|c|л|l|т|t|тх|th|тн|д|d)(\d{1,2})$/.exec(w);if(!m)return null;const k='сc'.includes(m[1])?'c':'лl'.includes(m[1])?'l':'t';return k+m[2]};
+/* латинские окончания и варианты написания: glutaeus = gluteus */
+const latS=w=>w.length>4?w.replace(/ae/g,'e').replace(/oe/g,'e').replace(/(orum|arum|ium|ius|eus|ei|us|um|os|is|es|em|ae|a|e|i|o|s)$/,''):w;
+const stemS=w=>/[а-я]/.test(w)?stem(w):latS(w);
+/* разные слова об одном и том же (по основам) */
+const EQV=[['межпозвоночн','межпозвонков'],['ахилес','ахиллес','ахиллов'],['peron','peroneal','fibular'],['перонеальн','малоберцов'],['тибиальн','большеберцов'],['подошв','подошвен'],['ладон','ладонн'],['плант','подошвен'],['позвонк','позвонок'],['позвоночник','позвоночн','позвонок'],['ребр','ребер','реберн'],['пальц','палец'],['лимфоузел','лимфоузл','лимфатическ'],['kidney','ren'],['liver','hepar'],['heart','сердц'],['lung','pulm'],['spine','позвоночн'],['knee','genu','колен'],['shoulder','плеч'],['hip','тазобедрен'],['ankle','голеностоп'],['wrist','запяст'],['neck','ше'],['skull','череп'],['артерий','артери'],['decussat','cruciat']];
+/* слова о боли: сначала показываем места боли */
+const PAINW=/^(бол(ит|ят|ь|и|ью|еть|ело)|ноет|ноют|ломит|стреляет|простреливает|тянет|немеет|немеют|онемение|онемела|покалывает|жжет|жжение|pain|ache|hurts)$/;
+const EQM=new Map();EQV.forEach(g=>g.forEach(w=>EQM.set(w,g.filter(x=>x!==w))));
+/* сокращения и бытовые названия → слова из атласа. Слева – что пишут, справа – варианты через «;» */
+const ABBT=`пкс|acl|передняя крестообразная>передняя крестообразная связка
+зкс|pcl|задняя крестообразная>задняя крестообразная связка
+мкс|бкс|mcl|медиальная коллатеральная|внутренняя боковая связка колена>большеберцовая коллатеральная связка
+лкс|lcl|латеральная коллатеральная|наружная боковая связка колена>малоберцовая коллатеральная связка
+гксм|гкс|scm|кивательная|кивалка|грудинно ключично сосцевидная|грудинноключичнососцевидная>грудино ключично сосцевидная
+итб|пбт|itb|itbt|it band|илиотибиальный|илиотибиальный тракт|iliotibial band|илиотибиальный синдром>подвздошно большеберцовый тракт
+внчс|tmj|tmd|челюстной сустав|сустав челюсти>височно нижнечелюстной сустав
+тбс|hip joint>тазобедренный сустав
+кпс|кпо|sij|si joint|крестцово подвздошный сустав|крестцово подвздошное сочленение>крестцово подвздошная связка
+акс|ac joint|акромиально ключичный сустав>акромиально ключичный
+пфс>плюснефаланговый
+тфл|тшф|tfl|тензор>напрягатель широкой фасции
+ql|квл|квп|квадрат поясницы>квадратная мышца поясницы
+дельта|дельты|дельт|дельту|дельтоид|delts|deltoid muscle>дельтовидная
+передняя дельта>дельтовидная передняя часть
+средняя дельта|боковая дельта>дельтовидная средняя часть
+задняя дельта>дельтовидная задняя часть
+трапеция|трапеции|трапецию|traps|trapezius muscle>трапециевидная
+верхняя трапеция|верх трапеции|upper trap|upper traps>трапециевидная верхняя часть
+средняя трапеция>трапециевидная средняя часть
+нижняя трапеция|низ трапеции>трапециевидная нижняя часть
+бицепс|бицепса|бицуха|biceps>двуглавая мышца
+бицепс плеча|бицепс руки>двуглавая мышца плеча
+бицепс бедра|двуглавая бедра>двуглавая мышца бедра
+трицепс|трицепса|трицуха|triceps>трехглавая мышца плеча
+трицепс голени|трехглавая голени|трехглавая мышца голени|triceps surae>икроножная;камбаловидная
+квадрицепс|квадрицепса|квадр|квадры|quads|quadriceps>четырехглавая мышца бедра
+прямая бедра|прямая мышца бедра>прямая мышца бедра
+хамстринг|хамстринги|хамы|hamstring|hamstrings|задняя поверхность бедра>двуглавая мышца бедра;полусухожильная;полуперепончатая
+пресс|пресса|кубики|abs|six pack>прямая мышца живота;косая мышца живота;пресс
+манжета|вращательная манжета|манжета плеча|ротаторная манжета|вращатели плеча|ротаторы плеча|rotator cuff>надостная;подостная;малая круглая;подлопаточная
+аддукторы|приводящие|приводящие бедра|adductors>приводящая мышца
+абдукторы|отводящие бедра>средняя ягодичная;малая ягодичная;напрягатель широкой фасции
+псоас|psoas|илиопсоас|iliopsoas>подвздошно поясничная;большая поясничная
+леватор|леватор лопатки|levator>мышца поднимающая лопатку
+ромбы|ромбовидка|ромбовидки|rhomboids>ромбовидная
+широчайка|широчайшие|крылья спины|lats|lat>широчайшая мышца спины
+зубчатка|передняя зубчатка>передняя зубчатая
+лестничные|скалены|scalenes>лестничная мышца
+субокципитальные|подзатылочные|suboccipitals>подзатылочные мышцы;прямая мышца головы;косая мышца головы
+икры|икра|икре|икрах|calf|calves>икроножная;камбаловидная
+попа|ягодица|ягодицы|ягодиц|ягодицах|glutes|glute>ягодичная
+грудные|грудная|pecs|pec>грудная мышца
+брюшной насос|диафрагма грудобрюшная>диафрагма
+тазовое дно|мышцы тазового дна|pelvic floor>мышца поднимающая задний проход;лобково копчиковая;копчиковая мышца
+разгибатели спины|выпрямитель спины|выпрямляющая позвоночник|столбы|erector spinae|эректор>разгибатели спины;подвздошно реберная;длиннейшая мышца
+мышцы кора|кор|core>поперечная мышца живота;многораздельная;косая мышца живота
+мультифидус|multifidi>многораздельная
+плечелучевая|брахиорадиалис>плечелучевая
+брахиалис>плечевая мышца
+жевательные|masseter|массетер>жевательная
+височные>височная мышца
+птеригоиды|крыловидные>крыловидная
+круговая глаза>круговая мышца глаза
+платизма>подкожная мышца шеи
+камбала|soleus>камбаловидная
+коленная чашечка|чашечка|чашечка колена|patella|kneecap>надколенник
+сухожилие чашечки|собственная связка надколенника|связка чашечки>связка надколенника
+ахилл|ахиллес|ахилла|ахиллово сухожилие|achilles|пяточное сухожилие>ахиллово сухожилие
+плантарная фасция|подошвенная фасция|плантарный апоневроз|plantar fascia>подошвенный апоневроз
+пятка|пяточная шпора|пяточная|heel>пяточная кость;подошвенный апоневроз
+голеностоп|щиколотка|лодыжка|ankle>капсула голеностопного сустава;таранная кость;стопа
+запястье|лучезапястный сустав|wrist>капсула лучезапястного сустава;кисть
+локоть|локте|elbow>капсула локтевого сустава;локтевая кость
+плечевой сустав>капсула плечевого сустава;плечо
+коленный сустав>капсула коленного сустава;колено
+тазобедренный сустав|тазобедренный>капсула тазобедренного сустава
+поясница|пояснице|поясницы|lower back>поясница;поясничный
+холка|холки|седьмой шейный|вдовий горб>7 шейный позвонок
+атлант|atlas>атлант
+грудина>рукоятка грудины;тело грудины
+череп|skull|cranium>голова;лобная кость;теменная кость;височная кость;затылочная кость
+позвоночник|spine>шейный позвонок;грудной позвонок;поясничный позвонок
+грудная клетка|ребра>ребро;грудная клетка
+челюсть|jaw>нижняя челюсть;верхняя челюсть
+скула>скуловая кость
+адамово яблоко|кадык>щитовидный хрящ
+гортань|larynx>щитовидный хрящ;перстневидный хрящ
+седалищка|седалищный|ишиас|sciatic|sciatica>седалищный нерв
+срединный|median nerve>срединный нерв
+тройничный|trigeminal>тройничный нерв
+блуждающий|вагус|vagus>блуждающий нерв
+плечевое сплетение|brachial plexus>плечевого сплетения
+солнечное сплетение|solar plexus>чревный
+карпальный канал|запястный канал|туннельный синдром|carpal tunnel>срединный нерв;удерживатель сгибателей запястья
+канал гийона|гийона>локтевой нерв
+сонная|сонная артерия|каротида|carotid>сонная артерия
+яремная|jugular>яремная вена
+полая вена|vena cava>полая вена
+воротная>воротная вена
+аорта|aorta>аорта
+гланды|tonsils>миндалина
+лимфоузлы|лимфоузел|лимфатические узлы|lymph nodes>лимфатические узлы
+щитовидка|щитовидная|thyroid>щитовидная железа
+поджелудка|pancreas>поджелудочная железа
+кишечник|кишки|intestine|bowel>тонкая кишка;ободочная кишка;прямая кишка;двенадцатиперстная кишка
+желчный|желчный пузырь|gallbladder>желчный пузырь
+мочевой|мочевой пузырь|bladder>мочевой пузырь
+отросток слепой кишки|червеобразный отросток|аппендицит>аппендикс
+диск|грыжа|грыжа диска|межпозвонковая грыжа|протрузия|herniated disc>межпозвонковый диск
+спинной мозг|spinal cord>спинной мозг
+глаз|eye>глазное яблоко;разрез глаза
+ухо|ear>ушная раковина;улитка
+зуб|зубы|teeth|tooth>моляр;резец;клык
+сердце|heart>сердце;желудочек;предсердие
+почка|почки|kidney>почка
+печень|liver>печень
+желудок|stomach>желудок
+легкие|легкое|lungs|lung>легкое;легкого
+мозг|головной мозг|brain>мозг;доля
+эпикондилит|локоть теннисиста|теннисный локоть>разгибатели запястья;лучевой разгибатель запястья
+локоть гольфиста>сгибатели запястья;лучевой сгибатель запястья
+импинджмент>надостная;клювовидно акромиальная связка
+сутулость|осанка>осанка;большая грудная;ромбовидная
+мышца гордеца|гордеца>мышца гордецов
+подмышечная впадина|подмышка|подмышечная ямка|axilla|armpit>подмышечная артерия;подмышечная вена;подмышечные лимфатические узлы
+морщина гнева>мышца гордецов;сморщивающая бровь`;
+const ABB=new Map();ABBT.split('\n').forEach(l=>{const [k,v]=l.split('>'),V=v.split(';').map(x=>norm(x));k.split('|').forEach(x=>{const n=norm(x);if(!ABB.has(n))ABB.set(n,V)})});
+const ABK=[...ABB.keys()].sort((a,b)=>b.length-a.length);
+/* названия областей: что ещё под ними ищут */
+const AREAQ={'Голова':'череп лицо','Шея':'шейный отдел','Плечо':'плечевой сустав','Лопатка и спина':'лопатка спина межлопаточная','Поясница':'поясничный отдел','Грудь':'грудная клетка','Живот':'брюшная полость','Таз':'крестец','Ягодицы':'ягодичная область','Бедро':'бедренная область','Колено':'коленный сустав','Голень':'икра','Рука':'верхняя конечность','Нога':'нижняя конечность','Стопа':'голеностоп голеностопный сустав подошва','Кисть':'запястье лучезапястный сустав ладонь пальцы','Предплечье':'локоть локтевой сустав'};
+/* буквы на одной и той же клавише */
+const KBE="`qwertyuiop[]asdfghjkl;'zxcvbnm,.",KBR='ёйцукенгшщзхъфывапролджэячсмитьбю';
+const kbSwap=t=>{const s=(t||'').toLowerCase(),lat=/[a-z]/.test(s)&&!/[а-яё]/.test(s),cyr=/[а-яё]/.test(s)&&!/[a-z]/.test(s);if(!lat&&!cyr)return'';const A=lat?KBE:KBR,B=lat?KBR:KBE;return[...s].map(c=>{const i=A.indexOf(c);return i<0?c:B[i]}).join('')};
+/* места боли: обычные слова о них */
+const ZNQ=[[/^(fore|temp|eye|occ|vert)$/,'голова головная мигрень'],[/^(cheek|ear|bear)$/,'голова лицо челюсть зуб'],[/^n[flb]$/,'горло шейный'],[/^st$/,'трапеция плечо плечи'],[/^s[flb]$/,'плечо плечи рука плечевой'],[/^(im|sc|mb|lb)$/,'спина лопатка лопатками'],[/^lb$/,'люмбаго прострел поясничный'],[/^(c[ups]|sd)$/,'грудная клетка ребра'],[/^(uf|ub|um_|ul)$/,'рука плечо бицепс трицепс'],[/^e[flmb]$/,'локоть локтевой рука'],[/^(ff_|fb|fl_|fm)$/,'рука'],[/^(w[fbl]|hp|hb)$/,'кисть рука запястье'],[/^h[1245]$/,'палец пальцы пальцев кисть рука'],[/^(si|sa)$/,'крестец таз копчик'],[/^(bu|bl|is)$/,'ягодица ягодицы таз попа'],[/^(gt|gr|ic)$/,'таз тазобедренный бедро'],[/^(ep|hy|um|la)$/,'живот'],[/^t[flmb]$/,'нога бедро'],[/^(k[fml]|pop)$/,'колено колени коленный нога'],[/^(sf_|sl_|cf|sm)$/,'голень нога икра'],[/^(ac|am|al)$/,'голеностоп щиколотка нога'],[/^he$/,'стопа шпора нога'],[/^(so|fo|df|t1|t2)$/,'стопа нога пальцы']];
+let IDX=null,VOC=null,VOCN=null;
+/* латинское или английское название целиком, без «musculus» и стороны: trapezius – мышца, trapezium – кость */
+const nameF=t=>norm(t).split(' ').filter(z=>z&&!(z in SOFTW)&&!sideW(z)).join(' ');
+/* название одной строкой из основ слов: для проверки, что запрос – это название целиком */
+const nameS=t=>norm(t).split(' ').filter(z=>z&&!STOPW.has(z)&&!(z in SOFTW)&&!sideW(z)).map(z=>{const n=numOf(z)||(z.length>1||/[iv]/.test(z)?ROMN[z]:0);return n?String(n):stemS(z)}).join(' ');
+const mkAll=k=>{const K=MK[k],o=[];parts.forEach((p,i)=>{if(p.layer.id==='muscle'&&K.rx.test(p.en))o.push(i)});return o};
+const numsIn=(...T)=>{const o=new Set();T.forEach(t=>{(t||'').replace(/(^|[^A-Za-z.])((?:I{1,3}|IV|VI{0,3}|IX|XI{0,2}))(?![A-Za-zА-Яа-я.])/g,(m,a,r)=>{o.add(ROMN[r.toLowerCase()]);return m});norm(t).split(' ').forEach(w=>{const n=numOf(w);if(n)o.add(n)})});return[...o].filter(Boolean).join(' ')};
+/* диск назван по верхнему позвонку: «IV поясничного» – это L4–L5 */
+const discQ=p=>{const m=/(первого|второго|[IVX]+) (шейного|грудного|поясничного) позвонка/.exec(p.ru);if(!/диск/i.test(p.ru))return'';if(/осевого/.test(p.ru))return' c2 c3 c2c3';if(!m)return'';const n=ROMN[m[1].toLowerCase()],k=m[2][0]==='ш'?'c':m[2][0]==='г'?'t':'l',mx=k==='c'?7:k==='t'?12:5,b=n<mx?k+(n+1):k==='c'?'t1':k==='t'?'l1':'s1';return' '+k+n+' '+b+' '+k+n+b};
+/* sd: 3 – есть слева и справа, 1/2 – только с этой стороны, 0 – непарное; go(сторона) */
+function findBuild(){if(IDX)return IDX;if(!parts.length||!REGIONS.length)return[];const L=[],add=(k,t,s,q,w,go,acts,sd)=>{const Q=norm(t+' '+q)+' '+numsIn(t);const x={k,t,s,q:' '+Q.trim()+' ',n:' '+(norm(t)+' '+numsIn(t)).trim()+' ',w,go,acts,sd:sd||0};x.ns=nameS(t);x.nw=x.ns?x.ns.split(' ').length:1;x.ix=L.length;L.push(x);return x};const TN=new Set();
+  for(const k in MK){const m=MK[k];if(m.opp)continue;const P=mkAll(k);if(!TECH[k]&&!P.length)continue;const S=new Set();P.forEach(i=>{const p=parts[i];S.add(p.la);S.add(p.en.replace(/\b(left|right|of|the)\b/gi,''));S.add(p.ru)});
+    add('mus',m.n,'Мышца',((TECH[k]||{}).m||'')+' '+(SYN[k]||'')+' '+[...S].join(' '),40,sd=>goSes(()=>sesMus(k,sd),m.n),[['На модели',sd=>goBody(()=>{const ids=mkParts(k,m.both?0:sd);if(ids.length){xraySel=true;isolated=false;selectSet(ids,ids[0],m.n);xraySel=true;showCard();paint()}},m.n)]],m.both?0:3).al=P.length<5?P.flatMap(i=>[nameF(parts[i].la),nameF(parts[i].en)]).filter(Boolean):[]}
+  const S=new Map();parts.forEach((p,i)=>{if(p.host>=0)return;const k=p.layer.id+'|'+(p.ru||p.en);let g=S.get(k);if(!g){g={i,ids:[],p};S.set(k,g)}g.ids.push(i);if(p.side===2&&parts[g.i].side!==2)g.i=i});
+  S.forEach(g=>{const p=g.p;TN.add(norm(p.ru||p.en));const sx=p.sx===2?' · женская анатомия':p.sx===1?' · мужская анатомия':'',T=p.ru||p.en,s1=g.ids.some(i=>parts[i].side===1),s2=g.ids.some(i=>parts[i].side===2);add('part',T,p.layer.name+(p.la?' · '+p.la:'')+sx,p.en.replace(/\b(left|right|of|the)\b/gi,'')+' '+p.la+vertQ(p)+discQ(p)+' '+numsIn(p.la),20-Math.min(8,T.length/9),sd=>goBody(()=>partGo(partSide(g,sd)),T),null,s1&&s2?3:s1?1:s2?2:0).al=[nameF(p.la),nameF(p.en)].filter(Boolean)});
+  const GX=new Map();groups.forEach((G,i)=>{const k=G[0]+'|'+G[2];if(!GX.has(k))GX.set(k,i)});const gOf=(G,s)=>{const i=GX.get(G[0]+'|'+s);return i===undefined?-1:i};
+  groups.forEach((G,gi)=>{if(!G[1]||G[3].length<2||G[2]===1)return;if(G[2]!==0&&TN.has(norm(G[1])))return;const l=G[2]===2?gOf(G,1):-1;
+    const P2=G[3].map(i=>parts[i]),pr2=P2.length===2&&P2[0].side+P2[1].side===3&&(P2[0].ru||P2[0].en)===(P2[1].ru||P2[1].en);/* справа и слева одно и то же – сторона выбирается в карточке */if(pr2)return;add('part',G[1],'Группа · '+G[3].length+' '+plural(G[3].length,'структура','структуры','структур'),G[0],14,sd=>goBody(()=>{const q=sd===1&&l>=0?l:gi,k=groups[q][3].find(i=>parts[i].loaded&&!(parts[i].sx&&parts[i].sx!==SEX));if(k!==undefined){selectGroup(q,k);xraySel=true;showCard();paint()}},G[1]),null,l>=0?3:G[2])});
+  /* парная область: сторона из запроса выбирает, какую показать */const two=o=>o&&o.side&&!o.eye?3:0;
+  FAST.forEach(f=>add('area',f[0],'Область',AREAQ[f[0]]||'',34,()=>goFast(f),null,two(f[1]==='r'?REGIONS[regIdx(f[2])]:catBuild().find(P=>P.id===f[2]))));catBuild().forEach(P=>add('area',P.n,'Готовый вид · '+CAT_REG.find(r=>r[0]===P.reg)[1],'вид',24,()=>goBody(()=>catApply(P.id),P.n),null,two(P)));REGIONS.forEach((R,i)=>{if(R.steps)R.steps.forEach((s,j)=>add('area',R.name+': '+s.n.toLowerCase(),'Область',AREAQ[R.name]||'',22,()=>goBody(()=>{goRegion(i);regStepGo(j)},R.name),null,two(R)))});
   PRE.forEach(p=>add('area',p[0],'Одна система по всему телу','система',33,()=>goSys(p)));
-  SCN.forEach((s,i)=>add('scn',s.n,(/^Тест/.test(s.g)?'Тест':'Движение')+' · '+s.g.replace(/^Азбука: /,''),(s.t||'')+' '+s.g,26,()=>s.kind==='free'?scnMode('free'):scnGo(i)));
-  DZ.forEach((z,j)=>add('dz','Опасная зона: '+z.n.toLowerCase(),z.l===2?'Не давить':'Мягко и плоско',z.n+' нельзя давить осторожно',25,()=>goSes(()=>{SES.dz=true;sesTool('hand');sesDz(j,z.mid?0:NAV.lastSide)})));
-  for(const id in ZN)add('pain','Болит: '+ZN[id][1].toLowerCase(),'Возможные мышцы и нервы','боль болит немеет онемение тянет '+ZN[id][1],28,()=>goSes(()=>painAt(id)));
+  SCN.forEach((s,i)=>{add('scn',s.n,(/^Тест/.test(s.g)?'Тест':'Движение')+' · '+s.g.replace(/^Азбука: /,''),(s.t||'')+' '+s.g,26,(sd,own)=>s.kind==='free'?scnMode('free'):scnGo(i,own?sd:0)).i=i});
+  DZ.forEach((z,j)=>add('dz','Опасная зона: '+z.n.toLowerCase(),z.l===2?'Не давить':'Мягко и плоско',z.n+' нельзя давить осторожно',25,sd=>goSes(()=>{SES.dz=true;sesTool('hand');sesDz(j,z.mid?0:sd)},z.n),null,z.mid?0:3));
+  for(const id in ZN)add('pain','Болит: '+ZN[id][1].toLowerCase(),'Возможные мышцы и нервы','боль болит немеет онемение тянет '+ZN[id][1]+' '+ZNQ.filter(z=>z[0].test(id)).map(z=>z[1]).join(' '),28,sd=>goSes(()=>painAt(id,sd),ZN[id][1]),null,3);
   [['Опрос перед сеансом','Сеанс','анкета противопоказания клиент',()=>goSes(()=>{SES.step=0;sesTool('cli')})],['План сеанса','Сеанс','клиент',()=>goSes(()=>{SES.step=3;sesTool('cli')})],['Опасные зоны','Сеанс','нельзя давить',()=>goSes(()=>{SES.dz=true;SES.dzCur=-1;sesTool('hand')})],['Что под рукой','Сеанс','глубина слои',()=>goSes(()=>{SES.dz=false;sesTool('hand')})],
-   ['Срез тела','Инструмент','разрез сечение',()=>goBody(()=>{showPane('clip');clipGo(1)})],['Раздвинуть модель','Инструмент','разобрать взрыв разложить',()=>goBody(()=>{showPane('spread');setSpread(.35)})],['Снять мышцы слоями','Инструмент','глубокие слои',()=>goBody(()=>{showPane('layers');setPeel(1)})],['Подписи на модели','Инструмент','названия',()=>goBody(()=>{if(!labelsOn)$('tLabels').click()})],['Женская анатомия','Инструмент','матка яичники молочная железа',()=>goBody(()=>sexSet(2))],['Разрез глаза','Инструмент','срез глазное яблоко хрусталик сетчатка',()=>goBody(()=>{showPane('clip');eyeCut();clipMark()})],['Ток крови','Инструмент','кровообращение',()=>goBody(()=>{if(!bloodT)$('tBlood').click()})],['Режим съёмки','Инструмент','видео рилс вращение',()=>$('bReel').click()],['Викторина: найти на модели','Учёба','тест вопросы экзамен',()=>goTab2('quiz')],['Тур: путь крови через сердце','Учёба','сердце кровообращение',()=>ready(()=>{modeOff();showPane('quiz');tourStart('heart')})],['Тур: путь света в глазу','Учёба','глаз зрение',()=>ready(()=>{modeOff();showPane('quiz');tourStart('eye')})]].forEach(a=>add('act',a[0],a[1],a[2],23,a[3]));
+   ['Срез тела','Инструмент','разрез сечение',()=>goBody(()=>{showPane('clip');clipGo(1)})],['Раздвинуть модель','Инструмент','разобрать взрыв разложить',()=>goBody(()=>{showPane('spread');setSpread(.35)})],['Снять мышцы слоями','Инструмент','глубокие слои',()=>goBody(()=>{showPane('layers');setPeel(1)})],['Крепления мышц','Инструмент','места прикрепления начало точки крепления сухожилия',()=>goBody(()=>{const l=layerById.attach;if(l&&!l.on)setLayer(l,true);if(!layerById.bone.on)setLayer(layerById.bone,true);if(layerById.muscle.on)setLayer(layerById.muscle,false);paint()})],['Подписи на модели','Инструмент','названия',()=>goBody(()=>{if(!labelsOn)$('tLabels').click()})],['Сохранённые виды','Инструмент','закладки сохранить вид',()=>goBody(()=>showPane('cam'))],['Женская анатомия','Инструмент','матка яичники молочная железа',()=>goBody(()=>sexSet(2))],['Разрез глаза','Инструмент','срез глазное яблоко хрусталик сетчатка',()=>goBody(()=>{showPane('clip');eyeCut();clipMark()})],['Ток крови','Инструмент','кровообращение',()=>goBody(()=>{if(!bloodT)$('tBlood').click()})],['Режим съёмки','Инструмент','видео рилс вращение',()=>ready(()=>$('bReel').click())],['Викторина: найти на модели','Учёба','тест вопросы экзамен',()=>goTab2('quiz')],['Тур: путь крови через сердце','Учёба','сердце кровообращение',()=>ready(()=>{modeOff();showPane('quiz');tourStart('heart')})],['Тур: путь света в глазу','Учёба','глаз зрение',()=>ready(()=>{modeOff();showPane('quiz');tourStart('eye')})]].forEach(a=>add('act',a[0],a[1],a[2],23,a[3]));
+  /* словарь всех слов атласа: по нему видно, что слово написано с ошибкой, и как оно пишется верно */
+  VOC=new Map();L.forEach(x=>{new Set(x.q.trim().split(' ')).forEach(w=>{if(w.length>1||/\d/.test(w))VOC.set(w,(VOC.get(w)||0)+1)})});VOCN=[...VOC.keys()].sort();
   return IDX=L}
-const partSide=g=>{const w=g.ids.find(i=>parts[i].side===NAV.lastSide);return w!==undefined?w:g.i};
+const partSide=(g,sd)=>{const w=g.ids.find(i=>parts[i].side===(sd||NAV.lastSide));return w!==undefined?w:g.i};
 function partGo(i){const p=parts[i];if(p.sx&&p.sx!==SEX)sexSet(p.sx,true);NAV.tap=false;xraySel=true;isolated=false;select(i,true);xraySel=true;showCard();paint()}
-function painAt(id){const z=zone(id,NAV.lastSide)||zone(id,1);if(!z||!z.H.length){sesTool('pain');return}const c=z.H.reduce((a,h)=>a.add(h.p),V3(0,0,0)).multiplyScalar(1/z.H.length);let h=z.H[0];z.H.forEach(q=>{if(q.p.distanceTo(c)<h.p.distanceTo(c))h=q});SES.tool='pain';/* место из поиска – просмотр, а не жалоба клиента */const m=sesMark(h,1)?SES.S.marks[SES.cur]:null;if(m)sesFly(v3a(m.p),v3a(m.n),.34);else sesFly(h.p,h.n,.34);sesT.classList.add('mini');sesT.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==='pain'));sesRender();sesB.scrollTop=0}
+function painAt(id,sd){const z=zone(id,sd||NAV.lastSide)||zone(id,1);if(!z||!z.H.length){sesTool('pain');return}const c=z.H.reduce((a,h)=>a.add(h.p),V3(0,0,0)).multiplyScalar(1/z.H.length);let h=z.H[0];z.H.forEach(q=>{if(q.p.distanceTo(c)<h.p.distanceTo(c))h=q});SES.tool='pain';/* место из поиска – просмотр, а не жалоба клиента */const m=sesMark(h,1)?SES.S.marks[SES.cur]:null;if(m)sesFly(v3a(m.p),v3a(m.n),.34);else sesFly(h.p,h.n,.34);sesT.classList.add('mini');sesT.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==='pain'));sesRender();sesB.scrollTop=0}
+/* есть ли в словаре слово, начинающееся с w */
+function vocHas(w){let a=0,b=VOCN.length;while(a<b){const m=a+b>>1;if(VOCN[m]<w)a=m+1;else b=m}return a<VOCN.length&&VOCN[a].startsWith(w)}
+/* формы слова запроса: само слово, основа, равнозначные основы, номер */
+function qForms(w){const F=[],v=vertW(w);if(v)return[{w:v,k:v,x:1}];const n=numOf(w);if(n)F.push({w:String(n),k:String(n),x:1});if(!/^\d+$/.test(w)){const k=stemS(w);F.push({w,k});/* «ногу», «руке» – короткое слово в другом падеже */if(w.length===4&&/^[а-я]{3}[аеиоуыюя]$/.test(w))F.push({w,k:w.slice(0,3),re:new RegExp(' '+w.slice(0,3)+'[а-я]{0,2} ')});(EQM.get(k)||EQM.get(w)||[]).forEach(e=>F.push({w:e,k:e,e:1}))}return F}
+/* разбор: сторона, обязательные слова, необязательные, незнакомые */
+function qParse(q){const W=q.split(' ').filter(Boolean),R={q,side:0,req:[],soft:[],unk:[]};const rest=W.filter(w=>{const s=sideW(w);if(s)R.side=R.side&&R.side!==s?0:s;return!s});
+  const cyr=/[а-я]/.test(q);rest.forEach(w=>{if(STOPW.has(w)&&!numOf(w)){return}if(PAINW.test(w)){R.pain=1;return}if(w in SOFTW&&!(cyr&&ROMN[w])){const o=SOFTW[w],F=[];if(o)F.push({w:o,k:o});if(ROMN[w])F.push({w:String(ROMN[w]),k:String(ROMN[w]),x:1});if(F.length)R.soft.push({w,f:F,c:/^(nerv|arter|ven|ligam|os|ram|muscul)/.test(o)?1:0});return}if(ROMN[w]){const t={w,f:[{w:String(ROMN[w]),k:String(ROMN[w]),x:1}]};(w.length===1&&!cyr?R.soft:R.req).push(t);return}R.req.push({w,f:qForms(w)})});
+  if(R.pain&&!R.req.length)R.req.push({w:'болит',f:[{w:'болит',k:'болит'}]});
+  if(!R.req.length){/* только «мышца», «левая», «нерв» – ищем сами эти слова */R.req=(R.soft.length?R.soft:W.map(w=>({w,f:qForms(w)}))).slice();R.soft=[];if(R.req.every(t=>sideW(t.w))){R.req.forEach(t=>{t.sd=sideW(t.w)});R.side=0}}
+  /* «C5–C6» – прежде всего диск между ними */for(let i=1;i<rest.length;i++){const a=vertW(rest[i-1]),b=vertW(rest[i]);if(a&&b)R.soft.push({w:a+b,f:[{w:a+b,k:a+b,x:1}],b:16})}
+  R.req.forEach(t=>{if(!t.sd&&!t.f.some(f=>f.x?VOC.has(f.w):vocHas(f.k)))R.unk.push(t)});return R}
+/* расстояние от слова до начала другого слова: сколько букв заменить, пропустить, вставить или поменять местами */
+function preDist(a,b,max){const n=a.length,m=Math.min(b.length,n+max);let p2=null,p=Array.from({length:m+1},(_,j)=>j);for(let i=1;i<=n;i++){const c=[i];let lo=i;for(let j=1;j<=m;j++){let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+1);c[j]=v;if(v<lo)lo=v}if(lo>max)return 9;p2=p;p=c}let d=9;for(let j=Math.max(1,n-max);j<=m;j++)if(p[j]<d)d=p[j];return d}
+/* «пириформис», «глютеус» – латинское название русскими буквами */
+const TRL={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ж:'g',з:'z',и:'i',й:'i',к:'c',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ы:'y',э:'e',ю:'u',я:'ia',ь:'',ъ:''};
+const translit=w=>[...w.replace(/кс/g,'x').replace(/кв/g,'qu')].map(c=>c in TRL?TRL[c]:c).join('');
+function qFix(w){const k=stemS(w),n=k.length;if(n<4||/\d/.test(w))return null;const max=w.length>=11?3:w.length>=8?2:1,cyr=/[а-я]/.test(w);let B=[];for(const v of VOCN){if(v.length<n-max||cyr!==/[а-я]/.test(v)||v.length<4)continue;if(v[0]!==k[0]&&v[1]!==k[1]&&v[0]!==k[1]&&v[1]!==k[0])continue;const d=preDist(k,v,max);if(d<=max)B.push([d+(v[0]!==k[0]?.4:0)+Math.abs(v.length-w.length)*.03-Math.log(1+VOC.get(v))*.02,v,d])}
+  if(!B.length){const l=cyr?translit(w):'';if(!l)return null;if(VOC.has(l))return[l];const g=VOCN.filter(v=>v.startsWith(stemS(l)));return g.length?[g.sort((a,b)=>Math.abs(a.length-l.length)-Math.abs(b.length-l.length))[0]]:qFix(l)}B.sort((a,b)=>a[0]-b[0]);const S=[],o=[];for(const[s,v,d]of B){if(d>B[0][2]||s>B[0][0]+.45)break;const e=stemS(v);if(S.includes(e))continue;S.push(e);o.push(v);if(o.length>3)break}return o}
+function tokHit(T,t){let b=0;if(t.sd)return T.split(' ').some(w=>sideW(w)===t.sd)?3:0;for(const f of t.f){const s=f.re?f.re.test(T)?2.1:0:T.includes(' '+f.w+' ')?f.e?2.2:3:f.x?0:T.includes(' '+f.w)?f.e?2:2.6:f.k!==f.w&&T.includes(' '+f.k)?2.3:0;if(s>b)b=s}return b}
+const tokQ=(x,t)=>{const H=t.h||(t.h=[]),v=H[x.ix];return v!==undefined?v:H[x.ix]=tokHit(x.q,t)};
+/* развернуть сокращения: список вариантов запроса, первый – сам запрос, если в нём нечего разворачивать */
+function qVars(q){const T=' '+q+' ';for(const k of ABK){const i=T.indexOf(' '+k+' ');if(i<0)continue;const a=T.slice(0,i).trim(),b=T.slice(i+k.length+2).trim();const V=ABB.get(k);/* выражение целиком из словаря; остаток запроса – как есть */return{V:V.map(v=>(a+' '+v+' '+b).trim()),k,own:k.length>3}}return{V:[q],k:''}}
+function qRun(L,R,kind,bonus,out){const nr=R.req.length;R.ns=nameS(R.req.map(t=>t.w).join(' '));R.nf=nameF(R.req.map(t=>t.w).join(' '));for(const x of L){if(kind&&x.k!==kind)continue;let s=0,h=0,ok=1;for(const t of R.req){const a=tokQ(x,t);if(!a){ok=0;break}s+=a;h+=tokHit(x.n,t)}if(!ok)continue;
+    let sc=s/nr*10+x.w+h/nr*8+Math.min(1,nr/x.nw)*14*(h?1:0)+bonus+(x.ns===R.ns?R.eq:x.al&&x.al.includes(R.nf)?R.eq*.8:x.ns.startsWith(R.ns+' ')?5:0);if(R.pain)sc+=x.k==='pain'?80:-6;R.soft.forEach(t=>{const a=tokHit(x.q,t);if(a)sc+=t.b||(t.c?34:tokHit(x.n,t)?4:2)});
+    if(R.side){const own=x.n.split(' ').map(sideW).filter(Boolean);if(own.length)sc+=own.includes(R.side)?14:-45;else if(x.sd===3||x.sd===R.side)sc+=6;else if(x.sd)sc-=20}
+    const o=out.get(x);if(!o||o<sc)out.set(x,sc)}}
+/* ответ на запрос: полные совпадения, похожее и пояснение, что было исправлено */
+function findQ(raw,kind){const L=findBuild(),q0=norm(raw),res={list:[],near:[],side:0,note:''};if(!q0)return res;
+  const look=q=>{const A=qVars(q),P=A.V.map(qParse);if(A.k&&A.own)P.push(Object.assign(qParse(q),{raw:1}));return{q,A,P,bad:Math.min(...P.map(p=>{const l=p.req.filter(t=>t.w.length>2),u=p.unk.filter(t=>t.w.length>2);return l.length?u.length/l.length:p.unk.length/p.req.length}))}};
+  let X=look(q0),fix='';
+  if(X.bad===1){const s=norm(kbSwap(raw));if(s.length>1){const Y=look(s);if(Y.bad<1||Y.P[0].unk.some(t=>qFix(t.w))&&!X.P[0].unk.some(t=>qFix(t.w))){X=Y;fix=s}}}
+  if(X.bad>0){/* опечатки – только в незнакомых словах */const p=X.P[X.P.length-1],M=new Map();p.unk.forEach(t=>{const f=qFix(t.w);if(f)M.set(t.w,f)});
+    if(M.size){const q=X.q.split(' ').map(w=>M.has(w)?M.get(w)[0]:w).join(' '),Y=look(q);/* одинаково близкие слова – все */Y.P.forEach(r=>r.req.forEach(t=>{for(const[,f]of M)if(f[0]===t.w)f.slice(1).forEach(v=>t.f.push({w:v,k:stemS(v)}))}));X=Y;fix=q}}
+  /* слова, которых в атласе нет совсем, не мешают найти остальное */
+  {const c=X.P.filter(p=>!p.unk.length);if(c.length)X.P=c}
+  const lost=new Set();X.P.forEach(p=>{if(p.unk.length&&p.unk.length<p.req.length){p.unk.forEach(t=>lost.add(t.w));p.req=p.req.filter(t=>!p.unk.includes(t))}});
+  const O=new Map();X.P.forEach((p,i)=>{if(p.side)res.side=p.side;if(!p.unk.length||p.unk.length<p.req.length||!p.req.includes(p.unk[0])){p.eq=p.raw||!X.A.k?40:18;qRun(L,p,kind,p.raw?-12:-i*3,O)}});
+  res.list=[...O].sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+  if(fix)res.note='Показаны результаты для «'+fix+'»';else if(lost.size&&res.list.length)res.note='Без слова «'+[...lost].join('», «')+'»';
+  const p=X.P[0];if(res.list.length<5&&p.req.length>1){const N=L.length,wt=p.req.map(t=>{let n=0;for(const x of L)if(tokQ(x,t))n++;return n?Math.log(N/n)+.3:0}),W=wt.reduce((a,b)=>a+b,0)||1,F=[];for(const x of L){if(kind&&x.k!==kind||O.has(x))continue;let s=0,h=0;p.req.forEach((t,i)=>{const a=tokQ(x,t);if(a){s+=wt[i];if(tokHit(x.n,t))h+=wt[i]}});if(s/W<(res.list.length?.5:.38)||!h)continue;let sc=s/W*60+h/W*20+x.w*.5;if(p.side){const own=x.n.split(' ').map(sideW).filter(Boolean);if(own.length&&!own.includes(p.side))sc-=30}F.push([sc,x])}F.sort((a,b)=>b[0]-a[0]);res.near=F.slice(0,res.list.length?6:12).map(e=>e[1])}
+  return res}
 function openFind(o){if(!o){$('find').hidden=true;return}sheetsOff('find');$('find').hidden=false;$('q').value='';renderFound('');$('q').focus()}
 function renderFound(q0){const ul=$('found');ul.textContent='';const q=norm(q0);
-  const row=x=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='fr';b.innerHTML=NI(KI[x.k])+'<b></b><small></small>';b.querySelector('b').textContent=x.t;b.querySelector('small').textContent=x.s;b.addEventListener('click',()=>{$('find').hidden=true;x.go()});li.appendChild(b);(x.acts||[]).forEach(a=>{const c=document.createElement('button');c.type='button';c.className='fa';c.textContent=a[0];c.addEventListener('click',()=>{$('find').hidden=true;a[1]()});li.appendChild(c)});ul.appendChild(li)};
-  const say=t=>{const li=document.createElement('li');li.className='none';li.textContent=t;ul.appendChild(li)};
-  if(!loaded){say('Модель ещё загружается. Поиск заработает через несколько секунд.');NAV.findWait=true;return}
-  const L=findBuild();
-  if(q.length<2){const R=NAV.rec.filter(r=>r&&r.t).slice(0,6);if(R.length)R.forEach(r=>row({k:r.k==='mus'?'mus':r.k==='scn'?'scn':r.k==='part'?'part':'area',t:r.t,s:'Недавнее · '+r.d,go:()=>recGo(r)}));say('Ищите мышцу, сустав, сосуд, движение, тест или место боли: «грушевидная», «присед», «болит плечо», «C5», «aorta».');return}
-  const F=[];for(const x of L){const s=hit(x.q,q);if(s)F.push([s*10+x.w+(x.n===q?40:hit(x.n,q)*8+(x.n.startsWith(q)?5:0)),x])}if(F.length<6&&q.includes(' ')){const W=q.split(' ').filter(w=>w.length>3&&!STOPW.has(w)&&!/^(бол|нем|тян)/.test(w)).join(' ');if(W)for(const x of L){if(F.some(f=>f[1]===x))continue;const s=hit(x.q,W,true);if(s)F.push([s*4+x.w-60,x])}}F.sort((a,b)=>b[0]-a[0]);const seen=new Set();let n=0;for(const [,x] of F){const k=x.k+x.n;if(seen.has(k))continue;seen.add(k);row(x);if(++n>=50)break}
+  const row=(x,side)=>{const li=document.createElement('li'),b=document.createElement('button'),own=x.sd===1||x.sd===2?x.sd:side,sd=()=>own||NAV.lastSide,pick=()=>{$('find').hidden=true;if(own&&x.sd){NAV.lastSide=own;if(own===1||own===2)RSD=own}};b.type='button';b.className='fr';b.innerHTML=NI(KI[x.k])+'<b></b><small></small>';b.querySelector('b').textContent=x.t;b.querySelector('small').textContent=x.s+(side&&x.sd===3?side===1?' · слева':' · справа':'');b.addEventListener('click',()=>{pick();x.go(sd(),!!side)});li.appendChild(b);(x.acts||[]).forEach(a=>{const c=document.createElement('button');c.type='button';c.className='fa';c.textContent=a[0];c.addEventListener('click',()=>{pick();a[1](sd())});li.appendChild(c)});ul.appendChild(li)};
+  const say=(t,c)=>{const li=document.createElement('li');li.className='none'+(c?' '+c:'');li.textContent=t;ul.appendChild(li)};
+  if(!loaded)NAV.findWait=true;
+  if(!parts.length||!REGIONS.length){say('Список структур загружается – это секунда-две.');return}
+  if(!loaded)say('Модель ещё загружается. Искать уже можно: выбранное откроется сразу, как она будет готова.','note');
+  if(q.length<2){const R=NAV.rec.filter(r=>r&&r.t).slice(0,6);if(R.length)R.forEach(r=>row({k:r.k==='mus'?'mus':r.k==='scn'?'scn':r.k==='part'?'part':'area',t:r.t,s:'Недавнее · '+r.d,go:()=>recGo(r)}));say('Ищите мышцу, сустав, сосуд, движение, тест или место боли: «левая грушевидная», «ПКС», «присед», «болит плечо», «L4–L5», «m. deltoideus».');return}
+  const R=findQ(q0),seen=new Set();let n=0;const put=(L,max)=>{for(const x of L){const k=x.k+x.n+x.s;if(seen.has(k))continue;seen.add(k);row(x,R.side);if(++n>=max)break}};
+  if(R.note&&(R.list.length||R.near.length))say(R.note,'note');put(R.list,50);if(R.near.length){say(R.list.length?'Похожее':'Точного совпадения нет. Похожее:','note');put(R.near,50)}
   if(!n)say('Ничего не нашлось. Попробуйте одно слово, часть слова или латинское название.')}
-$('bFind').addEventListener('click',()=>openFind(true));$('bFindClose').addEventListener('click',()=>openFind(false));$('q').addEventListener('input',e=>renderFound(e.target.value));
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('found').querySelector('.fr');if(b){$('q').blur();b.click()}}else if(e.key==='Escape')openFind(false)});
+/* список структур готов раньше модели: искать можно сразу */
+function namesReady(){if(!NAV.up)return;viewsMig();if(!$('find').hidden)renderFound($('q').value)}
+$('bFind').addEventListener('click',()=>openFind(true));$('bFindClose').addEventListener('click',()=>openFind(false));let qT=0;const qNow=()=>{if(qT){clearTimeout(qT);qT=0;renderFound($('q').value)}};$('q').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(qNow,70)});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){qNow();const b=$('found').querySelector('.fr');if(b){$('q').blur();b.click()}}else if(e.key==='Escape')openFind(false)});
 /* ---------- запуск ---------- */
-function navReady(){if(NAV.findWait&&!$('find').hidden){NAV.findWait=false;renderFound($('q').value)}const f=NAV.want;NAV.want=null;$('hWait').textContent='';if(f)f();sesLoad().catch(()=>{});setTimeout(()=>{try{findBuild()}catch(e){console.warn('find',e)}},1500)}
+function navReady(){if(NAV.findWait&&!$('find').hidden){NAV.findWait=false;renderFound($('q').value)}const f=NAV.want;NAV.want=null;$('hWait').textContent='';if(f)f();sesLoad().catch(()=>{});/* список для поиска – когда страница свободна, чтобы не мешать первым касаниям */setTimeout(()=>{const f=()=>{try{findBuild()}catch(e){console.warn('find',e)}};if(window.requestIdleCallback)requestIdleCallback(f,{timeout:5000});else f()},1500)}
 new ResizeObserver(()=>document.documentElement.style.setProperty('--tb',$('tabs').offsetHeight+'px')).observe($('tabs'));
 NAV.up=true;NAV.cur={m:'home'};homeFill();$('home').hidden=false;document.body.classList.add('hm');$('bHome').setAttribute('aria-pressed',true);showPane(null);
 let _w=wide();addEventListener('resize',()=>{phShow();const w=wide();if(w!==_w){_w=w;const h=NAV.home;if(w||openPane==='view')showPane(null);if(h!==NAV.home)homeSet(h)}});
@@ -5609,5 +5837,5 @@ const S_V22=SRC.length;SRC.push(
  add(['te_bend','a_tflex','a_hinge'],[S_ESO],' В свободном наклоне вперёд поясница сгибается первой: на первых 30° наклона она даёт почти вдвое больше тазобедренных суставов, с 60° до 90° – в два с половиной раза меньше; на полный наклон в среднем 111° приходится 42° поясницы и 69° тазобедренных суставов ['+S_ESO+'].');
  add(['b_breath','b_cough','a_brc','a_brb','a_bro'],[S_WIL,S_BOU],' Рёбра на полном вдохе стоят так, как на компьютерной томографии у здоровых людей: от спокойного выдоха до полного вдоха второе ребро поворачивается вверх на 14° и в сторону на 14°, девятое – на 6° и 6° ['+S_WIL+']; грудина на модели поднимается на 36 мм и выходит вперёд на 15 мм. Купол диафрагмы опускается на 1,7–1,9 см при спокойном вдохе и на 5,4–6,6 см при глубоком ['+S_BOU+'].');
  add(['g_walk','g_run'],[S_GIL,S_TRK,S_UDO],' Таз при ходьбе поворачивается вокруг вертикали примерно на 4,6° в каждую сторону и наклоняется во фронтальной плоскости примерно на 4° ['+S_GIL+']; грудная клетка поворачивается навстречу тазу – относительно таза размах около 14°, относительно пола – 7° ['+S_TRK+']; рука идёт вперёд вместе с противоположной ногой, размах маха – около 25° ['+S_UDO+'].')}
-window.__atlas={gonio,gonList,GN,NAV,sumText,rOld,sesNew,ppl,zoneDec,sesDecals,skinData,SES,sesSet,sesTool,sesTap,sesHand,sesMus,sesDz,sesStep,sesPaint,sesRender,columnAt,musSpot,zone,dzone,zoneAt,ZN,DZ,TECH,REF,NRV,ASK,MGR,sceneFor,painVers,cliOpen,cliClose,showPane,sesTab,skinRay,get M(){return M},vcap:()=>VCAP&&VCAP.t,vcapOn:v=>{if(VCAP){VCAP.off=!v}},vcapDump:()=>{const o={};for(const id of FLD_SYS){const m=meshes[id];if(m&&m.geometry.attributes.fz){const a=m.geometry.attributes.fz.array;let b='';for(let i=0;i<a.length;i+=8192)b+=String.fromCharCode.apply(null,a.subarray(i,i+8192));o[id]=btoa(b)}}return o},mvApply:k=>mvApply(k),get parts0(){return parts},catBuild:()=>catBuild().map(P=>P.id+':'+P.ids.length),catApply:id=>{catApply(id);snap()},catIds:()=>catBuild().map(P=>P.id),sk2Rebuild:it=>{SK2IT=it;SK2=null;sk2Build();dirty=true},layers:ids=>{LAYERS.forEach(l=>setLayer(l,ids.includes(l.id)));focus=null;paint()},fly:(t,d,az,pol)=>{flyTo(new THREE.Vector3(t[0],t[1],t[2]),d,az,pol);snap()},ghost:on=>{ghostFn=on&&catCur?catCur.gf:null;paint()},setSk2:v=>{U.uSk2.value=v?1:0;dirty=true},get meshes(){return meshes},get U(){return U},setSUV:v=>{SUV=v},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,pick,hidden,paint,LAYERS,setLayer,stage,U};
+window.__atlas={gonio,gonList,GN,NAV,sumText,rOld,sesNew,ppl,findQ,findBuild,viewNow,viewGo,partKeys,dispGet,dispSet,get views(){return views},get sel(){return sel},zoneDec,sesDecals,skinData,SES,sesSet,sesTool,sesTap,sesHand,sesMus,sesDz,sesStep,sesPaint,sesRender,columnAt,musSpot,zone,dzone,zoneAt,ZN,DZ,TECH,REF,NRV,ASK,MGR,sceneFor,painVers,cliOpen,cliClose,showPane,sesTab,skinRay,get M(){return M},vcap:()=>VCAP&&VCAP.t,vcapOn:v=>{if(VCAP){VCAP.off=!v}},vcapDump:()=>{const o={};for(const id of FLD_SYS){const m=meshes[id];if(m&&m.geometry.attributes.fz){const a=m.geometry.attributes.fz.array;let b='';for(let i=0;i<a.length;i+=8192)b+=String.fromCharCode.apply(null,a.subarray(i,i+8192));o[id]=btoa(b)}}return o},mvApply:k=>mvApply(k),get parts0(){return parts},catBuild:()=>catBuild().map(P=>P.id+':'+P.ids.length),catApply:id=>{catApply(id);snap()},catIds:()=>catBuild().map(P=>P.id),sk2Rebuild:it=>{SK2IT=it;SK2=null;sk2Build();dirty=true},layers:ids=>{LAYERS.forEach(l=>setLayer(l,ids.includes(l.id)));focus=null;paint()},fly:(t,d,az,pol)=>{flyTo(new THREE.Vector3(t[0],t[1],t[2]),d,az,pol);snap()},ghost:on=>{ghostFn=on&&catCur?catCur.gf:null;paint()},setSk2:v=>{U.uSk2.value=v?1:0;dirty=true},get meshes(){return meshes},get U(){return U},setSUV:v=>{SUV=v},select,selectSet,applyPose,asPose,tePts,teSide,FPRE,freePreset,posePoint,FR_Z,oArmRoles,oMode,mkParts,moveNote,stOver,stAt,strCol,freeComp,freeModel,freePoseOf,FMV,mvRefresh,mvColSet,workPose,palmProp,gripProp,palmFrame,aimHand,thighSpot,pronPt,geoList,mvRank,skinPoint,hipX,jointLoads,bodySegs,statSet,flyTo,trunkPt,mvState,poseAt,lvEnd,phaseAt,MK,THREE,SCN,handPt,freeLevels,clientText,mvSheet,lenRatio,skinPoint,posePoint,neckPoint,legPoint,mvScene,props,setPose,restPose,partPos,mv,moveSet,parts:()=>parts,meshes,camera,controls,renderer,pickPass,pick,hidden,paint,LAYERS,setLayer,stage,U};
 })();
